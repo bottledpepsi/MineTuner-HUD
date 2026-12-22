@@ -3,7 +3,6 @@ package bottled.minetuner.hud;
 import bottled.minetuner.config.MineTunerConfig;
 import bottled.minetuner.hud.LineCache.GraphEntry;
 import bottled.minetuner.hud.LineCache.RowKind;
-import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -68,7 +67,7 @@ public class MineTunerRenderer {
         }
     }
 
-    public void render(GuiGraphicsExtractor graphics, DeltaTracker deltaTracker) {
+    public void render(GuiGraphicsExtractor graphics) {
         Minecraft mc = Minecraft.getInstance();
         if (!MineTunerConfig.getInstance().overlayEnabled || mc.getDebugOverlay().showDebugScreen()
                 || mc.getConnection() == null || mc.gui.screen() instanceof bottled.minetuner.gui.MineTunerGuiScreen)

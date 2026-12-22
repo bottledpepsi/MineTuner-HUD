@@ -114,7 +114,7 @@ public class BenchmarkGuiScreen extends Screen {
         return false;
     }
 
-    @Override
+
     public void extractRenderState(GuiGraphicsExtractor g, int mx, int my, float partial) {
         g.fill(0, 0, width, height, 0x80000000);
 
@@ -136,7 +136,7 @@ public class BenchmarkGuiScreen extends Screen {
             drawEmptyState(g, contentX, y, contentW);
         }
 
-        super.extractRenderState(g, mx, my, partial);
+        super.extractRenderState(g);
     }
 
     // --- Small drawing helpers ---

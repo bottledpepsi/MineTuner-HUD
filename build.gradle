@@ -1,6 +1,7 @@
 plugins {
 	id 'net.fabricmc.fabric-loom' version "${loom_version}"
 	id 'maven-publish'
+	id 'me.modmuss50.mod-publish-plugin' version '2.2.1'
 }
 
 version = project.mod_version
@@ -126,5 +127,41 @@ publishing {
 		// Notice: This block does NOT have the same function as the block in the top level.
 		// The repositories here will be used for publishing your artifact, not for
 		// retrieving dependencies.
+	}
+}
+
+// ./gradlew publishMods
+publishMods {
+	file = jar.archiveFile
+	version = project.mod_version
+	displayName = "MineTuner HUD ${project.mod_version}"
+	changelog = providers.fileContents(layout.projectDirectory.file("CHANGELOG.md")).asText
+	type = STABLE
+	modLoaders.add("fabric")
+	// Only CI uploads for real; a local run is a rehearsal.
+	dryRun = providers.environmentVariable("CI").orNull == null
+
+	github {
+		accessToken = providers.environmentVariable("GITHUB_TOKEN")
+		repository = "bottledpepsi/MineTuner-HUD"
+		commitish = "main"
+	}
+
+	modrinth {
+		accessToken = providers.environmentVariable("MODRINTH_TOKEN")
+		projectId = project.modrinth_id
+		minecraftVersions.add(project.minecraft_version)
+		requires("fabric-api", "cloth-config")
+		optional("modmenu")
+	}
+
+	curseforge {
+		accessToken = providers.environmentVariable("CURSEFORGE_TOKEN")
+		projectId = project.curseforge_id
+		minecraftVersions.add(project.minecraft_version)
+		javaVersions.add(JavaVersion.VERSION_25)
+		client = true
+		requires("fabric-api", "cloth-config")
+		optional("modmenu")
 	}
 }

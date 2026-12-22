@@ -130,7 +130,6 @@ public class MineTunerGuiScreen extends Screen {
         super.onClose();
     }
 
-    @Override
     public void extractRenderState(GuiGraphicsExtractor g, int mx, int my, float partial) {
         g.fill(0, 0, width, height, 0x80000000);
 
@@ -219,7 +218,7 @@ public class MineTunerGuiScreen extends Screen {
 
         if (route != PanelRoute.NONE) panelTransition.pop(g);
 
-        super.extractRenderState(g, mx, my, partial);
+        super.extractRenderState(g);
     }
 
     // --- Rendering ---
