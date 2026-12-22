@@ -115,7 +115,10 @@ public class BenchmarkGuiScreen extends Screen {
     }
 
 
-    public void extractRenderState(GuiGraphicsExtractor g, int mx, int my, float partial) {
+    @Override
+    public void extractRenderState(GuiGraphicsExtractor g) {
+        int mx = g.mouseX();
+        int my = g.mouseY();
         g.fill(0, 0, width, height, 0x80000000);
 
         int contentX = MARGIN;

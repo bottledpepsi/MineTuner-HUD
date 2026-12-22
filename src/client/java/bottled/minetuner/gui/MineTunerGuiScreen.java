@@ -130,7 +130,10 @@ public class MineTunerGuiScreen extends Screen {
         super.onClose();
     }
 
-    public void extractRenderState(GuiGraphicsExtractor g, int mx, int my, float partial) {
+    @Override
+    public void extractRenderState(GuiGraphicsExtractor g) {
+        int mx = g.mouseX();
+        int my = g.mouseY();
         g.fill(0, 0, width, height, 0x80000000);
 
         LineCache.tickCache();
