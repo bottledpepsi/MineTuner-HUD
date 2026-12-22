@@ -8,7 +8,7 @@
     - Mod Menu `22.0.0-rc.3`
 - Updated Gradle wrapper (`gradle/wrapper/gradle-wrapper.properties`) and build configuration (`build.gradle`).
 - Updated HUD rendering (`MineTunerRenderer.java`) for Minecraft 26.4.1.
-- Added automated mod release publishing (`.github/workflows/release.yml` and `build.gradle`).
+- Added automated mod release publishing (`.github/workflows/release.yml` and `build.gradle`). this shit doesn't work
 
 ### Fixed
 - Fixed the Editor GUI (`MineTunerGuiScreen`) and Benchmark GUI (`BenchmarkGuiScreen`) failing to render on Minecraft 26.4.1 by updating `extractRenderState` to the single-argument `(GuiGraphicsExtractor)` override signature, restoring `@Override`, and reading cursor coordinates via `g.mouseX()` / `g.mouseY()`.
