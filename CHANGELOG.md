@@ -12,3 +12,4 @@
 
 ### Fixed
 - Fixed the Editor GUI (`MineTunerGuiScreen`) and Benchmark GUI (`BenchmarkGuiScreen`) failing to render on Minecraft 26.4.1 by updating `extractRenderState` to the single-argument `(GuiGraphicsExtractor)` override signature, restoring `@Override`, and reading cursor coordinates via `g.mouseX()` / `g.mouseY()`.
+- Tests
