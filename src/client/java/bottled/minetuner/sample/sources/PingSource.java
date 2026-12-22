@@ -9,7 +9,9 @@ import net.minecraft.client.multiplayer.PlayerInfo;
 
 import java.util.Set;
 
-/** Network round-trip latency to the server, as reported in the player list. */
+/**
+ * Network round-trip latency to the server, as reported in the player list.
+ */
 public final class PingSource implements StatSource {
     @Override
     public String id() {

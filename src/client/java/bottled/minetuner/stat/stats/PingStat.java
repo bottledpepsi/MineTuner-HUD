@@ -4,7 +4,9 @@ import bottled.minetuner.MineTunerDataHolder;
 import bottled.minetuner.config.MineTunerConfig;
 import bottled.minetuner.stat.StatDefinition;
 
-/** Round-trip latency in ms. */
+/**
+ * Round-trip latency in ms.
+ */
 public final class PingStat implements StatDefinition {
 
     @Override

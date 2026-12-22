@@ -17,14 +17,20 @@ package bottled.minetuner.core;
  */
 public final class EditBuffer {
 
-    /** Minecraft's legacy formatting-code character — never allowed into user text. */
+    /**
+     * Minecraft's legacy formatting-code character — never allowed into user text.
+     */
     private static final int SECTION_SIGN = 167;
 
     private final StringBuilder text = new StringBuilder();
     private final int maxCodePoints;
-    /** Caret position in code points, always in [0, length]. Starts at the end. */
+    /**
+     * Caret position in code points, always in [0, length]. Starts at the end.
+     */
     private int cursor;
-    /** Selection anchor in code points; equal to {@code cursor} when nothing is selected. */
+    /**
+     * Selection anchor in code points; equal to {@code cursor} when nothing is selected.
+     */
     private int anchor;
 
     public EditBuffer(int maxCodePoints) {
@@ -82,7 +88,9 @@ public final class EditBuffer {
         return true;
     }
 
-    /** Removes the code point after the caret, or the whole selection. False if at the end. */
+    /**
+     * Removes the code point after the caret, or the whole selection. False if at the end.
+     */
     public boolean deleteForward() {
         if (hasSelection()) return deleteSelection();
         if (cursor >= length()) return false;
@@ -121,27 +129,37 @@ public final class EditBuffer {
 
     // --- Caret & selection ---
 
-    /** Caret position in code points. */
+    /**
+     * Caret position in code points.
+     */
     public int cursor() {
         return cursor;
     }
 
-    /** True while a non-empty selection is active. */
+    /**
+     * True while a non-empty selection is active.
+     */
     public boolean hasSelection() {
         return anchor != cursor;
     }
 
-    /** First code point index of the selection (inclusive). */
+    /**
+     * First code point index of the selection (inclusive).
+     */
     public int selectionStart() {
         return Math.min(anchor, cursor);
     }
 
-    /** One past the last code point of the selection (exclusive). */
+    /**
+     * One past the last code point of the selection (exclusive).
+     */
     public int selectionEnd() {
         return Math.max(anchor, cursor);
     }
 
-    /** The selected text, or "" when nothing is selected. */
+    /**
+     * The selected text, or "" when nothing is selected.
+     */
     public String selectedText() {
         if (!hasSelection()) return "";
         int startChar = text.offsetByCodePoints(0, selectionStart());
@@ -149,9 +167,11 @@ public final class EditBuffer {
         return text.substring(startChar, endChar);
     }
 
-    /** Moves the caret by {@code delta} code points (clamped). When {@code extend} is
-     *  false the selection collapses to the new position; when true the anchor stays,
-     *  extending the selection. Returns false when the caret didn't move. */
+    /**
+     * Moves the caret by {@code delta} code points (clamped). When {@code extend} is
+     * false the selection collapses to the new position; when true the anchor stays,
+     * extending the selection. Returns false when the caret didn't move.
+     */
     public boolean moveCursor(int delta, boolean extend) {
         int target = Math.max(0, Math.min(length(), cursor + delta));
         if (target == cursor) return false;
@@ -160,37 +180,49 @@ public final class EditBuffer {
         return true;
     }
 
-    /** Collapses the selection and puts the caret at {@code codePointIndex} (clamped). */
+    /**
+     * Collapses the selection and puts the caret at {@code codePointIndex} (clamped).
+     */
     public void setCursor(int codePointIndex) {
         cursor = Math.max(0, Math.min(length(), codePointIndex));
         anchor = cursor;
     }
 
-    /** Caret to the start, selection cleared. */
+    /**
+     * Caret to the start, selection cleared.
+     */
     public void home() {
         cursor = 0;
         anchor = 0;
     }
 
-    /** Caret to the end, selection cleared. */
+    /**
+     * Caret to the end, selection cleared.
+     */
     public void end() {
         cursor = length();
         anchor = cursor;
     }
 
-    /** Selects everything. */
+    /**
+     * Selects everything.
+     */
     public void selectAll() {
         anchor = 0;
         cursor = length();
     }
 
-    /** Text before / after the caret, for cursor-aware rendering. */
+    /**
+     * Text before / after the caret, for cursor-aware rendering.
+     */
     public String textBeforeCursor() {
         if (cursor == 0) return "";
         return text.substring(0, text.offsetByCodePoints(0, cursor));
     }
 
-    /** Text after the caret (selection is still shown — it sits before the caret). */
+    /**
+     * Text after the caret (selection is still shown — it sits before the caret).
+     */
     public String textAfterCursor() {
         if (cursor >= length()) return "";
         return text.substring(text.offsetByCodePoints(0, cursor));
@@ -198,21 +230,27 @@ public final class EditBuffer {
 
     // --- Clipboard-style operations (clipboard contents supplied by the caller) ---
 
-    /** The text a Ctrl+C should copy: the selection, or the whole buffer when none. */
+    /**
+     * The text a Ctrl+C should copy: the selection, or the whole buffer when none.
+     */
     public String copy() {
         return hasSelection() ? selectedText() : text();
     }
 
-    /** Removes the selection and returns it; "" (and no change) when nothing is selected. */
+    /**
+     * Removes the selection and returns it; "" (and no change) when nothing is selected.
+     */
     public String cut() {
         String selected = selectedText();
         if (hasSelection()) deleteSelection();
         return selected;
     }
 
-    /** Inserts {@code clipboard} at the caret (replacing any selection), filtering
-     *  each code point with the same rules as {@link #appendCodePoint} and stopping at
-     *  the cap. Returns true when at least one code point landed. */
+    /**
+     * Inserts {@code clipboard} at the caret (replacing any selection), filtering
+     * each code point with the same rules as {@link #appendCodePoint} and stopping at
+     * the cap. Returns true when at least one code point landed.
+     */
     public boolean paste(String clipboard) {
         if (clipboard == null || clipboard.isEmpty()) return false;
         if (hasSelection()) deleteSelection();
@@ -231,7 +269,9 @@ public final class EditBuffer {
         return inserted;
     }
 
-    /** Removes the selection (if any). Returns false when there was nothing to remove. */
+    /**
+     * Removes the selection (if any). Returns false when there was nothing to remove.
+     */
     public boolean deleteSelection() {
         if (!hasSelection()) return false;
         int start = selectionStart();

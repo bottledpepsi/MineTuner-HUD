@@ -2,7 +2,9 @@ package bottled.minetuner.hud;
 
 import bottled.minetuner.config.MineTunerConfig;
 
-/** Resolves normalized, corner-relative positions into safe GUI-space coordinates. */
+/**
+ * Resolves normalized, corner-relative positions into safe GUI-space coordinates.
+ */
 public final class ListPositioner {
 
     private static final int SCREEN_INSET = 3;
@@ -17,10 +19,22 @@ public final class ListPositioner {
         int x;
         int y;
         switch (cfg.anchorCorner) {
-            case TOP_RIGHT -> { x = screenW - boxW - dx; y = dy; }
-            case BOTTOM_LEFT -> { x = dx; y = screenH - boxH - dy; }
-            case BOTTOM_RIGHT -> { x = screenW - boxW - dx; y = screenH - boxH - dy; }
-            default -> { x = dx; y = dy; }
+            case TOP_RIGHT -> {
+                x = screenW - boxW - dx;
+                y = dy;
+            }
+            case BOTTOM_LEFT -> {
+                x = dx;
+                y = screenH - boxH - dy;
+            }
+            case BOTTOM_RIGHT -> {
+                x = screenW - boxW - dx;
+                y = screenH - boxH - dy;
+            }
+            default -> {
+                x = dx;
+                y = dy;
+            }
         }
 
         int cx = screenW / 2;

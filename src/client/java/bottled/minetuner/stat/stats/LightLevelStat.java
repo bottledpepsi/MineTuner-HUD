@@ -4,7 +4,9 @@ import bottled.minetuner.MineTunerDataHolder;
 import bottled.minetuner.config.MineTunerConfig;
 import bottled.minetuner.stat.StatDefinition;
 
-/** Local light level at your block position. */
+/**
+ * Local light level at your block position.
+ */
 public final class LightLevelStat implements StatDefinition {
 
     @Override

@@ -14,13 +14,16 @@ public final class ListPreviewRenderer {
     private static final int SNAP_LINE_COL = 0xBBFFFFFF;
     private static final int SNAP_HIT_COL = 0xFFFFAA00;
     private static final int SNAP_TICK = 6;
+
     private ListPreviewRenderer() {
     }
 
-    /** One list's on-screen box size: the empty placeholder's single-line sizing, or
-     *  LineCache.boxW/boxH scaled by textScale (the same size the live overlay uses,
-     *  so preview, hit-boxes and drag/anchor math all agree). Single source of truth
-     *  — MineTunerGuiScreen.getListBounds used to hand-copy this block. */
+    /**
+     * One list's on-screen box size: the empty placeholder's single-line sizing, or
+     * LineCache.boxW/boxH scaled by textScale (the same size the live overlay uses,
+     * so preview, hit-boxes and drag/anchor math all agree). Single source of truth
+     * — MineTunerGuiScreen.getListBounds used to hand-copy this block.
+     */
     public static int[] computeBoxSize(net.minecraft.client.gui.Font font, MineTunerConfig.StatListConfig lc) {
         LineCache cache = LineCache.getCachedLines(lc);
         int lineH = font.lineHeight + 1;
@@ -39,7 +42,9 @@ public final class ListPreviewRenderer {
         return new int[]{boxW, boxH};
     }
 
-    /** Draws one list's box. */
+    /**
+     * Draws one list's box.
+     */
     public static void drawList(GuiGraphicsExtractor g, net.minecraft.client.gui.Font font,
                                 MineTunerConfig.StatListConfig lc, int mx, int my,
                                 boolean isBeingDragged, int dragLiveX, int dragLiveY,
@@ -91,7 +96,9 @@ public final class ListPreviewRenderer {
         }
     }
 
-    /** Draws the centre-axis snap guide lines + hit-tick while a list is being dragged. */
+    /**
+     * Draws the centre-axis snap guide lines + hit-tick while a list is being dragged.
+     */
     public static void drawSnapLines(GuiGraphicsExtractor g, int screenW, int screenH,
                                      MineTunerConfig.SnapX dragSnapX, MineTunerConfig.SnapY dragSnapY,
                                      int dragLiveX, int dragLiveY, int dragBoxW, int dragBoxH) {

@@ -9,7 +9,9 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
  */
 public final class HudPanelChrome {
 
-    /** Classic theme padding; kept as the default for backwards compatibility. */
+    /**
+     * Classic theme padding; kept as the default for backwards compatibility.
+     */
     public static final int PADDING_X = 6;
     public static final int PADDING_Y = 5;
     public static final int ROW_GAP = 2;
@@ -33,7 +35,9 @@ public final class HudPanelChrome {
         return Math.max(0, paddingY);
     }
 
-    /** Draws the classic MineTuner panel with its original accent edge. */
+    /**
+     * Draws the classic MineTuner panel with its original accent edge.
+     */
     public static void drawPanel(GuiGraphicsExtractor graphics, int x, int y, int width, int height) {
         graphics.fill(x, y, x + width, y + height, 0xB8141820);
         graphics.fill(x, y, x + width, y + 1, 0x54FFFFFF);

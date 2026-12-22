@@ -4,7 +4,9 @@ import bottled.minetuner.MineTunerDataHolder;
 import bottled.minetuner.config.MineTunerConfig;
 import bottled.minetuner.stat.StatDefinition;
 
-/** Signed vertical velocity in blocks/second. */
+/**
+ * Signed vertical velocity in blocks/second.
+ */
 public final class VerticalSpeedStat implements StatDefinition {
 
     @Override

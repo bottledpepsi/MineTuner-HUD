@@ -4,7 +4,9 @@ import bottled.minetuner.MineTunerDataHolder;
 import bottled.minetuner.config.MineTunerConfig;
 import bottled.minetuner.stat.StatDefinition;
 
-/** Whether the player currently has meaningful horizontal movement. */
+/**
+ * Whether the player currently has meaningful horizontal movement.
+ */
 public final class MovingStat implements StatDefinition {
 
     @Override

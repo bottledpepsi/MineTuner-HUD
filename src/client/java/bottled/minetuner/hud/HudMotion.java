@@ -26,8 +26,10 @@ public final class HudMotion {
     private HudMotion() {
     }
 
-    /** Evicts the per-row pulse state for a deleted list, so create/delete cycles
-     *  don't accumulate entries under ids that will never be reused. */
+    /**
+     * Evicts the per-row pulse state for a deleted list, so create/delete cycles
+     * don't accumulate entries under ids that will never be reused.
+     */
     public static void clear(int listId) {
         ROWS.remove(listId);
     }

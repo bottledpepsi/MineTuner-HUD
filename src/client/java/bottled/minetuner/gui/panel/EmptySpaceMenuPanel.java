@@ -6,12 +6,18 @@ import net.minecraft.client.resources.language.I18n;
 
 import static bottled.minetuner.gui.render.PanelChrome.*;
 
-/** Right-click menu shown on empty canvas space. */
+/**
+ * Right-click menu shown on empty canvas space.
+ */
 public final class EmptySpaceMenuPanel {
 
-    /** Row index returned by {@link #rowAt} for "no row hit". */
+    /**
+     * Row index returned by {@link #rowAt} for "no row hit".
+     */
     public static final int ROW_NONE = -1;
-    /** Row index for "create a new list here". */
+    /**
+     * Row index for "create a new list here".
+     */
     public static final int ROW_CREATE_LIST = 0;
     private static final int ROW_COUNT = 1;
 
@@ -38,8 +44,10 @@ public final class EmptySpaceMenuPanel {
         return PanelChrome.isInsidePanel(mx, my, px, py, PANEL_W, panelH);
     }
 
-    /** Returns which row was clicked ({@link #ROW_CREATE_LIST}),
-     *  or {@link #ROW_NONE} if the click missed every row. */
+    /**
+     * Returns which row was clicked ({@link #ROW_CREATE_LIST}),
+     * or {@link #ROW_NONE} if the click missed every row.
+     */
     public static int rowAt(int mx, int my, int menuX, int menuY, int screenW, int screenH) {
         int px = PanelChrome.clampX(menuX, PANEL_W, screenW);
         int py = PanelChrome.clampY(menuY, panelHeight(), screenH);

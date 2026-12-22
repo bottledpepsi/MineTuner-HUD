@@ -17,6 +17,7 @@ public final class ThresholdPanel {
     public static final int TH_WARN = 2;
     public static final int TH_BACK = 3;
     public static final int TH_COUNT = 4;
+
     private ThresholdPanel() {
     }
 
@@ -28,21 +29,27 @@ public final class ThresholdPanel {
         return StatRegistry.get(stat).thresholdStep();
     }
 
-    /** Total panel height: padding, the title line, the direction-subtitle line, one
-     *  ROW_H of breathing room between subtitle and first row, then the rows. */
+    /**
+     * Total panel height: padding, the title line, the direction-subtitle line, one
+     * ROW_H of breathing room between subtitle and first row, then the rows.
+     */
     public static int panelHeight(net.minecraft.client.gui.Font font) {
         return panelHeight(font.lineHeight);
     }
 
-    /** LineHeight-parameterized variant so the layout math is unit-testable. */
+    /**
+     * LineHeight-parameterized variant so the layout math is unit-testable.
+     */
     static int panelHeight(int lineHeight) {
         return PANEL_PAD * 2 + ROW_H * (TH_COUNT + 1) + lineHeight + 2;
     }
 
-    /** Y-offsets (relative to the panel's top-left) for each of the threshold
-     *  panel's rows, below the title + direction-subtitle lines that
-     *  {@link #panelHeight} accounts for. Rows used to start just 2px below the
-     *  subtitle's baseline, overlapping its text. */
+    /**
+     * Y-offsets (relative to the panel's top-left) for each of the threshold
+     * panel's rows, below the title + direction-subtitle lines that
+     * {@link #panelHeight} accounts for. Rows used to start just 2px below the
+     * subtitle's baseline, overlapping its text.
+     */
     static int[] rowOffsets(int py, int lineHeight) {
         int rowTop = py + PANEL_PAD + ROW_H + lineHeight + 2;
         int[] rowY = new int[TH_COUNT];
@@ -50,10 +57,12 @@ public final class ThresholdPanel {
         return rowY;
     }
 
-    /** Formats a threshold value without a trailing ".0" for whole-number steps. */
+    /**
+     * Formats a threshold value without a trailing ".0" for whole-number steps.
+     */
     private static String formatThreshold(float v) {
         if (v == Math.floor(v)) return String.valueOf((int) v);
-        return String.format("%.1f", v);
+        return String.format(java.util.Locale.ROOT, "%.1f", v);
     }
 
     public static void render(GuiGraphicsExtractor g, net.minecraft.client.gui.Font font,
@@ -120,7 +129,9 @@ public final class ThresholdPanel {
         return PanelChrome.isInsidePanel(mx, my, px, py, PANEL_W, panelH);
     }
 
-    /** Keeps goodMin/warnMin from inverting after an adjustment. */
+    /**
+     * Keeps goodMin/warnMin from inverting after an adjustment.
+     */
     private static void clampThresholdOrder(MineTunerConfig.ThresholdSettings ts, boolean higherBetter, boolean adjustedGood) {
         if (higherBetter) {
             if (adjustedGood) {
@@ -139,15 +150,19 @@ public final class ThresholdPanel {
         ts.normalize(higherBetter);
     }
 
-    /** Rounds to the nearest 0.1 to avoid float drift from repeated +/- 0.5 steps. */
+    /**
+     * Rounds to the nearest 0.1 to avoid float drift from repeated +/- 0.5 steps.
+     */
     private static float roundStep(float v) {
         return Math.round(v * 10f) / 10f;
     }
 
-    /** Returns true if the click landed on the Back row (caller should set
-     *  thresholdPanelOpen = false to return to the stat settings panel this was
-     *  opened from — statSettingsStat itself is left set, so it's the settings
-     *  panel and not the reorder panel underneath that reappears). */
+    /**
+     * Returns true if the click landed on the Back row (caller should set
+     * thresholdPanelOpen = false to return to the stat settings panel this was
+     * opened from — statSettingsStat itself is left set, so it's the settings
+     * panel and not the reorder panel underneath that reappears).
+     */
     public static boolean handleClick(int mx, int my, int menuX, int menuY, int screenW, int screenH,
                                       net.minecraft.client.gui.Font font,
                                       MineTunerConfig.Stat statSettingsStat, MineTunerConfig.ThresholdSettings ts,

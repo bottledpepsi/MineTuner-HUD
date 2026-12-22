@@ -4,7 +4,9 @@ import bottled.minetuner.MineTunerDataHolder;
 import bottled.minetuner.config.MineTunerConfig;
 import bottled.minetuner.stat.StatDefinition;
 
-/** World difficulty (peaceful/easy/normal/hard). */
+/**
+ * World difficulty (peaceful/easy/normal/hard).
+ */
 public final class DifficultyStat implements StatDefinition {
 
     @Override

@@ -8,8 +8,10 @@ import bottled.minetuner.sample.StatSource;
 
 import java.util.Set;
 
-/** Server-side milliseconds-per-tick, only observable on an integrated
- *  (singleplayer/LAN-hosted) server. */
+/**
+ * Server-side milliseconds-per-tick, only observable on an integrated
+ * (singleplayer/LAN-hosted) server.
+ */
 public final class SingleplayerMsptSource implements StatSource {
     @Override
     public String id() {

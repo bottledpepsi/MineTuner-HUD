@@ -4,7 +4,9 @@ import bottled.minetuner.MineTunerDataHolder;
 import bottled.minetuner.config.MineTunerConfig;
 import bottled.minetuner.stat.StatDefinition;
 
-/** Armor points, 0-20. */
+/**
+ * Armor points, 0-20.
+ */
 public final class ArmorStat implements StatDefinition {
 
     @Override

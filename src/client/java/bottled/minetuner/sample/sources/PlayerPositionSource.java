@@ -8,7 +8,9 @@ import bottled.minetuner.sample.StatSource;
 
 import java.util.Set;
 
-/** Player position, facing, orientation, and horizontal speed. */
+/**
+ * Player position, facing, orientation, and horizontal speed.
+ */
 public final class PlayerPositionSource implements StatSource {
     @Override
     public String id() {

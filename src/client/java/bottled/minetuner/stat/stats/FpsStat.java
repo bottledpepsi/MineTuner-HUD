@@ -4,7 +4,9 @@ import bottled.minetuner.MineTunerDataHolder;
 import bottled.minetuner.config.MineTunerConfig;
 import bottled.minetuner.stat.StatDefinition;
 
-/** Client frames per second. */
+/**
+ * Client frames per second.
+ */
 public final class FpsStat implements StatDefinition {
 
     @Override

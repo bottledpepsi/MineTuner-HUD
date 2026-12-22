@@ -4,7 +4,9 @@ import bottled.minetuner.MineTunerDataHolder;
 import bottled.minetuner.config.MineTunerConfig;
 import bottled.minetuner.stat.StatDefinition;
 
-/** Raw player pitch in degrees. */
+/**
+ * Raw player pitch in degrees.
+ */
 public final class PitchStat implements StatDefinition {
 
     @Override

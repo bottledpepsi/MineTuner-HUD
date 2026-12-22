@@ -7,7 +7,9 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-/** Central lookup from {@link MineTunerConfig.Stat} to its {@link StatDefinition}. */
+/**
+ * Central lookup from {@link MineTunerConfig.Stat} to its {@link StatDefinition}.
+ */
 public final class StatRegistry {
 
     private static final Map<MineTunerConfig.Stat, StatDefinition> BY_KEY = new LinkedHashMap<>();
@@ -84,10 +86,12 @@ public final class StatRegistry {
     private StatRegistry() {
     }
 
-    /** Registers a definition. Package-private so StatThresholdConsistencyTest can
-     *  verify the duplicate guard. A duplicate key or token throws rather than
-     *  silently overwriting — a copy-pasted stat class must fail loudly here, not
-     *  shadow the original definition everywhere it's looked up. */
+    /**
+     * Registers a definition. Package-private so StatThresholdConsistencyTest can
+     * verify the duplicate guard. A duplicate key or token throws rather than
+     * silently overwriting — a copy-pasted stat class must fail loudly here, not
+     * shadow the original definition everywhere it's looked up.
+     */
     static void register(StatDefinition def) {
         StatDefinition existingByKey = BY_KEY.get(def.key());
         if (existingByKey != null) throw new IllegalStateException(
@@ -101,7 +105,9 @@ public final class StatRegistry {
         BY_TOKEN.put(def.token(), def);
     }
 
-    /** Looks up a stat's definition. */
+    /**
+     * Looks up a stat's definition.
+     */
     public static StatDefinition get(MineTunerConfig.Stat stat) {
         StatDefinition def = BY_KEY.get(stat);
         if (def == null) throw new IllegalStateException(
@@ -109,19 +115,23 @@ public final class StatRegistry {
         return def;
     }
 
-    /** Looks up a stat by its Template Mode token name (case already normalized by
-     *  the caller — see {@link bottled.minetuner.hud.TemplateEngine#tryParseTokenBody}). */
+    /**
+     * Looks up a stat by its Template Mode token name (case already normalized by
+     * the caller — see {@link bottled.minetuner.hud.TemplateEngine#tryParseTokenBody}).
+     */
     public static StatDefinition byToken(String token) {
         return BY_TOKEN.get(token);
     }
 
-    /** All registered definitions, in registration order — which mirrors the {@link
-     *  MineTunerConfig.Stat} enum's grouping by category but isn't guaranteed identical to
-     *  the enum's exact declaration order stat-for-stat (e.g. VERTICAL_SPEED is
-     *  registered alongside the other player-vitals stats here, but declared later,
-     *  grouped with PLAYERS_ONLINE/CHUNK_POS/etc., in the enum itself). Order only
-     *  matters here insofar as {@link ReorderPanel}'s category grouping cares about
-     *  it; {@link #get}/{@link #byToken} are order-independent map lookups. */
+    /**
+     * All registered definitions, in registration order — which mirrors the {@link
+     * MineTunerConfig.Stat} enum's grouping by category but isn't guaranteed identical to
+     * the enum's exact declaration order stat-for-stat (e.g. VERTICAL_SPEED is
+     * registered alongside the other player-vitals stats here, but declared later,
+     * grouped with PLAYERS_ONLINE/CHUNK_POS/etc., in the enum itself). Order only
+     * matters here insofar as {@link ReorderPanel}'s category grouping cares about
+     * it; {@link #get}/{@link #byToken} are order-independent map lookups.
+     */
     public static List<StatDefinition> all() {
         return List.copyOf(BY_KEY.values());
     }

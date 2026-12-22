@@ -6,6 +6,11 @@ import bottled.minetuner.stat.StatDefinition;
 
 public final class Fps01LowStat implements StatDefinition {
 
+    private static float currentValueOrZero() {
+        float v = MineTunerDataHolder.getFps01LowRawValue();
+        return Float.isNaN(v) ? 0f : v;
+    }
+
     @Override
     public MineTunerConfig.Stat key() {
         return MineTunerConfig.Stat.FPS_01PCT_LOW;
@@ -81,10 +86,5 @@ public final class Fps01LowStat implements StatDefinition {
     @Override
     public int colorFor(float value, MineTunerConfig.ThresholdSettings custom) {
         return MineTunerDataHolder.getPercentileLowFpsColor(value, custom);
-    }
-
-    private static float currentValueOrZero() {
-        float v = MineTunerDataHolder.getFps01LowRawValue();
-        return Float.isNaN(v) ? 0f : v;
     }
 }

@@ -14,10 +14,11 @@ import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 
-/** Writes a single completed {@link BenchmarkSession} run to its own folder on disk.
+/**
+ * Writes a single completed {@link BenchmarkSession} run to its own folder on disk.
  *
- *  <p>On-disk layout, one folder per run:
- *  <pre>
+ * <p>On-disk layout, one folder per run:
+ * <pre>
  *  &lt;game dir&gt;/minetuner/benchmarks/&lt;yyyy-MM-dd_HH-mm-ss&gt;/
  *      summary.txt   — human-readable headline numbers (Avg FPS, 1%/0.1% Low, Avg CPU,
  *                      duration, sample count), the same figures the GUI's results
@@ -31,12 +32,13 @@ import java.time.format.DateTimeFormatter;
  *                      misleadingly plot as "0% usage").
  *  </pre>
  *
- *  <p>Saved under the mod's own subfolder of the instance's game directory (parallel to,
- *  but distinct from, {@code config/} — this is per-run output data, not a setting), the
- *  same {@link FabricLoader}-resolved-path approach {@code MineTunerConfig}'s config path
- *  already uses for its own file, and written with the same tmp-file-then-atomic-move
- *  pattern as {@code MineTunerConfig#save()} so a crash or an out-of-space disk mid-write
- *  can never leave a half-written file behind under the final name. */
+ * <p>Saved under the mod's own subfolder of the instance's game directory (parallel to,
+ * but distinct from, {@code config/} — this is per-run output data, not a setting), the
+ * same {@link FabricLoader}-resolved-path approach {@code MineTunerConfig}'s config path
+ * already uses for its own file, and written with the same tmp-file-then-atomic-move
+ * pattern as {@code MineTunerConfig#save()} so a crash or an out-of-space disk mid-write
+ * can never leave a half-written file behind under the final name.
+ */
 final class BenchmarkResultWriter {
 
     private static final DateTimeFormatter FOLDER_NAME_FORMAT =
@@ -51,9 +53,11 @@ final class BenchmarkResultWriter {
                 r.low1Fps(), r.low01Fps(), r.avgCpuPercent(), r.gpuPercentSeries());
     }
 
-    /** Creates the run's timestamped subfolder and writes summary.txt + samples.csv into
-     *  it. Returns the created folder's path on success, or null if anything went wrong
-     *  (already logged here, so callers don't need to log a second time). */
+    /**
+     * Creates the run's timestamped subfolder and writes summary.txt + samples.csv into
+     * it. Returns the created folder's path on success, or null if anything went wrong
+     * (already logged here, so callers don't need to log a second time).
+     */
     static Path write(Result result) {
         Path benchmarksRoot = FabricLoader.getInstance().getGameDir()
                 .resolve("minetuner").resolve("benchmarks");
@@ -86,16 +90,13 @@ final class BenchmarkResultWriter {
         return runDir;
     }
 
-    @FunctionalInterface
-    private interface WriterAction {
-        void write(BufferedWriter w) throws IOException;
-    }
-
-    /** Same tmp-file-then-{@link Files#move} pattern as {@code MineTunerConfig#save()}:
-     *  write to a sibling {@code .tmp} file first, then atomically (falling back to a
-     *  plain replace if the filesystem doesn't support an atomic move) rename it into
-     *  place, so a failure partway through a write can never leave a truncated/corrupt
-     *  file sitting under the real target name. */
+    /**
+     * Same tmp-file-then-{@link Files#move} pattern as {@code MineTunerConfig#save()}:
+     * write to a sibling {@code .tmp} file first, then atomically (falling back to a
+     * plain replace if the filesystem doesn't support an atomic move) rename it into
+     * place, so a failure partway through a write can never leave a truncated/corrupt
+     * file sitting under the real target name.
+     */
     private static boolean writeAtomically(Path target, WriterAction action) {
         Path tmp = target.resolveSibling(target.getFileName() + ".tmp");
         try {
@@ -123,16 +124,23 @@ final class BenchmarkResultWriter {
         BenchmarkReport.writeCsv(w, r.frametimesMs(), r.cpuPercentSeries(), r.gpuPercentSeries(), r.sampleCount());
     }
 
-    /** Immutable snapshot of exactly the fields a completed run needs to write out —
-     *  passed in by {@link BenchmarkSession#saveToFolderAsync()} rather than this class reading
-     *  BenchmarkSession's static state directly, so this writer stays independently
-     *  testable/reusable and has no dependency on BenchmarkSession's own lifecycle/locking.
-     *  (The monotonic startNanos/stopNanos the record used to carry were never read by
-     *  the writer — the summary's "Started" line comes from startedAt — so they're
-     *  dropped rather than carried dead.) */
+    @FunctionalInterface
+    private interface WriterAction {
+        void write(BufferedWriter w) throws IOException;
+    }
+
+    /**
+     * Immutable snapshot of exactly the fields a completed run needs to write out —
+     * passed in by {@link BenchmarkSession#saveToFolderAsync()} rather than this class reading
+     * BenchmarkSession's static state directly, so this writer stays independently
+     * testable/reusable and has no dependency on BenchmarkSession's own lifecycle/locking.
+     * (The monotonic startNanos/stopNanos the record used to carry were never read by
+     * the writer — the summary's "Started" line comes from startedAt — so they're
+     * dropped rather than carried dead.)
+     */
     record Result(long durationNanos, int sampleCount,
                   float avgFps, float low1Fps, float low01Fps, double avgCpuPercent,
                   float[] frametimesMs, float[] cpuPercentSeries, float[] gpuPercentSeries,
-                  Instant startedAt, Instant stoppedAt) {
+                  Instant startedAt) {
     }
 }

@@ -11,6 +11,18 @@ import java.util.List;
  */
 public final class SourceRegistry {
     private static final List<StatSource> ALL = new ArrayList<>();
+    /**
+     * Immutable snapshot of every registered source, built lazily on first use.
+     * Registration only ever happens once, in the static initializer above, so a single
+     * cached copy is safe: {@link #all()} is sampled once by SamplingDriver's
+     * constructor and can be called again without a
+     * fresh {@code List} allocation each time. This must be computed lazily (not as a
+     * field initializer declared alongside {@link #ALL}) since field initializers run
+     * in declaration order — capturing a copy of {@code ALL} above the static block
+     * that populates it would freeze an empty list, which is exactly the bug this
+     * lazy form fixes.
+     */
+    private static List<StatSource> snapshot;
 
     static {
         register(new SingleplayerMsptSource());
@@ -34,19 +46,6 @@ public final class SourceRegistry {
         // HardwareSensorPoller's own dedicated background thread rather than a mixin; see
         // that class's doc for the full design. Also intentionally not registered here.
     }
-
-    /**
-     * Immutable snapshot of every registered source, built lazily on first use.
-     * Registration only ever happens once, in the static initializer above, so a single
-     * cached copy is safe: {@link #all()} is sampled once by SamplingDriver's
-     * constructor and can be called again without a
-     * fresh {@code List} allocation each time. This must be computed lazily (not as a
-     * field initializer declared alongside {@link #ALL}) since field initializers run
-     * in declaration order — capturing a copy of {@code ALL} above the static block
-     * that populates it would freeze an empty list, which is exactly the bug this
-     * lazy form fixes.
-     */
-    private static List<StatSource> snapshot;
 
     private SourceRegistry() {
     }

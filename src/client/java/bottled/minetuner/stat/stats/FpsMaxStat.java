@@ -4,8 +4,10 @@ import bottled.minetuner.MineTunerDataHolder;
 import bottled.minetuner.config.MineTunerConfig;
 import bottled.minetuner.stat.StatDefinition;
 
-/** Highest per-frame FPS reading observed during the current session (mod load,
- *  or last world join/disconnect — see MineTunerDataHolder — to now). */
+/**
+ * Highest per-frame FPS reading observed during the current session (mod load,
+ * or last world join/disconnect — see MineTunerDataHolder — to now).
+ */
 public final class FpsMaxStat implements StatDefinition {
 
     @Override

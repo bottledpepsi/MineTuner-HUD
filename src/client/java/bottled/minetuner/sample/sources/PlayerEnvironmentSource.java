@@ -9,7 +9,9 @@ import net.minecraft.core.BlockPos;
 
 import java.util.Set;
 
-/** Environmental readings at the player's current block. */
+/**
+ * Environmental readings at the player's current block.
+ */
 public final class PlayerEnvironmentSource implements StatSource {
     @Override
     public String id() {

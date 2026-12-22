@@ -4,7 +4,9 @@ import bottled.minetuner.MineTunerDataHolder;
 import bottled.minetuner.config.MineTunerConfig;
 import bottled.minetuner.stat.StatDefinition;
 
-/** Raw player yaw in degrees, normalized to [0, 360). */
+/**
+ * Raw player yaw in degrees, normalized to [0, 360).
+ */
 public final class YawStat implements StatDefinition {
 
     @Override

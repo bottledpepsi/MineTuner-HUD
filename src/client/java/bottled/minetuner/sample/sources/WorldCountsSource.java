@@ -8,7 +8,9 @@ import bottled.minetuner.sample.StatSource;
 
 import java.util.Set;
 
-/** Loaded-level counters. */
+/**
+ * Loaded-level counters.
+ */
 public final class WorldCountsSource implements StatSource {
     @Override
     public String id() {

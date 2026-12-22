@@ -12,9 +12,11 @@ public final class DeletePanel {
     public static final int LM_CANCELBUTTON = 1;
     public static final int LM_COUNT = 2;
 
-    /** Title line + the list-name line, both above the two action rows. The name
-     *  line was previously computed and then never drawn, leaving a confirmation
-     *  dialog that couldn't say what it was confirming. */
+    /**
+     * Title line + the list-name line, both above the two action rows. The name
+     * line was previously computed and then never drawn, leaving a confirmation
+     * dialog that couldn't say what it was confirming.
+     */
     private static final int TITLE_ROWS = 2;
 
     private DeletePanel() {
@@ -58,7 +60,6 @@ public final class DeletePanel {
     }
 
 
-
     public static boolean isInside(int mx, int my, int menuX, int menuY, int screenW, int screenH) {
         int panelH = panelHeight();
         int px = PanelChrome.clampX(menuX, PANEL_W, screenW);
@@ -66,7 +67,9 @@ public final class DeletePanel {
         return PanelChrome.isInsidePanel(mx, my, px, py, PANEL_W, panelH);
     }
 
-    /** Returns the clicked action row, or -1 if the click missed the action rows. */
+    /**
+     * Returns the clicked action row, or -1 if the click missed the action rows.
+     */
     public static int rowAt(int mx, int my, int menuX, int menuY, int screenW, int screenH) {
         int px = PanelChrome.clampX(menuX, PANEL_W, screenW);
         int py = PanelChrome.clampY(menuY, panelHeight(), screenH);

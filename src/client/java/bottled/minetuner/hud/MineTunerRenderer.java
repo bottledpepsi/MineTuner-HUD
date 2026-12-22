@@ -71,7 +71,8 @@ public class MineTunerRenderer {
     public void render(GuiGraphicsExtractor graphics, DeltaTracker deltaTracker) {
         Minecraft mc = Minecraft.getInstance();
         if (!MineTunerConfig.getInstance().overlayEnabled || mc.getDebugOverlay().showDebugScreen()
-                || mc.getConnection() == null || mc.gui.screen() instanceof bottled.minetuner.gui.MineTunerGuiScreen) return;
+                || mc.getConnection() == null || mc.gui.screen() instanceof bottled.minetuner.gui.MineTunerGuiScreen)
+            return;
 
         LineCache.tickCache();
 

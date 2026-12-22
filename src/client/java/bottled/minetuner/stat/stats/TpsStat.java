@@ -4,7 +4,9 @@ import bottled.minetuner.MineTunerDataHolder;
 import bottled.minetuner.config.MineTunerConfig;
 import bottled.minetuner.stat.StatDefinition;
 
-/** Server ticks per second. */
+/**
+ * Server ticks per second.
+ */
 public final class TpsStat implements StatDefinition {
 
     @Override
@@ -74,6 +76,6 @@ public final class TpsStat implements StatDefinition {
 
     @Override
     public String formatAxisValue(float value) {
-        return String.format("%.1f", value);
+        return String.format(java.util.Locale.ROOT, "%.1f", value);
     }
 }

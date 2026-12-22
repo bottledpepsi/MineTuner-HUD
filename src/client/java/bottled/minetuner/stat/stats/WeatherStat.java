@@ -4,7 +4,9 @@ import bottled.minetuner.MineTunerDataHolder;
 import bottled.minetuner.config.MineTunerConfig;
 import bottled.minetuner.stat.StatDefinition;
 
-/** Current weather state. */
+/**
+ * Current weather state.
+ */
 public final class WeatherStat implements StatDefinition {
 
     @Override

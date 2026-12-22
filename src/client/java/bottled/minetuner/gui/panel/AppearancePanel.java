@@ -18,6 +18,7 @@ public final class AppearancePanel {
     public static final int AP_TEMPLATE_MODE = 5;
     public static final int AP_BACK = 6;
     public static final int AP_COUNT = 7;
+
     private AppearancePanel() {
     }
 
@@ -55,7 +56,9 @@ public final class AppearancePanel {
         return PanelChrome.isInsidePanel(mx, my, px, py, PANEL_W, panelH);
     }
 
-    /** Returns the clicked row index (AP_* constant), or -1 if the click missed. */
+    /**
+     * Returns the clicked row index (AP_* constant), or -1 if the click missed.
+     */
     public static int rowAt(int mx, int my, int menuX, int menuY, int screenW, int screenH) {
         int px = PanelChrome.clampX(menuX, PANEL_W, screenW), py = PanelChrome.clampY(menuY, panelHeight(), screenH);
         if (mx < px || mx > px + PANEL_W) return -1;

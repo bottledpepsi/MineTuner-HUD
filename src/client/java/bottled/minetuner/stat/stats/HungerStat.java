@@ -4,7 +4,9 @@ import bottled.minetuner.MineTunerDataHolder;
 import bottled.minetuner.config.MineTunerConfig;
 import bottled.minetuner.stat.StatDefinition;
 
-/** Food/hunger level, 0-20. */
+/**
+ * Food/hunger level, 0-20.
+ */
 public final class HungerStat implements StatDefinition {
 
     @Override

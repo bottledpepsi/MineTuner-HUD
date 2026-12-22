@@ -8,6 +8,18 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 
 final class GraphRenderer {
 
+    /**
+     * 4-stop gradient blue→green→yellow→red. Hoisted to a constant — it used to be
+     * reallocated once per pixel column per frame in GRADIENT color mode, the
+     * single worst allocation site in the HUD render path.
+     */
+    private static final int[][] GRADIENT_STOPS = {
+            {0x40, 0x80, 0xFF}, {0x55, 0xFF, 0x55}, {0xFF, 0xFF, 0x55}, {0xFF, 0x55, 0x55}};
+    /**
+     * Horizontal gridline positions (fractions of the plot height).
+     */
+    private static final float[] GRIDLINES = {0.25f, 0.5f, 0.75f};
+
     private GraphRenderer() {
     }
 
@@ -179,15 +191,6 @@ final class GraphRenderer {
                     gradientColorForValue(entry.displayHistory()[sampleIdx], entry.scaleMin(), entry.scaleMax());
         };
     }
-
-    /** 4-stop gradient blue→green→yellow→red. Hoisted to a constant — it used to be
-     *  reallocated once per pixel column per frame in GRADIENT color mode, the
-     *  single worst allocation site in the HUD render path. */
-    private static final int[][] GRADIENT_STOPS = {
-            {0x40, 0x80, 0xFF}, {0x55, 0xFF, 0x55}, {0xFF, 0xFF, 0x55}, {0xFF, 0x55, 0x55}};
-
-    /** Horizontal gridline positions (fractions of the plot height). */
-    private static final float[] GRIDLINES = {0.25f, 0.5f, 0.75f};
 
     private static int gradientColorForValue(float value, float scaleMin, float scaleMax) {
         float range = scaleMax - scaleMin;

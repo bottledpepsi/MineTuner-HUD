@@ -30,7 +30,9 @@ public final class ThemePanel {
     private ThemePanel() {
     }
 
-    /** Row layout: one row per theme, then "+ Save as new theme", then Back. */
+    /**
+     * Row layout: one row per theme, then "+ Save as new theme", then Back.
+     */
     public static int rowCount(MineTunerConfig root) {
         return root.themes.size() + 2;
     }
@@ -96,7 +98,9 @@ public final class ThemePanel {
         return PanelChrome.isInsidePanel(mx, my, px, py, PANEL_W, panelH);
     }
 
-    /** Handles a click at (mx, my) against the theme list. */
+    /**
+     * Handles a click at (mx, my) against the theme list.
+     */
     public static ClickResult handleClick(int mx, int my, int menuX, int menuY, int screenW, int screenH,
                                           MineTunerConfig root, MineTunerConfig.StatListConfig lc) {
         int panelH = panelHeight(root);
@@ -134,9 +138,11 @@ public final class ThemePanel {
         return ClickResult.NONE_RESULT;
     }
 
-    /** Built-ins first (in their fixed backfill order), then user-created themes
-     *  in insertion order — {@code themes} is already a LinkedHashMap, so this is
-     *  just a stable partition, not a re-sort. */
+    /**
+     * Built-ins first (in their fixed backfill order), then user-created themes
+     * in insertion order — {@code themes} is already a LinkedHashMap, so this is
+     * just a stable partition, not a re-sort.
+     */
     private static List<String> orderedThemeNames(MineTunerConfig root) {
         List<String> builtins = new ArrayList<>();
         List<String> userMade = new ArrayList<>();

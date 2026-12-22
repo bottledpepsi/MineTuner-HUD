@@ -22,7 +22,9 @@ public final class MineTunerClothConfigScreen {
     private MineTunerClothConfigScreen() {
     }
 
-    /** Builds (but does not show) the config screen. */
+    /**
+     * Builds (but does not show) the config screen.
+     */
     public static Screen build(Screen parent) {
         MineTunerConfig cfg = MineTunerConfig.getInstance();
 
@@ -204,8 +206,10 @@ public final class MineTunerClothConfigScreen {
         }
     }
 
-    /** One collapsible sub-category per list, named after the list itself so a user
-     *  managing several lists can tell them apart at a glance in the category tree. */
+    /**
+     * One collapsible sub-category per list, named after the list itself so a user
+     * managing several lists can tell them apart at a glance in the category tree.
+     */
     private static SubCategoryBuilder buildListCategory(ConfigEntryBuilder eb, MineTunerConfig cfg, MineTunerConfig.StatListConfig lc) {
         SubCategoryBuilder cat = eb.startSubCategory(Component.literal(lc.name != null ? lc.name : ("List " + lc.id)));
 
@@ -290,7 +294,9 @@ public final class MineTunerClothConfigScreen {
         return cat;
     }
 
-    /** Nested one level under each list's category. */
+    /**
+     * Nested one level under each list's category.
+     */
     private static SubCategoryBuilder buildStatsSubCategory(ConfigEntryBuilder eb, MineTunerConfig.StatListConfig lc) {
         SubCategoryBuilder statsCat = eb.startSubCategory(Component.translatable("gui.minetuner.cloth.stats"));
 

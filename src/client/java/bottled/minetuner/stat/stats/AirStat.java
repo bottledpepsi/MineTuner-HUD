@@ -4,7 +4,9 @@ import bottled.minetuner.MineTunerDataHolder;
 import bottled.minetuner.config.MineTunerConfig;
 import bottled.minetuner.stat.StatDefinition;
 
-/** Remaining breath/air supply. */
+/**
+ * Remaining breath/air supply.
+ */
 public final class AirStat implements StatDefinition {
 
     @Override

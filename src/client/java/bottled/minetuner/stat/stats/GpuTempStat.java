@@ -4,8 +4,10 @@ import bottled.minetuner.MineTunerDataHolder;
 import bottled.minetuner.config.MineTunerConfig;
 import bottled.minetuner.stat.StatDefinition;
 
-/** GPU core temperature in °C, via LibreHardwareMonitor's Remote Web Server (opt-in;
- *  see {@link bottled.minetuner.sample.HardwareSensorPoller}). */
+/**
+ * GPU core temperature in °C, via LibreHardwareMonitor's Remote Web Server (opt-in;
+ * see {@link bottled.minetuner.sample.HardwareSensorPoller}).
+ */
 public final class GpuTempStat implements StatDefinition {
 
     @Override
@@ -84,6 +86,6 @@ public final class GpuTempStat implements StatDefinition {
 
     @Override
     public String formatAxisValue(float value) {
-        return String.format("%.0f°C", value);
+        return String.format(java.util.Locale.ROOT, "%.0f°C", value);
     }
 }

@@ -7,9 +7,7 @@ import org.junit.jupiter.api.Test;
 import java.util.EnumSet;
 import java.util.List;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * The demand contract: which stats get sampled is exactly the union of every classic
@@ -18,6 +16,17 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * membership equality with the order-sensitive getVisibleStats().
  */
 class DemandTrackerTest {
+
+    // TemplateEngine must not warn into a real log for the synthetic token above.
+    static {
+        TemplateEngine.invalidate(0);
+    }
+
+    private static MineTunerConfig configWith(MineTunerConfig.StatListConfig list) {
+        MineTunerConfig cfg = new MineTunerConfig();
+        cfg.lists.add(list);
+        return cfg;
+    }
 
     @Test
     void classicListDemandIsItsVisibleStats() {
@@ -65,16 +74,5 @@ class DemandTrackerTest {
         list.collectVisibleStats(collected);
         assertEquals(EnumSet.copyOf(list.getVisibleStats()), collected,
                 "the allocation-free collector must be membership-identical to getVisibleStats");
-    }
-
-    private static MineTunerConfig configWith(MineTunerConfig.StatListConfig list) {
-        MineTunerConfig cfg = new MineTunerConfig();
-        cfg.lists.add(list);
-        return cfg;
-    }
-
-    // TemplateEngine must not warn into a real log for the synthetic token above.
-    static {
-        TemplateEngine.invalidate(0);
     }
 }

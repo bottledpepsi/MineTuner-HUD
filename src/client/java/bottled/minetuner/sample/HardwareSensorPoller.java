@@ -21,25 +21,37 @@ import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.Locale;
 
-/** Optional, opt-in bridge to LibreHardwareMonitor's (LHM) built-in "Remote Web
- *  Server" plugin (default {@code http://localhost:8085/data.json}), which exposes
- *  live GPU/VRAM sensor readings as JSON. Polls on its own daemon thread so a slow
- *  or hung request never blocks the render thread. */
+/**
+ * Optional, opt-in bridge to LibreHardwareMonitor's (LHM) built-in "Remote Web
+ * Server" plugin (default {@code http://localhost:8085/data.json}), which exposes
+ * live GPU/VRAM sensor readings as JSON. Polls on its own daemon thread so a slow
+ * or hung request never blocks the render thread.
+ */
 public final class HardwareSensorPoller {
 
-    /** Conservative default cadence for hardware sensors. */
+    /**
+     * Hard ceiling on how much of a /data.json response body will be buffered.
+     * LHM's real tree is a few hundred KB at worst; the cap only exists to bound
+     * the damage of pointing hardwareSensorBaseUrl at something huge.
+     */
+    static final int MAX_RESPONSE_BYTES = 8 * 1024 * 1024;
+    /**
+     * Conservative default cadence for hardware sensors.
+     */
     private static final long POLL_INTERVAL_MS_DEFAULT = 1500;
-    /** Conservative default per-request timeout. */
+    /**
+     * Conservative default per-request timeout.
+     */
     private static final Duration REQUEST_TIMEOUT_DEFAULT = Duration.ofMillis(300);
-
     private static volatile HardwareSensorPoller RUNNING;
-
     private final Thread thread;
     private final String baseUrl;
-    /** Snapshot of the request timeout in effect when this poller (and its
-     *  underlying HttpClient) was constructed — see {@link #reconcileWithConfig}
-     *  for why a config change to the timeout requires a fresh poller instance
-     *  rather than being read live like the poll interval is. */
+    /**
+     * Snapshot of the request timeout in effect when this poller (and its
+     * underlying HttpClient) was constructed — see {@link #reconcileWithConfig}
+     * for why a config change to the timeout requires a fresh poller instance
+     * rather than being read live like the poll interval is.
+     */
     private final HttpClient client;
     private volatile boolean stopRequested = false;
     private boolean warnedThisOutage = false;
@@ -53,9 +65,11 @@ public final class HardwareSensorPoller {
         this.thread.setDaemon(true); // never keep the JVM alive on its own.
     }
 
-    /** Starts the poller if hardware sensors are enabled in config and it isn't
-     *  already running (a no-op call if either condition isn't met, so callers
-     *  don't need to check state themselves before calling this). */
+    /**
+     * Starts the poller if hardware sensors are enabled in config and it isn't
+     * already running (a no-op call if either condition isn't met, so callers
+     * don't need to check state themselves before calling this).
+     */
     public static synchronized void startIfEnabled() {
         MineTunerConfig cfg = MineTunerConfig.getInstance();
         if (!cfg.hardwareSensorsEnabled) return;
@@ -69,7 +83,9 @@ public final class HardwareSensorPoller {
         poller.thread.start();
     }
 
-    /** Stops the background thread, if running. */
+    /**
+     * Stops the background thread, if running.
+     */
     public static synchronized void stop() {
         if (RUNNING == null) return;
         HardwareSensorPoller stopping = RUNNING;
@@ -88,9 +104,11 @@ public final class HardwareSensorPoller {
         }
     }
 
-    /** Call after saving a config change to {@code hardwareSensorsEnabled},
-     *  {@code hardwareSensorBaseUrl}, or {@code hardwareSensorRequestTimeoutMs} —
-     *  starts, stops, or restarts the poller as needed to pick up the new settings. */
+    /**
+     * Call after saving a config change to {@code hardwareSensorsEnabled},
+     * {@code hardwareSensorBaseUrl}, or {@code hardwareSensorRequestTimeoutMs} —
+     * starts, stops, or restarts the poller as needed to pick up the new settings.
+     */
     public static synchronized void reconcileWithConfig() {
         MineTunerConfig cfg = MineTunerConfig.getInstance();
         if (!cfg.hardwareSensorsEnabled) {
@@ -124,9 +142,11 @@ public final class HardwareSensorPoller {
         return url.endsWith("/") ? url.substring(0, url.length() - 1) : url;
     }
 
-    /** Resets every published sensor field back to "unavailable". Also used as
-     *  pollOnce's outage path (previously a byte-identical duplicate named
-     *  markUnavailable). */
+    /**
+     * Resets every published sensor field back to "unavailable". Also used as
+     * pollOnce's outage path (previously a byte-identical duplicate named
+     * markUnavailable).
+     */
     private static void resetPublishedValues() {
         MineTunerDataHolder.gpuTempC = -1.0;
         MineTunerDataHolder.gpuClockMhz = -1.0;
@@ -141,7 +161,9 @@ public final class HardwareSensorPoller {
         return (el != null && el.isJsonPrimitive()) ? el.getAsString() : null;
     }
 
-    /** SensorId looks like { /gpu-nvidia/0/temperature/0}. Package-private for HardwareSensorParserTest. */
+    /**
+     * SensorId looks like { /gpu-nvidia/0/temperature/0}. Package-private for HardwareSensorParserTest.
+     */
     static String sensorTypeFromId(String sensorId) {
         if (sensorId == null || sensorId.isEmpty()) return null;
         String[] parts = sensorId.split("/");
@@ -150,10 +172,12 @@ public final class HardwareSensorPoller {
         return parts[parts.length - 2];
     }
 
-    /** LHM formats Value as e.g. "45.2 °C" or "1234 MHz" — a leading number (optionally
-     *  with a comma as the decimal separator, per some locales) followed by a unit
-     *  suffix this method ignores, returning just the numeric part.
-     *  Package-private for HardwareSensorParserTest. */
+    /**
+     * LHM formats Value as e.g. "45.2 °C" or "1234 MHz" — a leading number (optionally
+     * with a comma as the decimal separator, per some locales) followed by a unit
+     * suffix this method ignores, returning just the numeric part.
+     * Package-private for HardwareSensorParserTest.
+     */
     static Double parseLeadingNumber(String raw) {
         if (raw == null) return null;
         String trimmed = raw.trim();
@@ -182,14 +206,11 @@ public final class HardwareSensorPoller {
         }
     }
 
-    /** Hard ceiling on how much of a /data.json response body will be buffered.
-     *  LHM's real tree is a few hundred KB at worst; the cap only exists to bound
-     *  the damage of pointing hardwareSensorBaseUrl at something huge. */
-    static final int MAX_RESPONSE_BYTES = 8 * 1024 * 1024;
-
-    /** Reads the stream fully as UTF-8, but returns null once more than {@code maxBytes}
-     *  have been received — bounds the memory a misconfigured base URL can make the
-     *  poller buffer. Package-private for HardwareSensorPollerLiveTest. */
+    /**
+     * Reads the stream fully as UTF-8, but returns null once more than {@code maxBytes}
+     * have been received — bounds the memory a misconfigured base URL can make the
+     * poller buffer. Package-private for HardwareSensorPollerLiveTest.
+     */
     static String readCapped(InputStream in, int maxBytes) throws IOException {
         ByteArrayOutputStream out = new ByteArrayOutputStream();
         byte[] chunk = new byte[8192];
@@ -316,7 +337,9 @@ public final class HardwareSensorPoller {
         warnedThisOutage = false; // recovered.
     }
 
-    /** Logs only the first failure of a new outage, not every 1.5s. */
+    /**
+     * Logs only the first failure of a new outage, not every 1.5s.
+     */
     private void logOutageOnce(String message) {
         if (warnedThisOutage) return;
         warnedThisOutage = true;
@@ -324,13 +347,15 @@ public final class HardwareSensorPoller {
                 + "until this recovers.", message);
     }
 
-    /** LHM's tree is a node with a "Children" array, recursively, down to leaf. One
-     *  breadth-first walk collects ALL five sensor kinds instead of five separate
-     *  BFS passes over the same tree — same first-match-in-BFS-order semantics per
-     *  sensor, one queue, one pass. The walk is iterative (not recursive — LHM's
-     *  node tree depth isn't bounded by anything MineTuner controls, so recursion
-     *  could risk a stack overflow on a deep tree) and capped at MAX_NODES so a
-     *  pathological/huge tree can't turn a single poll into an unbounded scan. */
+    /**
+     * LHM's tree is a node with a "Children" array, recursively, down to leaf. One
+     * breadth-first walk collects ALL five sensor kinds instead of five separate
+     * BFS passes over the same tree — same first-match-in-BFS-order semantics per
+     * sensor, one queue, one pass. The walk is iterative (not recursive — LHM's
+     * node tree depth isn't bounded by anything MineTuner controls, so recursion
+     * could risk a stack overflow on a deep tree) and capped at MAX_NODES so a
+     * pathological/huge tree can't turn a single poll into an unbounded scan.
+     */
     private SensorReadings extractReadings(JsonObject root) {
         final int MAX_NODES = 20_000;
         Deque<JsonObject> queue = new ArrayDeque<>();

@@ -4,7 +4,9 @@ import bottled.minetuner.MineTunerDataHolder;
 import bottled.minetuner.config.MineTunerConfig;
 import bottled.minetuner.stat.StatDefinition;
 
-/** Biome at your current position. */
+/**
+ * Biome at your current position.
+ */
 public final class BiomeStat implements StatDefinition {
 
     @Override

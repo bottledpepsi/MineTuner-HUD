@@ -8,20 +8,26 @@ import bottled.minetuner.stat.StatRegistry;
 
 import java.util.*;
 
-/** Parses and renders "template lines". */
+/**
+ * Parses and renders "template lines".
+ */
 public final class TemplateEngine {
 
     private static final Map<Integer, CacheEntry> PARSE_CACHE = new HashMap<>();
 
-    /** Per-list set of bad tokens already warned about, so each is only logged once. */
+    /**
+     * Per-list set of bad tokens already warned about, so each is only logged once.
+     */
     private static final Map<Integer, Set<String>> WARNED_BAD_TOKENS = new HashMap<>();
 
     private TemplateEngine() {
     }
 
-    /** Parsed token lists for {@code cfg.templateLines}, using the cache when the
-     *  source hasn't changed since the last parse (see {@link #invalidate(int)} and
-     *  the source-hash check below for how staleness is detected). */
+    /**
+     * Parsed token lists for {@code cfg.templateLines}, using the cache when the
+     * source hasn't changed since the last parse (see {@link #invalidate(int)} and
+     * the source-hash check below for how staleness is detected).
+     */
     public static List<List<Token>> getParsedLines(MineTunerConfig.StatListConfig cfg) {
         CacheEntry cached = PARSE_CACHE.get(cfg.id);
         // List.equals compares element-wise and String.equals short-circuits on identical
@@ -37,13 +43,17 @@ public final class TemplateEngine {
         return parsed;
     }
 
-    /** Drops the cached parse for a list. */
+    /**
+     * Drops the cached parse for a list.
+     */
     public static void invalidate(int listId) {
         PARSE_CACHE.remove(listId);
         WARNED_BAD_TOKENS.remove(listId);
     }
 
-    /** Parses a template line into tokens. */
+    /**
+     * Parses a template line into tokens.
+     */
     public static List<Token> parse(int listIdForWarnings, String template) {
         List<Token> out = new ArrayList<>();
         StringBuilder literal = new StringBuilder();
@@ -104,7 +114,9 @@ public final class TemplateEngine {
         return out;
     }
 
-    /** Parses a "{...}" body into a token, or returns null if it isn't a recognized one. */
+    /**
+     * Parses a "{...}" body into a token, or returns null if it isn't a recognized one.
+     */
     private static StatToken tryParseTokenBody(String body) {
         if (body.isEmpty()) return null;
 
@@ -169,7 +181,9 @@ public final class TemplateEngine {
         return new StatToken(def.key(), decimals, asGraph, color);
     }
 
-    /** Parses a CSS-style hex color. */
+    /**
+     * Parses a CSS-style hex color.
+     */
     private static Integer parseHexColor(String raw) {
         if (raw.length() < 2 || raw.charAt(0) != '#') return null;
         String hex = raw.substring(1);
@@ -185,11 +199,13 @@ public final class TemplateEngine {
             return 0xFF000000 | Integer.parseInt(hex, 16);
         } catch (NumberFormatException e) {
             return null; // unreachable given the regex guard above, but no reason to risk an uncaught
-                         // exception here if that guard is ever loosened later.
+            // exception here if that guard is ever loosened later.
         }
     }
 
-    /** Logs each bad token once per list, not every parse. */
+    /**
+     * Logs each bad token once per list, not every parse.
+     */
     private static void warnOnce(int listId, String badBody) {
         Set<String> warned = WARNED_BAD_TOKENS.computeIfAbsent(listId, k -> new java.util.HashSet<>());
         if (warned.add(badBody)) {
@@ -197,7 +213,7 @@ public final class TemplateEngine {
             // e.g. "\"{{}}\"" as the format string) since SLF4J's "{}" placeholder scanner
             // would otherwise misparse literal braces adjacent to the placeholder.
             MineTunerMod.LOGGER.warn("Template list {}: unrecognized token \"{}\" — rendering it as "
-                    + "literal text. Check the token spelling against the README's Template Mode table.",
+                            + "literal text. Check the token spelling against the README's Template Mode table.",
                     listId, "{" + badBody + "}");
         }
     }
@@ -216,7 +232,9 @@ public final class TemplateEngine {
         return LineBuilder.stripLabelPrefix(def, text);
     }
 
-    /** Renders a parsed token list to a sequence of colored runs. */
+    /**
+     * Renders a parsed token list to a sequence of colored runs.
+     */
     public static List<ColoredRun> renderRuns(List<Token> tokens, int baseColor) {
         List<ColoredRun> runs = new ArrayList<>();
         StringBuilder pending = new StringBuilder();
@@ -253,27 +271,35 @@ public final class TemplateEngine {
     public sealed interface Token permits LiteralToken, StatToken {
     }
 
-    /** A run of plain text, copied through unchanged. */
+    /**
+     * A run of plain text, copied through unchanged.
+     */
     public record LiteralToken(String text) implements Token {
     }
 
-    /** A parsed {@code {statname}} token, optionally with modifiers like
-     *  {@code {statname:2}} (decimals), {@code {statname:graph=true}}, or
-     *  {@code {statname:color=#RRGGBB}} — see {@link #tryParseTokenBody} for the
-     *  full modifier grammar. {@code decimals} is -1 when not specified (meaning
-     *  "use the stat's own default"), and {@code color} is null when not specified
-     *  (meaning "use the line's base color"). */
+    /**
+     * A parsed {@code {statname}} token, optionally with modifiers like
+     * {@code {statname:2}} (decimals), {@code {statname:graph=true}}, or
+     * {@code {statname:color=#RRGGBB}} — see {@link #tryParseTokenBody} for the
+     * full modifier grammar. {@code decimals} is -1 when not specified (meaning
+     * "use the stat's own default"), and {@code color} is null when not specified
+     * (meaning "use the line's base color").
+     */
     public record StatToken(Stat stat, int decimals, boolean asGraph, Integer color) implements Token {
     }
 
-    /** One contiguously-colored run of rendered text, e.g. the literal text and a
-     *  stat's value end up as separate runs whenever a {@code color=} modifier gives
-     *  the stat a different color than the surrounding literal text. */
+    /**
+     * One contiguously-colored run of rendered text, e.g. the literal text and a
+     * stat's value end up as separate runs whenever a {@code color=} modifier gives
+     * the stat a different color than the surrounding literal text.
+     */
     public record ColoredRun(String text, int color) {
     }
 
-    /** Keyed per list (by {@code MineTunerConfig.StatListConfig.id}), so parsing happens
-     *  once per edit (or once after {@link #invalidate(int)}), not once per frame. */
+    /**
+     * Keyed per list (by {@code MineTunerConfig.StatListConfig.id}), so parsing happens
+     * once per edit (or once after {@link #invalidate(int)}), not once per frame.
+     */
     private record CacheEntry(List<String> source, List<List<Token>> perLine) {
     }
 }

@@ -4,7 +4,9 @@ import bottled.minetuner.MineTunerDataHolder;
 import bottled.minetuner.config.MineTunerConfig;
 import bottled.minetuner.stat.StatDefinition;
 
-/** JVM process CPU load %, polled every 500ms. */
+/**
+ * JVM process CPU load %, polled every 500ms.
+ */
 public final class CpuStat implements StatDefinition {
 
     @Override
@@ -74,6 +76,6 @@ public final class CpuStat implements StatDefinition {
 
     @Override
     public String formatAxisValue(float value) {
-        return String.format("%.1f", value);
+        return String.format(java.util.Locale.ROOT, "%.1f", value);
     }
 }

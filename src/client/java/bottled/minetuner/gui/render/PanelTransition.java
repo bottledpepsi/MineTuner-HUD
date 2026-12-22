@@ -9,14 +9,28 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
  */
 public final class PanelTransition {
 
-    /** The shared 210ms rollout/entrance window used by the editor's animated
-     *  panels (previously duplicated as two private constants). */
+    /**
+     * The shared 210ms rollout/entrance window used by the editor's animated
+     * panels (previously duplicated as two private constants).
+     */
     public static final long ROLLOUT_NANOS = 210_000_000L;
     private static final long DURATION_NANOS = ROLLOUT_NANOS;
     private int route = Integer.MIN_VALUE;
     private long startedAt;
 
-    /** Starts a new entrance only when the visible panel route actually changes. */
+    /**
+     * Cubic ease-out: responsive at the beginning, then gently settles. The one
+     * shared copy (was duplicated in ReorderPanel and TemplateListPanel too).
+     */
+    public static float easeOutCubic(float linear) {
+        float clamped = Math.max(0f, Math.min(1f, linear));
+        float inverse = 1f - clamped;
+        return 1f - inverse * inverse * inverse;
+    }
+
+    /**
+     * Starts a new entrance only when the visible panel route actually changes.
+     */
     public void updateRoute(int newRoute) {
         if (route != newRoute) {
             route = newRoute;
@@ -24,7 +38,9 @@ public final class PanelTransition {
         }
     }
 
-    /** Applies a short upward settle + scale reveal around the panel's anchor. */
+    /**
+     * Applies a short upward settle + scale reveal around the panel's anchor.
+     */
     public void push(GuiGraphicsExtractor graphics, int anchorX, int anchorY) {
         float progress = progress();
         float scale = 0.955f + progress * 0.045f;
@@ -40,18 +56,12 @@ public final class PanelTransition {
         graphics.pose().popMatrix();
     }
 
-    /** Current cubic ease-out progress, shared by panels with row rollouts. */
+    /**
+     * Current cubic ease-out progress, shared by panels with row rollouts.
+     */
     public float progress() {
         if (startedAt == 0L) return 1f;
         float linear = Math.max(0f, Math.min(1f, (System.nanoTime() - startedAt) / (float) DURATION_NANOS));
         return easeOutCubic(linear);
-    }
-
-    /** Cubic ease-out: responsive at the beginning, then gently settles. The one
-     *  shared copy (was duplicated in ReorderPanel and TemplateListPanel too). */
-    public static float easeOutCubic(float linear) {
-        float clamped = Math.max(0f, Math.min(1f, linear));
-        float inverse = 1f - clamped;
-        return 1f - inverse * inverse * inverse;
     }
 }

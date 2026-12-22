@@ -10,10 +10,17 @@ import static bottled.minetuner.gui.render.PanelChrome.*;
 
 public final class RenameBoxPanel {
 
+    /**
+     * Blink period for the caret, in ms — half on, half off.
+     */
+    private static final long CARET_BLINK_MS = 530;
+
     private RenameBoxPanel() {
     }
 
-    /** Hit-test matching the box exactly as render draws it (incl. the error row). */
+    /**
+     * Hit-test matching the box exactly as render draws it (incl. the error row).
+     */
     public static boolean isInside(int mx, int my, int menuX, int menuY, int screenW, int screenH,
                                    String errorHint) {
         int panelW = PANEL_W + 40;
@@ -22,9 +29,6 @@ public final class RenameBoxPanel {
         int py = PanelChrome.clampY(menuY, panelH, screenH);
         return PanelChrome.isInsidePanel(mx, my, px, py, panelW, panelH);
     }
-
-    /** Blink period for the caret, in ms — half on, half off. */
-    private static final long CARET_BLINK_MS = 530;
 
     /**
      * Renders the box with a blinking caret at the buffer's cursor position,
@@ -51,9 +55,11 @@ public final class RenameBoxPanel {
         }
     }
 
-    /** Draws left+caret+right around the cursor, trimming from the left first (then
-     *  the right) so the caret can never be pushed out of the box by long text.
-     *  Package-private: TemplateListPanel's edit box shares it. */
+    /**
+     * Draws left+caret+right around the cursor, trimming from the left first (then
+     * the right) so the caret can never be pushed out of the box by long text.
+     * Package-private: TemplateListPanel's edit box shares it.
+     */
     static void drawBufferWithCaret(GuiGraphicsExtractor g, net.minecraft.client.gui.Font font,
                                     EditBuffer buffer, int x, int y, int maxWidth) {
         String left = buffer.textBeforeCursor();

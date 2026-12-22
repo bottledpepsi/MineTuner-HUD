@@ -4,7 +4,9 @@ import bottled.minetuner.MineTunerDataHolder;
 import bottled.minetuner.config.MineTunerConfig;
 import bottled.minetuner.stat.StatDefinition;
 
-/** Cumulative JVM garbage collection time in ms, summed across all GC beans. */
+/**
+ * Cumulative JVM garbage collection time in ms, summed across all GC beans.
+ */
 public final class GcTimeStat implements StatDefinition {
 
     @Override

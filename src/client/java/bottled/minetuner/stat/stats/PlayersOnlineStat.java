@@ -4,7 +4,9 @@ import bottled.minetuner.MineTunerDataHolder;
 import bottled.minetuner.config.MineTunerConfig;
 import bottled.minetuner.stat.StatDefinition;
 
-/** Number of players currently in the player list (tab list). */
+/**
+ * Number of players currently in the player list (tab list).
+ */
 public final class PlayersOnlineStat implements StatDefinition {
 
     @Override

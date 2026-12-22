@@ -3,7 +3,7 @@ package bottled.minetuner;
 import bottled.minetuner.config.MineTunerConfig;
 import bottled.minetuner.config.MineTunerConfig.ThresholdSettings;
 import bottled.minetuner.core.RingBuffer;
-import bottled.minetuner.core.RingBuffer;
+import bottled.minetuner.core.TickMath;
 
 import java.lang.management.*;
 import java.util.ArrayDeque;
@@ -12,6 +12,8 @@ import java.util.List;
 
 public final class MineTunerDataHolder {
 
+    public static final int FPS_1LOW_MIN_SAMPLES = 200;
+    public static final int FPS_01LOW_MIN_SAMPLES = 2000;
     // --- Graph history ring buffers ---
     private static final int HISTORY_SIZE = 2000;
     private static final RingBuffer tpsHistory = new RingBuffer(HISTORY_SIZE);
@@ -29,40 +31,116 @@ public final class MineTunerDataHolder {
     private static final RingBuffer gpuClockHistory = new RingBuffer(HISTORY_SIZE);
     private static final RingBuffer gpuUsageHistory = new RingBuffer(HISTORY_SIZE);
     private static final RingBuffer vramUsedHistory = new RingBuffer(HISTORY_SIZE);
-
     // --- Percentile-low FPS (1%/0.1%) ---
     // Deliberately NOT reusing frametimeHistory above: frametimeHistory stores frametimeMs,
     // which is FRAMETIME's own 500ms-smoothed rolling average (see recordFrametime()'s
     // smoothWindow), not the true instantaneous per-frame delta.
     private static final RingBuffer rawFrametimeHistory = new RingBuffer(HISTORY_SIZE);
-
     private static final int LOW_FPS_GRAPH_HISTORY_SIZE = 240;
     private static final RingBuffer fps1LowGraphHistory = new RingBuffer(LOW_FPS_GRAPH_HISTORY_SIZE);
     private static final RingBuffer fps01LowGraphHistory = new RingBuffer(LOW_FPS_GRAPH_HISTORY_SIZE);
-
-    public static final int FPS_1LOW_MIN_SAMPLES = 200;
-    public static final int FPS_01LOW_MIN_SAMPLES = 2000;
-
-    static float fps1LowValue = Float.NaN;
-    static float fps01LowValue = Float.NaN;
-
     // --- JVM/OS metric sources ---
     private static final MemoryMXBean MEM_BEAN = ManagementFactory.getMemoryMXBean();
     private static final OperatingSystemMXBean OS_BEAN = ManagementFactory.getOperatingSystemMXBean();
     private static final List<GarbageCollectorMXBean> GC_BEANS =
             ManagementFactory.getGarbageCollectorMXBeans();
-
+    private static final long SMOOTH_WINDOW_NANOS = 500_000_000L;
+    private static final Deque<FrametimeSample> smoothWindow = new ArrayDeque<>();
+    // --- Performance ---
+    public static float tickRate = 20.0f;
+    /**
+     * -1 when not on a singleplayer/LAN server (MSPT unavailable).
+     */
+    public static float mspt = -1f;
+    public static int fps = 0;
+    public static float frametimeMs = 0f;
+    public static float smoothedFps = 0f;
+    public static int ping = -1;
+    public static int entityCount = 0;
+    public static int loadedChunks = 0;
+    public static int renderedSections = 0;
+    // --- Player position/facing ---
+    public static double playerX = 0;
+    public static double playerY = 0;
+    public static double playerZ = 0;
+    public static String facingName = "S";
+    public static float playerYaw = 0; // normalized to [0, 360).
+    public static float playerPitch = 0; // [-90 (straight up), 90 (straight down)].
+    public static float speedBps = 0;
+    public static int lightLevel = 0;
+    // --- World state ---
+    public static String biomeName = "";
+    public static String dimensionName = "";
+    public static boolean isRaining = false;
+    public static boolean isThundering = false;
+    public static String difficultyName = "";
+    public static int skyLight = 0;
+    public static int blockLight = 0;
+    public static boolean canSeeSky = false;
+    public static int chunkX = 0;
+    public static int chunkZ = 0;
+    public static double distanceFromSpawn = 0;
+    // --- Player vitals ---
+    public static float health = 0f;
+    public static float maxHealth = 20f;
+    public static int hunger = 0;
+    public static float saturation = 0f;
+    public static int armor = 0;
+    public static int air = 0;
+    public static int maxAir = 300;
+    public static int xpLevel = 0;
+    public static float xpProgress = 0f;
+    public static String gameMode = "";
+    public static int selectedSlot = 0;
+    public static String heldItemName = "";
+    public static float verticalSpeedBps = 0f;
+    // --- Misc world/player ---
+    public static int playersOnline = 0;
+    /**
+     * Empty when nothing is targeted (crosshair over air/sky at max reach).
+     */
+    public static String lookingAtName = "";
+    /**
+     * "block", "entity", or "" (nothing targeted).
+     */
+    public static String lookingAtKind = "";
+    /**
+     * True while the player has non-negligible horizontal movement (above a
+     * small epsilon, to avoid flickering true/false from floating-point noise
+     * while genuinely standing still — see TargetingSource.MOVING_EPSILON).
+     */
+    public static boolean isMoving = false;
+    // --- JVM/CPU metrics ---
+    public static long memUsedMb = 0;
+    public static long memMaxMb = 0;
+    public static double cpuPercent = -1.0;
+    public static long gcTimeMs = 0;
+    // --- Hardware sensors (GPU/VRAM), via LibreHardwareMonitor ---
+    // Unlike every other field in this class, these are written from
+    // HardwareSensorPoller's dedicated background thread (bottled.minetuner.sample),
+    // not the render thread — see that class's doc for why. volatile gives the
+    // render thread a guaranteed-fresh read without needing a lock for what's
+    // otherwise a simple "poll thread writes, render thread reads" handoff.
+    // -1.0 means "not available right now" (LHM not running/reachable, remote web
+    // server off, sensor missing from this system's tree, or hardware
+    // sensors not enabled in config at all) — the same sentinel-value
+    // convention as cpuPercent above, so callers don't need a separate
+    // "is this stat available" flag before a genuine reading can be surfaced.
+    public static volatile double gpuTempC = -1.0;
+    public static volatile double gpuClockMhz = -1.0;
+    public static volatile double gpuUsagePercent = -1.0;
+    public static volatile double vramUsedMb = -1.0;
+    public static volatile double vramMaxMb = -1.0;
+    /**
+     * True once the poller has successfully reached LHM at least once this session.
+     */
+    public static volatile boolean hardwareSensorsReachable = false;
+    static float fps1LowValue = Float.NaN;
+    static float fps01LowValue = Float.NaN;
     // --- Frametime sampling state ---
     // Fed directly by LevelRenderEvents.START_MAIN (see MineTunerClient), NOT by SamplingDriver
     private static long lastFrameNanos = 0L;
-
-    private static final long SMOOTH_WINDOW_NANOS = 500_000_000L;
-
-    private record FrametimeSample(long timestampNanos, float deltaMs) {}
-
-    private static final Deque<FrametimeSample> smoothWindow = new ArrayDeque<>();
     private static float smoothWindowSum = 0f;
-
     // --- Session-scoped FPS aggregates (Avg/Min/Max) ---
     // "Session" here means: from mod load (or the last world join/disconnect reset,
     // whichever is more recent) to now. There's no other pre-existing "session" concept
@@ -74,11 +152,15 @@ public final class MineTunerDataHolder {
     private static long fpsSampleCount = 0L;
     private static float fpsMin = Float.NaN;
     private static float fpsMax = Float.NaN;
+    private MineTunerDataHolder() {
+    }
 
-    /** Resets the session FPS aggregates. Called on world join/disconnect (see
-     *  MineTunerClient's ClientPlayConnectionEvents registrations) — not exposed as a
-     *  standalone user-facing action, since a simple automatic reset on
-     *  join/disconnect is all this feature calls for. */
+    /**
+     * Resets the session FPS aggregates. Called on world join/disconnect (see
+     * MineTunerClient's ClientPlayConnectionEvents registrations) — not exposed as a
+     * standalone user-facing action, since a simple automatic reset on
+     * join/disconnect is all this feature calls for.
+     */
     public static void resetSessionFpsStats() {
         fpsSum = 0.0;
         fpsSampleCount = 0L;
@@ -101,9 +183,11 @@ public final class MineTunerDataHolder {
         if (!Float.isNaN(fps01Low)) fps01LowGraphHistory.push(fps01Low);
     }
 
-    /** O(1) running-aggregate update, called once per rendered frame from
-     *  recordFrametime() right after smoothedFps is computed for that frame, reusing that
-     *  per-frame hook rather than adding a second one. */
+    /**
+     * O(1) running-aggregate update, called once per rendered frame from
+     * recordFrametime() right after smoothedFps is computed for that frame, reusing that
+     * per-frame hook rather than adding a second one.
+     */
     private static void recordSessionFpsSample(float fpsValue) {
         fpsSum += fpsValue;
         fpsSampleCount++;
@@ -111,109 +195,25 @@ public final class MineTunerDataHolder {
         if (Float.isNaN(fpsMax) || fpsValue > fpsMax) fpsMax = fpsValue;
     }
 
-    /** Running session average FPS, or 0 before the first sample lands. */
+    /**
+     * Running session average FPS, or 0 before the first sample lands.
+     */
     public static float getSessionAvgFps() {
         return fpsSampleCount > 0 ? (float) (fpsSum / fpsSampleCount) : 0f;
     }
 
-    /** Lowest per-frame FPS reading observed this session, or 0 before the first sample. */
+    /**
+     * Lowest per-frame FPS reading observed this session, or 0 before the first sample.
+     */
     public static float getSessionMinFps() {
         return Float.isNaN(fpsMin) ? 0f : fpsMin;
     }
 
-    /** Highest per-frame FPS reading observed this session, or 0 before the first sample. */
+    /**
+     * Highest per-frame FPS reading observed this session, or 0 before the first sample.
+     */
     public static float getSessionMaxFps() {
         return Float.isNaN(fpsMax) ? 0f : fpsMax;
-    }
-
-    // --- Performance ---
-    public static float tickRate = 20.0f;
-    /** -1 when not on a singleplayer/LAN server (MSPT unavailable). */
-    public static float mspt = -1f;
-    public static int fps = 0;
-
-    public static float frametimeMs = 0f;
-
-    public static float smoothedFps = 0f;
-    public static int ping = -1;
-    public static int entityCount = 0;
-    public static int loadedChunks = 0;
-    public static int renderedSections = 0;
-
-    // --- Player position/facing ---
-    public static double playerX = 0;
-    public static double playerY = 0;
-    public static double playerZ = 0;
-    public static String facingName = "S";
-    public static float playerYaw = 0; // normalized to [0, 360).
-    public static float playerPitch = 0; // [-90 (straight up), 90 (straight down)].
-    public static float speedBps = 0;
-    public static int lightLevel = 0;
-
-    // --- World state ---
-    public static String biomeName = "";
-    public static String dimensionName = "";
-    public static boolean isRaining = false;
-    public static boolean isThundering = false;
-    public static String difficultyName = "";
-    public static int skyLight = 0;
-    public static int blockLight = 0;
-    public static boolean canSeeSky = false;
-    public static int chunkX = 0;
-    public static int chunkZ = 0;
-    public static double distanceFromSpawn = 0;
-
-    // --- Player vitals ---
-    public static float health = 0f;
-    public static float maxHealth = 20f;
-    public static int hunger = 0;
-    public static float saturation = 0f;
-    public static int armor = 0;
-    public static int air = 0;
-    public static int maxAir = 300;
-    public static int xpLevel = 0;
-    public static float xpProgress = 0f;
-    public static String gameMode = "";
-    public static int selectedSlot = 0;
-    public static String heldItemName = "";
-    public static float verticalSpeedBps = 0f;
-
-    // --- Misc world/player ---
-    public static int playersOnline = 0;
-    /** Empty when nothing is targeted (crosshair over air/sky at max reach). */
-    public static String lookingAtName = "";
-    /** "block", "entity", or "" (nothing targeted). */
-    public static String lookingAtKind = "";
-    /** True while the player has non-negligible horizontal movement (above a
-     *  small epsilon, to avoid flickering true/false from floating-point noise
-     *  while genuinely standing still — see TargetingSource.MOVING_EPSILON). */
-    public static boolean isMoving = false;
-
-    // --- JVM/CPU metrics ---
-    public static long memUsedMb = 0;
-    public static long memMaxMb = 0;
-    public static double cpuPercent = -1.0;
-    public static long gcTimeMs = 0;
-
-    // --- Hardware sensors (GPU/VRAM), via LibreHardwareMonitor ---
-    // Unlike every other field in this class, these are written from
-    // HardwareSensorPoller's dedicated background thread (bottled.minetuner.sample),
-    // not the render thread — see that class's doc for why. volatile gives the
-    // render thread a guaranteed-fresh read without needing a lock for what's
-    // otherwise a simple "poll thread writes, render thread reads" handoff.
-    // -1.0 means "not available right now" (LHM not running/reachable, remote web
-    // server off, sensor missing from this system's tree, or hardware
-    // sensors not enabled in config at all) — the same sentinel-value
-    // convention as cpuPercent above, so callers don't need a separate
-    // "is this stat available" flag before a genuine reading can be surfaced.
-    public static volatile double gpuTempC = -1.0;
-    public static volatile double gpuClockMhz = -1.0;
-    public static volatile double gpuUsagePercent = -1.0;
-    public static volatile double vramUsedMb = -1.0;
-    public static volatile double vramMaxMb = -1.0;
-    /** True once the poller has successfully reached LHM at least once this session. */
-    public static volatile boolean hardwareSensorsReachable = false;
-    private MineTunerDataHolder() {
     }
 
     public static void recordFrametime(long nowNanos) {
@@ -221,8 +221,6 @@ public final class MineTunerDataHolder {
             float deltaMs = (nowNanos - lastFrameNanos) / 1_000_000f;
 
             if (deltaMs > 0f && deltaMs < 10_000f) {
-                frametimeHistory.push(frametimeMs);
-
                 rawFrametimeHistory.push(deltaMs);
 
                 bottled.minetuner.benchmark.BenchmarkSession.recordFrametimeIfRecording(deltaMs);
@@ -234,6 +232,7 @@ public final class MineTunerDataHolder {
                 frametimeMs = sampleCount > 0
                         ? smoothWindowSum / sampleCount
                         : deltaMs;
+                frametimeHistory.push(frametimeMs);
 
                 smoothedFps = sampleCount > 0
                         ? 1000f * sampleCount / smoothWindowSum
@@ -277,6 +276,7 @@ public final class MineTunerDataHolder {
         // show up as a fake reading on the graph.
         tpsHistory.push(getTps());
         if (mspt >= 0f) msptHistory.push(mspt);
+        else msptHistory.clear(); // remote server: no MSPT, so no stale graph from the last world
         fpsHistory.push(fps);
         if (cpuPercent >= 0) cpuHistory.push((float) cpuPercent);
         if (ping >= 0) pingHistory.push(ping);
@@ -316,7 +316,9 @@ public final class MineTunerDataHolder {
         gcTimeMs = total;
     }
 
-    /** Returns a copy each time so callers can't mutate the backing buffer. */
+    /**
+     * Returns a copy each time so callers can't mutate the backing buffer.
+     */
     public static float[] getTpsHistory() {
         return tpsHistory.snapshot();
     }
@@ -389,10 +391,12 @@ public final class MineTunerDataHolder {
         return vramUsedHistory.snapshot();
     }
 
-    /** Monotonic change counter for a graphable stat's history buffer — lets the
-     *  HUD cache history snapshots/smoothing keyed on it instead of re-copying up
-     *  to 2000 floats per graph per frame. Returns -1 for stats without a versioned
-     *  buffer (callers must treat -1 as "never cache"). */
+    /**
+     * Monotonic change counter for a graphable stat's history buffer — lets the
+     * HUD cache history snapshots/smoothing keyed on it instead of re-copying up
+     * to 2000 floats per graph per frame. Returns -1 for stats without a versioned
+     * buffer (callers must treat -1 as "never cache").
+     */
     public static long historyVersion(MineTunerConfig.Stat stat) {
         return switch (stat) {
             case TPS -> tpsHistory.version();
@@ -417,8 +421,16 @@ public final class MineTunerDataHolder {
     }
 
     public static float getTps() {
-        if (mspt > 0f) return Math.min(tickRate, 1000f / mspt);
-        return tickRate;
+        return TickMath.tpsFromMspt(mspt, tickRate);
+    }
+
+    /**
+     * Green/yellow/red against the user's own cutoffs.
+     */
+    public static int customColor(double value, ThresholdSettings custom, boolean higherIsBetter) {
+        if (higherIsBetter ? value >= custom.goodMin : value <= custom.goodMin) return 0xFF55FF55;
+        if (higherIsBetter ? value >= custom.warnMin : value <= custom.warnMin) return 0xFFFFFF55;
+        return 0xFFFF5555;
     }
 
     // Each getXColor() reads live state and calls the matching xColorFor(value),
@@ -428,32 +440,18 @@ public final class MineTunerDataHolder {
     // this stat's own built-in default thresholds instead).
     // (See each xColorFor() for its own default hardcoded bands.)
 
-    public static int getTpsColor() {
-        return getTpsColor(null);
-    }
-
     public static int getTpsColor(ThresholdSettings custom) {
         return tpsColorFor(getTps(), custom);
     }
 
-    public static int tpsColorFor(float tps) {
-        return tpsColorFor(tps, null);
-    }
-
-    /** TPS is higher-is-better. */
+    /**
+     * TPS is higher-is-better.
+     */
     public static int tpsColorFor(float tps, ThresholdSettings custom) {
-        if (custom != null && custom.enabled) {
-            if (tps >= custom.goodMin) return 0xFF55FF55;
-            if (tps >= custom.warnMin) return 0xFFFFFF55;
-            return 0xFFFF5555;
-        }
+        if (custom != null && custom.enabled) return customColor(tps, custom, true);
         if (tps >= 18f) return 0xFF55FF55;
         if (tps >= 14f) return 0xFFFFFF55;
         return 0xFFFF5555;
-    }
-
-    public static int getFpsColor() {
-        return getFpsColor(null);
     }
 
     public static int getFpsColor(ThresholdSettings custom) {
@@ -464,18 +462,15 @@ public final class MineTunerDataHolder {
         return fpsColorFor(fpsValue, null);
     }
 
-    /** FPS is higher-is-better. */
+    /**
+     * FPS is higher-is-better.
+     */
     public static int fpsColorFor(float fpsValue, ThresholdSettings custom) {
-        if (custom != null && custom.enabled) {
-            if (fpsValue >= custom.goodMin) return 0xFF55FF55;
-            if (fpsValue >= custom.warnMin) return 0xFFFFFF55;
-            return 0xFFFF5555;
-        }
+        if (custom != null && custom.enabled) return customColor(fpsValue, custom, true);
         if (fpsValue >= 60) return 0xFF55FF55;
         if (fpsValue >= 30) return 0xFFFFFF55;
         return 0xFFFF5555;
     }
-
 
     public static int getSessionFpsColor(float value) {
         return fpsColorFor(value, null);
@@ -485,62 +480,38 @@ public final class MineTunerDataHolder {
         return fpsColorFor(value, custom);
     }
 
-    public static int getFrametimeColor() {
-        return getFrametimeColor(null);
-    }
-
     public static int getFrametimeColor(ThresholdSettings custom) {
         return frametimeColorFor(frametimeMs, custom);
     }
 
-    public static int frametimeColorFor(float frametimeValue) {
-        return frametimeColorFor(frametimeValue, null);
-    }
-
-    /** Frametime is lower-is-better (opposite direction from FPS): fewer
-     *  milliseconds per frame is better, same convention as CPU/ping/GPU temp.
-     *  Default cutoffs (~16.7ms, ~33.3ms) are the frame-time equivalents of
-     *  FpsStat's 60/30 defaultGoodMin()/defaultWarnMin(), so the two stats
-     *  describe the same real-world performance bands despite being inversely
-     *  related. */
+    /**
+     * Frametime is lower-is-better (opposite direction from FPS): fewer
+     * milliseconds per frame is better, same convention as CPU/ping/GPU temp.
+     * Default cutoffs (~16.7ms, ~33.3ms) are the frame-time equivalents of
+     * FpsStat's 60/30 defaultGoodMin()/defaultWarnMin(), so the two stats
+     * describe the same real-world performance bands despite being inversely
+     * related.
+     */
     public static int frametimeColorFor(float frametimeValue, ThresholdSettings custom) {
-        if (custom != null && custom.enabled) {
-            if (frametimeValue <= custom.goodMin) return 0xFF55FF55;
-            if (frametimeValue <= custom.warnMin) return 0xFFFFFF55;
-            return 0xFFFF5555;
-        }
+        if (custom != null && custom.enabled) return customColor(frametimeValue, custom, false);
         if (frametimeValue <= 16.7f) return 0xFF55FF55;
         if (frametimeValue <= 33.3f) return 0xFFFFFF55;
         return 0xFFFF5555;
-    }
-
-    public static int getPingColor() {
-        return getPingColor(null);
     }
 
     public static int getPingColor(ThresholdSettings custom) {
         return pingColorFor(ping, custom);
     }
 
-    public static int pingColorFor(float pingValue) {
-        return pingColorFor(pingValue, null);
-    }
-
-    /** Ping is lower-is-better. */
+    /**
+     * Ping is lower-is-better.
+     */
     public static int pingColorFor(float pingValue, ThresholdSettings custom) {
         if (pingValue < 0) return 0xFFFFFFFF;
-        if (custom != null && custom.enabled) {
-            if (pingValue <= custom.goodMin) return 0xFF55FF55;
-            if (pingValue <= custom.warnMin) return 0xFFFFFF55;
-            return 0xFFFF5555;
-        }
+        if (custom != null && custom.enabled) return customColor(pingValue, custom, false);
         if (pingValue <= 80) return 0xFF55FF55;
         if (pingValue <= 150) return 0xFFFFFF55;
         return 0xFFFF5555;
-    }
-
-    public static int getMemColor() {
-        return getMemColor(null);
     }
 
     public static int getMemColor(ThresholdSettings custom) {
@@ -548,29 +519,15 @@ public final class MineTunerDataHolder {
         return memColorForPercent(100.0 * memUsedMb / memMaxMb, custom);
     }
 
-    /** For graph mode, where history is already stored as a used/max percentage
-     *  (see MineTunerDataHolder.updateFastMetrics's memHistory.push call) rather than
-     *  raw used/max megabyte values — same "already a percent, no memMaxMb needed"
-     *  shortcut healthColorFor/HealthStat.colorFor use for the health graph. */
-    public static int memColorForPercent(double pct100) {
-        return memColorForPercent(pct100, null);
-    }
-
-    /** Memory (used %) is lower-is-better. */
+    /**
+     * Memory (used %) is lower-is-better.
+     */
     public static int memColorForPercent(double pct100, ThresholdSettings custom) {
-        if (custom != null && custom.enabled) {
-            if (pct100 <= custom.goodMin) return 0xFF55FF55;
-            if (pct100 <= custom.warnMin) return 0xFFFFFF55;
-            return 0xFFFF5555;
-        }
+        if (custom != null && custom.enabled) return customColor(pct100, custom, false);
         double pct = pct100 / 100.0;
         if (pct < 0.6) return 0xFF55FF55;
         if (pct < 0.85) return 0xFFFFFF55;
         return 0xFFFF5555;
-    }
-
-    public static int getCpuColor() {
-        return getCpuColor(null);
     }
 
     public static int getCpuColor(ThresholdSettings custom) {
@@ -581,14 +538,12 @@ public final class MineTunerDataHolder {
         return cpuColorFor(cpuValue, null);
     }
 
-    /** CPU is lower-is-better. */
+    /**
+     * CPU is lower-is-better.
+     */
     public static int cpuColorFor(double cpuValue, ThresholdSettings custom) {
         if (cpuValue < 0) return 0xFFFFFFFF;
-        if (custom != null && custom.enabled) {
-            if (cpuValue <= custom.goodMin) return 0xFF55FF55;
-            if (cpuValue <= custom.warnMin) return 0xFFFFFF55;
-            return 0xFFFF5555;
-        }
+        if (custom != null && custom.enabled) return customColor(cpuValue, custom, false);
         if (cpuValue < 50) return 0xFF55FF55;
         if (cpuValue < 80) return 0xFFFFFF55;
         return 0xFFFF5555;
@@ -607,105 +562,65 @@ public final class MineTunerDataHolder {
         return 0xFFFFFFFF;
     }
 
-    public static int getHealthColor() {
-        return getHealthColor(null);
-    }
-
     public static int getHealthColor(ThresholdSettings custom) {
         return healthColorFor(health, custom);
     }
 
-    public static int healthColorFor(float healthValue) {
-        return healthColorFor(healthValue, null);
-    }
-
-    /** Health is higher-is-better, measured as a percent of max so it works with
-     *  goodMin/warnMin thresholds on the same fixed 0-100 scale regardless of the
-     *  player's actual max health. Converts the raw current-health value to a percent
-     *  internally using the *current* maxHealth — contrast with HealthStat.colorFor,
-     *  which receives an already-percent value from the history buffer instead,
-     *  each historical sample having been converted against maxHealth as it stood
-     *  at that sample's own moment (which may differ from the current maxHealth). */
+    /**
+     * Health is higher-is-better, measured as a percent of max so it works with
+     * goodMin/warnMin thresholds on the same fixed 0-100 scale regardless of the
+     * player's actual max health. Converts the raw current-health value to a percent
+     * internally using the *current* maxHealth — contrast with HealthStat.colorFor,
+     * which receives an already-percent value from the history buffer instead,
+     * each historical sample having been converted against maxHealth as it stood
+     * at that sample's own moment (which may differ from the current maxHealth).
+     */
     public static int healthColorFor(float healthValue, ThresholdSettings custom) {
         float pct = maxHealth > 0 ? (100f * healthValue / maxHealth) : 0f;
-        if (custom != null && custom.enabled) {
-            if (pct >= custom.goodMin) return 0xFF55FF55;
-            if (pct >= custom.warnMin) return 0xFFFFFF55;
-            return 0xFFFF5555;
-        }
+        if (custom != null && custom.enabled) return customColor(pct, custom, true);
         if (pct >= 75f) return 0xFF55FF55;
         if (pct >= 35f) return 0xFFFFFF55;
         return 0xFFFF5555;
-    }
-
-    public static int getHungerColor() {
-        return getHungerColor(null);
     }
 
     public static int getHungerColor(ThresholdSettings custom) {
         return hungerColorFor(hunger, custom);
     }
 
-    public static int hungerColorFor(float hungerValue) {
-        return hungerColorFor(hungerValue, null);
-    }
-
-    /** Hunger (food level, 0-20) is higher-is-better. */
+    /**
+     * Hunger (food level, 0-20) is higher-is-better.
+     */
     public static int hungerColorFor(float hungerValue, ThresholdSettings custom) {
-        if (custom != null && custom.enabled) {
-            if (hungerValue >= custom.goodMin) return 0xFF55FF55;
-            if (hungerValue >= custom.warnMin) return 0xFFFFFF55;
-            return 0xFFFF5555;
-        }
+        if (custom != null && custom.enabled) return customColor(hungerValue, custom, true);
         if (hungerValue >= 15) return 0xFF55FF55;
         if (hungerValue >= 6) return 0xFFFFFF55;
         return 0xFFFF5555;
-    }
-
-    public static int getArmorColor() {
-        return getArmorColor(null);
     }
 
     public static int getArmorColor(ThresholdSettings custom) {
         return armorColorFor(armor, custom);
     }
 
-    public static int armorColorFor(float armorValue) {
-        return armorColorFor(armorValue, null);
-    }
-
-    /** Armor points (0-20) is higher-is-better. */
+    /**
+     * Armor points (0-20) is higher-is-better.
+     */
     public static int armorColorFor(float armorValue, ThresholdSettings custom) {
-        if (custom != null && custom.enabled) {
-            if (armorValue >= custom.goodMin) return 0xFF55FF55;
-            if (armorValue >= custom.warnMin) return 0xFFFFFF55;
-            return 0xFFFF5555;
-        }
+        if (custom != null && custom.enabled) return customColor(armorValue, custom, true);
         if (armorValue >= 15) return 0xFF55FF55;
         if (armorValue >= 5) return 0xFFFFFF55;
         return 0xFFFF5555;
-    }
-
-    public static int getGpuTempColor() {
-        return getGpuTempColor(null);
     }
 
     public static int getGpuTempColor(ThresholdSettings custom) {
         return gpuTempColorFor(gpuTempC, custom);
     }
 
-    public static int gpuTempColorFor(double tempValue) {
-        return gpuTempColorFor(tempValue, null);
-    }
-
-    /** GPU temperature is lower-is-better. */
+    /**
+     * GPU temperature is lower-is-better.
+     */
     public static int gpuTempColorFor(double tempValue, ThresholdSettings custom) {
         if (tempValue < 0) return 0xFFFFFFFF;
-        if (custom != null && custom.enabled) {
-            if (tempValue <= custom.goodMin) return 0xFF55FF55;
-            if (tempValue <= custom.warnMin) return 0xFFFFFF55;
-            return 0xFFFF5555;
-        }
+        if (custom != null && custom.enabled) return customColor(tempValue, custom, false);
         if (tempValue < 70) return 0xFF55FF55;
         if (tempValue < 85) return 0xFFFFFF55;
         return 0xFFFF5555;
@@ -740,19 +655,13 @@ public final class MineTunerDataHolder {
         return sb.toString();
     }
 
-    public static String getFormattedTps() {
-        return getFormattedTps(1);
-    }
-
     public static String getFormattedTps(int decimals) {
         return t("minetuner.stat.tps", fmt(getTps(), decimals));
     }
 
-    /** Returns empty string on remote servers. */
-    public static String getFormattedMspt() {
-        return getFormattedMspt(1);
-    }
-
+    /**
+     * Returns empty string on remote servers.
+     */
     public static String getFormattedMspt(int decimals) {
         return mspt >= 0f ? t("minetuner.stat.mspt", fmt(mspt, decimals)) : "";
     }
@@ -761,24 +670,8 @@ public final class MineTunerDataHolder {
         return t("minetuner.stat.fps", fps);
     }
 
-    public static String getFormattedFrametime() {
-        return getFormattedFrametime(1);
-    }
-
     public static String getFormattedFrametime(int decimals) {
         return t("minetuner.stat.frametime", fmt(frametimeMs, decimals));
-    }
-
-    /** Bare frametime value with no "ms" suffix, for Template Mode. Frametime has
-     *  no server-availability caveat the way MSPT/ping do (it's a purely local,
-     *  client-side render timing), so unlike getRawCpu()/getRawPing() there's no
-     *  "N/A" branch — it's simply 0 until the second frame of the session lands. */
-    public static String getRawFrametime(int decimals) {
-        return fmt(frametimeMs, decimals);
-    }
-
-    public static String getFormattedFpsAvg() {
-        return getFormattedFpsAvg(1);
     }
 
     public static String getFormattedFpsAvg(int decimals) {
@@ -789,20 +682,12 @@ public final class MineTunerDataHolder {
         return fmt(getSessionAvgFps(), decimals);
     }
 
-    public static String getFormattedFpsMin() {
-        return getFormattedFpsMin(1);
-    }
-
     public static String getFormattedFpsMin(int decimals) {
         return t("minetuner.stat.fps_min", fmt(getSessionMinFps(), decimals));
     }
 
     public static String getRawFpsMin(int decimals) {
         return fmt(getSessionMinFps(), decimals);
-    }
-
-    public static String getFormattedFpsMax() {
-        return getFormattedFpsMax(1);
     }
 
     public static String getFormattedFpsMax(int decimals) {
@@ -813,10 +698,6 @@ public final class MineTunerDataHolder {
         return fmt(getSessionMaxFps(), decimals);
     }
 
-    public static String getFormattedFps1Low() {
-        return getFormattedFps1Low(1);
-    }
-
     public static String getFormattedFps1Low(int decimals) {
         return !Float.isNaN(fps1LowValue) ? t("minetuner.stat.fps_1low", fmt(fps1LowValue, decimals)) : "";
     }
@@ -825,16 +706,16 @@ public final class MineTunerDataHolder {
         return !Float.isNaN(fps1LowValue) ? fmt(fps1LowValue, decimals) : "N/A";
     }
 
-    /** Same shape as getFormattedFps1Low(), gated on FPS_01LOW_MIN_SAMPLES instead. */
-    public static String getFormattedFps01Low() {
-        return getFormattedFps01Low(1);
-    }
-
+    /**
+     * Same shape as getFormattedFps1Low(), gated on FPS_01LOW_MIN_SAMPLES instead.
+     */
     public static String getFormattedFps01Low(int decimals) {
         return !Float.isNaN(fps01LowValue) ? t("minetuner.stat.fps_01low", fmt(fps01LowValue, decimals)) : "";
     }
 
-    /** Same shape/reasoning as getRawFps1Low(). */
+    /**
+     * Same shape/reasoning as getRawFps1Low().
+     */
     public static String getRawFps01Low(int decimals) {
         return !Float.isNaN(fps01LowValue) ? fmt(fps01LowValue, decimals) : "N/A";
     }
@@ -843,7 +724,9 @@ public final class MineTunerDataHolder {
         return fps1LowValue;
     }
 
-    /** Same as getFps1LowRawValue(), for the 0.1% low FPS stat. */
+    /**
+     * Same as getFps1LowRawValue(), for the 0.1% low FPS stat.
+     */
     public static float getFps01LowRawValue() {
         return fps01LowValue;
     }
@@ -852,7 +735,9 @@ public final class MineTunerDataHolder {
         return ping >= 0 ? t("minetuner.stat.ping", ping) : t("minetuner.stat.ping.na");
     }
 
-    /** Bare ping value with no "ms" suffix, for Template Mode. */
+    /**
+     * Bare ping value with no "ms" suffix, for Template Mode.
+     */
     public static String getRawPing() {
         return ping >= 0 ? Integer.toString(ping) : "N/A";
     }
@@ -861,15 +746,13 @@ public final class MineTunerDataHolder {
         return t("minetuner.stat.memory", memUsedMb, memMaxMb);
     }
 
-    public static String getFormattedCpu() {
-        return getFormattedCpu(1);
-    }
-
     public static String getFormattedCpu(int decimals) {
         return cpuPercent >= 0 ? t("minetuner.stat.cpu", fmt(cpuPercent, decimals)) : t("minetuner.stat.cpu.na");
     }
 
-    /** Bare CPU value with no "%" suffix, for Template Mode. */
+    /**
+     * Bare CPU value with no "%" suffix, for Template Mode.
+     */
     public static String getRawCpu(int decimals) {
         return cpuPercent >= 0 ? fmt(cpuPercent, decimals) : "N/A";
     }
@@ -902,17 +785,23 @@ public final class MineTunerDataHolder {
         return t("minetuner.stat.z", (int) Math.floor(playerZ));
     }
 
-    /** Bare block-rounded X coordinate, no label. */
+    /**
+     * Bare block-rounded X coordinate, no label.
+     */
     public static String getRawX() {
         return Integer.toString((int) Math.floor(playerX));
     }
 
-    /** Bare block-rounded Y coordinate, no label. */
+    /**
+     * Bare block-rounded Y coordinate, no label.
+     */
     public static String getRawY() {
         return Integer.toString((int) Math.floor(playerY));
     }
 
-    /** Bare block-rounded Z coordinate, no label. */
+    /**
+     * Bare block-rounded Z coordinate, no label.
+     */
     public static String getRawZ() {
         return Integer.toString((int) Math.floor(playerZ));
     }
@@ -921,41 +810,35 @@ public final class MineTunerDataHolder {
         return t("minetuner.stat.facing", facingName);
     }
 
-    public static String getFormattedYaw() {
-        return getFormattedYaw(1);
-    }
-
     public static String getFormattedYaw(int decimals) {
         return t("minetuner.stat.yaw", fmt(playerYaw, decimals));
     }
 
-    /** Bare yaw value with no label, for Template Mode. */
+    /**
+     * Bare yaw value with no label, for Template Mode.
+     */
     public static String getRawYaw(int decimals) {
         return fmt(playerYaw, decimals);
-    }
-
-    public static String getFormattedPitch() {
-        return getFormattedPitch(1);
     }
 
     public static String getFormattedPitch(int decimals) {
         return t("minetuner.stat.pitch", fmt(playerPitch, decimals));
     }
 
-    /** Bare pitch value with no label, for Template Mode. */
+    /**
+     * Bare pitch value with no label, for Template Mode.
+     */
     public static String getRawPitch(int decimals) {
         return fmt(playerPitch, decimals);
-    }
-
-    public static String getFormattedSpeed() {
-        return getFormattedSpeed(2);
     }
 
     public static String getFormattedSpeed(int decimals) {
         return t("minetuner.stat.speed", fmt(speedBps, decimals));
     }
 
-    /** Bare speed value with no "b/s" suffix, for Template Mode. */
+    /**
+     * Bare speed value with no "b/s" suffix, for Template Mode.
+     */
     public static String getRawSpeed(int decimals) {
         return fmt(speedBps, decimals);
     }
@@ -964,7 +847,9 @@ public final class MineTunerDataHolder {
         return t("minetuner.stat.gc", gcTimeMs);
     }
 
-    /** Bare GC time value with no "ms" suffix, for Template Mode. */
+    /**
+     * Bare GC time value with no "ms" suffix, for Template Mode.
+     */
     public static String getRawGcTime() {
         return Long.toString(gcTimeMs);
     }
@@ -985,17 +870,15 @@ public final class MineTunerDataHolder {
         return t("minetuner.stat.health", fmt(health, 0), fmt(maxHealth, 0));
     }
 
-    /** Bare "current/max" with no label, for Template Mode. */
+    /**
+     * Bare "current/max" with no label, for Template Mode.
+     */
     public static String getRawHealth() {
         return fmt(health, 0) + "/" + fmt(maxHealth, 0);
     }
 
     public static String getFormattedHunger() {
         return t("minetuner.stat.hunger", hunger);
-    }
-
-    public static String getFormattedSaturation() {
-        return getFormattedSaturation(1);
     }
 
     public static String getFormattedSaturation(int decimals) {
@@ -1010,7 +893,9 @@ public final class MineTunerDataHolder {
         return t("minetuner.stat.armor", armor);
     }
 
-    /** Empty string when at full air (nothing worth showing outside water), same. */
+    /**
+     * Empty string when at full air (nothing worth showing outside water), same.
+     */
     public static String getFormattedAir() {
         return air < maxAir ? t("minetuner.stat.air", air) : "";
     }
@@ -1021,10 +906,6 @@ public final class MineTunerDataHolder {
 
     public static String getFormattedXpLevel() {
         return t("minetuner.stat.xp_level", xpLevel);
-    }
-
-    public static String getFormattedXpProgress() {
-        return getFormattedXpProgress(0);
     }
 
     public static String getFormattedXpProgress(int decimals) {
@@ -1047,10 +928,6 @@ public final class MineTunerDataHolder {
 
     public static String getFormattedHeldItem() {
         return t("minetuner.stat.held_item", heldItemName.isEmpty() ? "-" : heldItemName);
-    }
-
-    public static String getFormattedVerticalSpeed() {
-        return getFormattedVerticalSpeed(2);
     }
 
     public static String getFormattedVerticalSpeed(int decimals) {
@@ -1094,10 +971,6 @@ public final class MineTunerDataHolder {
         return t("minetuner.stat.chunk_pos", chunkX, chunkZ);
     }
 
-    public static String getFormattedDistanceFromSpawn() {
-        return getFormattedDistanceFromSpawn(0);
-    }
-
     public static String getFormattedDistanceFromSpawn(int decimals) {
         return t("minetuner.stat.distance_from_spawn", fmt(distanceFromSpawn, decimals));
     }
@@ -1106,13 +979,17 @@ public final class MineTunerDataHolder {
         return fmt(distanceFromSpawn, decimals);
     }
 
-    /** Empty string when nothing is targeted, same "skip this line" convention as
-     *  getFormattedMspt()/getFormattedGpuTemp() use for their own unavailable cases. */
+    /**
+     * Empty string when nothing is targeted, same "skip this line" convention as
+     * getFormattedMspt()/getFormattedGpuTemp() use for their own unavailable cases.
+     */
     public static String getFormattedLookingAt() {
         return lookingAtName.isEmpty() ? "" : t("minetuner.stat.looking_at", lookingAtName);
     }
 
-    /** Bare targeted-thing name, or a translated placeholder for Template Mode. */
+    /**
+     * Bare targeted-thing name, or a translated placeholder for Template Mode.
+     */
     public static String getRawLookingAt() {
         return lookingAtName.isEmpty() ? t("minetuner.stat.looking_at.none") : lookingAtName;
     }
@@ -1121,8 +998,8 @@ public final class MineTunerDataHolder {
         return t("minetuner.stat.moving", isMoving ? t("gui.minetuner.menu.on") : t("gui.minetuner.menu.off"));
     }
 
-    public static String getFormattedGpuTemp() {
-        return getFormattedGpuTemp(0);
+    public static String getFormattedGpuTemp(int decimals) {
+        return gpuTempC >= 0 ? t("minetuner.stat.gpu_temp", fmt(gpuTempC, decimals)) : "";
     }
 
     // -1 means "unavailable" (see the field doc above), and getFormattedGpuTemp()
@@ -1140,37 +1017,31 @@ public final class MineTunerDataHolder {
     // mixing several tokens going silently blank for just one would read as
     // a rendering glitch rather than "unavailable".
 
-    public static String getFormattedGpuTemp(int decimals) {
-        return gpuTempC >= 0 ? t("minetuner.stat.gpu_temp", fmt(gpuTempC, decimals)) : "";
-    }
-
-    /** Bare temperature value with no "°C" suffix, for Template Mode. */
+    /**
+     * Bare temperature value with no "°C" suffix, for Template Mode.
+     */
     public static String getRawGpuTemp(int decimals) {
         return gpuTempC >= 0 ? fmt(gpuTempC, decimals) : "N/A";
-    }
-
-    public static String getFormattedGpuClock() {
-        return getFormattedGpuClock(0);
     }
 
     public static String getFormattedGpuClock(int decimals) {
         return gpuClockMhz >= 0 ? t("minetuner.stat.gpu_clock", fmt(gpuClockMhz, decimals)) : "";
     }
 
-    /** Bare clock value with no "MHz" suffix, for Template Mode. */
+    /**
+     * Bare clock value with no "MHz" suffix, for Template Mode.
+     */
     public static String getRawGpuClock(int decimals) {
         return gpuClockMhz >= 0 ? fmt(gpuClockMhz, decimals) : "N/A";
-    }
-
-    public static String getFormattedGpuUsage() {
-        return getFormattedGpuUsage(0);
     }
 
     public static String getFormattedGpuUsage(int decimals) {
         return gpuUsagePercent >= 0 ? t("minetuner.stat.gpu_usage", fmt(gpuUsagePercent, decimals)) : "";
     }
 
-    /** Bare usage value with no "%" suffix, for Template Mode. */
+    /**
+     * Bare usage value with no "%" suffix, for Template Mode.
+     */
     public static String getRawGpuUsage(int decimals) {
         return gpuUsagePercent >= 0 ? fmt(gpuUsagePercent, decimals) : "N/A";
     }
@@ -1184,11 +1055,16 @@ public final class MineTunerDataHolder {
                 : "";
     }
 
-    /** Bare "used/maxMB" with no label, for Template Mode. */
+    /**
+     * Bare "used/maxMB" with no label, for Template Mode.
+     */
     public static String getRawVramUsed() {
         return (vramUsedMb >= 0 && vramMaxMb > 0)
                 ? Math.round(vramUsedMb) + "/" + Math.round(vramMaxMb)
                 : "N/A";
+    }
+
+    private record FrametimeSample(long timestampNanos, float deltaMs) {
     }
 
 }

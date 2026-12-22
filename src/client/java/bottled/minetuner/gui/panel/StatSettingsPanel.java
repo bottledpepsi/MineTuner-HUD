@@ -16,23 +16,31 @@ public final class StatSettingsPanel {
     private StatSettingsPanel() {
     }
 
-    /** Stats whose formatted value supports a configurable decimal-places setting. */
+    /**
+     * Stats whose formatted value supports a configurable decimal-places setting.
+     */
     public static boolean supportsDecimals(MineTunerConfig.Stat stat) {
         return StatRegistry.get(stat).supportsDecimals();
     }
 
-    /** Stats that can be rendered as a rolling graph instead of text. */
+    /**
+     * Stats that can be rendered as a rolling graph instead of text.
+     */
     public static boolean supportsGraph(MineTunerConfig.Stat stat) {
         return StatRegistry.get(stat).supportsGraph();
     }
 
-    /** Stats that have a user-configurable good/warn color threshold (the row that,
-     *  when present, opens {@link ThresholdPanel} via ClickResult.OPEN_THRESHOLDS). */
+    /**
+     * Stats that have a user-configurable good/warn color threshold (the row that,
+     * when present, opens {@link ThresholdPanel} via ClickResult.OPEN_THRESHOLDS).
+     */
     public static boolean supportsThresholds(MineTunerConfig.Stat stat) {
         return StatRegistry.get(stat).supportsThreshold();
     }
 
-    /** Row count for the stat settings panel. */
+    /**
+     * Row count for the stat settings panel.
+     */
     public static int panelRows(MineTunerConfig.Stat stat) {
         int rows = 3; // header + prefix + back.
         if (supportsDecimals(stat)) rows++;
@@ -45,9 +53,11 @@ public final class StatSettingsPanel {
         return PANEL_PAD * 2 + ROW_H * panelRows(stat);
     }
 
-    /** Y-offsets (relative to the panel's top-left (px, py)) for every row in
-     *  the panel that a click can actually land on — i.e. every row from
-     *  {@link #panelRows} except the non-clickable header (row 0). */
+    /**
+     * Y-offsets (relative to the panel's top-left (px, py)) for every row in
+     * the panel that a click can actually land on — i.e. every row from
+     * {@link #panelRows} except the non-clickable header (row 0).
+     */
     public static int[] rowOffsets(MineTunerConfig.Stat stat, int py) {
         // Plain array build — the previous List<Integer>+stream version allocated
         // on every render frame for no benefit.
@@ -200,6 +210,8 @@ public final class StatSettingsPanel {
         return ClickResult.NONE;
     }
 
-    /** What a click on this panel should do. */
+    /**
+     * What a click on this panel should do.
+     */
     public enum ClickResult {NONE, HANDLED, OPEN_THRESHOLDS, BACK}
 }

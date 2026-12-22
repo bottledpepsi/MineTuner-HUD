@@ -10,14 +10,10 @@ import net.minecraft.world.level.GameType;
 
 import java.util.Set;
 
-/** Player vital stats. */
+/**
+ * Player vital stats.
+ */
 public final class PlayerVitalsSource implements StatSource {
-    /** Lowercase name for a {@link GameType}, matching vanilla's own lowercase
-     *  naming convention for game modes (as used by e.g. the /gamemode command). */
-    private static String gameTypeName(GameType type) {
-        return type.name().toLowerCase(java.util.Locale.ROOT);
-    }
-
     /**
      * Converting the hover-name Component to a String allocates, so it is cached by
      * (slot, item) and refreshed every {@link #NAME_REFRESH_TICKS} ticks to pick up a rename.
@@ -27,6 +23,14 @@ public final class PlayerVitalsSource implements StatSource {
     private Object cachedItem;
     private String cachedName = "";
     private int ticksSinceNameRefresh = 0;
+
+    /**
+     * Lowercase name for a {@link GameType}, matching vanilla's own lowercase
+     * naming convention for game modes (as used by e.g. the /gamemode command).
+     */
+    private static String gameTypeName(GameType type) {
+        return type.name().toLowerCase(java.util.Locale.ROOT);
+    }
 
     private String heldItemName(ItemStack held, int slot) {
         if (held.isEmpty()) {

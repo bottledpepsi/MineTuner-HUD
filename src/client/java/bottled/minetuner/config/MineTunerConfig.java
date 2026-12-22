@@ -20,10 +20,110 @@ import java.util.function.Supplier;
 
 public class MineTunerConfig {
 
-    /** Stats for which the rolling graph render mode is available. */
+    /**
+     * Stats for which the rolling graph render mode is available.
+     */
     public static final Set<Stat> GRAPHABLE_STATS = statsWhere(StatDefinition::supportsGraph);
-    /** Same idea as {@link #GRAPHABLE_STATS}, driven by {@code supportsThreshold()}. */
+    /**
+     * Same idea as {@link #GRAPHABLE_STATS}, driven by {@code supportsThreshold()}.
+     */
     public static final Set<Stat> THRESHOLD_STATS = statsWhere(StatDefinition::supportsThreshold);
+    /**
+     * Name of the built-in theme matching MineTuner's original, pre-Themes
+     * hardcoded default appearance (showBackground=true, textShadow=false,
+     * useCustomColor=false, textScale=1.0, default GraphStyle for every stat).
+     * Also the permanent fallback for a dangling {@link #defaultThemeName}.
+     */
+    public static final String BUILTIN_DEFAULT_THEME = "Classic";
+    private static final Gson GSON =
+            new GsonBuilder().setPrettyPrinting().create();
+    /**
+     * How long a debounced save waits for further changes before hitting disk.
+     * Package-visible (mutable) so ConfigSaveDebounceTest can shrink it.
+     */
+    static long SAVE_DEBOUNCE_MS = 1000;
+    /**
+     * Resolved lazily (never in a static initializer) so this class can be loaded
+     * without a running Fabric loader, e.g. from unit tests.
+     */
+    private static Supplier<Path> configPathSupplier =
+            () -> FabricLoader.getInstance().getConfigDir().resolve("minetuner.json");
+    private static MineTunerConfig INSTANCE;
+    public int nextId = 1;
+    public List<StatListConfig> lists = new ArrayList<>();
+    /**
+     * Global show/hide switch for the entire overlay.
+     */
+    public boolean overlayEnabled = true;
+    /**
+     * Named, reusable appearance presets (see {@link ListTheme}), keyed by name.
+     * Global — server-wide, not per-list — so a theme can be applied to any list.
+     * A {@link LinkedHashMap} preserves insertion order for stable GUI display,
+     * the same ordering-preservation approach {@code statOrder} uses for stats.
+     */
+    public Map<String, ListTheme> themes = new LinkedHashMap<>();
+    /**
+     * Name of the theme (a key into {@link #themes}) applied to every brand-new
+     * list created via "Add List". Never affects existing lists. Falls back to
+     * {@link #BUILTIN_DEFAULT_THEME} if it ever points at a deleted theme.
+     */
+    public String defaultThemeName = BUILTIN_DEFAULT_THEME;
+
+    public boolean hardwareSensorsEnabled = false;
+    public String hardwareSensorBaseUrl = "http://localhost:8085";
+    /**
+     * Volatile: read from HardwareSensorPoller's background thread while written
+     * from the render thread (Cloth Config save / editor panels) — guarantees the
+     * poller sees fresh values instead of relying on incidental synchronization
+     * inside java.net.http internals.
+     */
+    public volatile int hardwareSensorPollIntervalMs = 1500;
+    /**
+     * Volatile: same cross-thread handoff as {@link #hardwareSensorPollIntervalMs}.
+     */
+    public volatile int hardwareSensorRequestTimeoutMs = 300;
+
+    public int reorderPanelMaxVisibleRows = 16;
+    /**
+     * Height, in pixels, of one row in every editor panel (stat rows, menu rows, etc).
+     */
+    public int panelRowHeight = 13;
+    /**
+     * Width, in pixels, of the standard (narrow) editor panels.
+     */
+    public int panelWidth = 160;
+
+    // Previously hardcoded constants scattered across the editor's panel
+    // classes (ReorderPanel, PanelChrome, MineTunerGuiScreen). Centralized here so
+    // they're both a single source of truth for the panels and editable from
+    // the Cloth Config screen (bottled.minetuner.config.cloth). Defaults below
+    // exactly match the old hardcoded values, so existing configs behave
+    // identically until a user opts into changing them.
+    /**
+     * Width, in pixels, of the wider "Edit Stats" reorder panel.
+     */
+    public int widePanelWidth = 216;
+    /**
+     * Inner padding, in pixels, applied on all sides of every editor panel.
+     */
+    public int panelPadding = 4;
+    /**
+     * Distance, in pixels, within which a dragged list snaps to the screen's
+     * edges/center lines (see {@link SnapX}/{@link SnapY}).
+     */
+    public int dragSnapThresholdPx = 6;
+    /**
+     * Lower bound offered by the Text Scale slider/stepper, and the floor a list's
+     * own textScale is clamped to when adjusted via the "-" button or Cloth Config.
+     */
+    public float textScaleMin = 0.5f;
+    /**
+     * Upper bound offered by the Text Scale slider/stepper, and the ceiling a
+     * list's own textScale is clamped to when adjusted via the "+" button or Cloth Config.
+     */
+    public float textScaleMax = 2.0f;
+    private boolean savePending = false;
+    private long saveRequestedAtMs = 0L;
 
     /**
      * Unmodifiable view over an EnumSet, so iteration is always in enum order (a
@@ -38,77 +138,13 @@ public class MineTunerConfig {
         return Collections.unmodifiableSet(out);
     }
 
-    private static final Gson GSON =
-            new GsonBuilder().setPrettyPrinting().create();
     /**
-     * Resolved lazily (never in a static initializer) so this class can be loaded
-     * without a running Fabric loader, e.g. from unit tests.
+     * Which {@link StatCategory} a stat belongs to in the toggle panel.
      */
-    private static Supplier<Path> configPathSupplier =
-            () -> FabricLoader.getInstance().getConfigDir().resolve("minetuner.json");
-    private static MineTunerConfig INSTANCE;
-
-    public int nextId = 1;
-    public List<StatListConfig> lists = new ArrayList<>();
-    /** Global show/hide switch for the entire overlay. */
-    public boolean overlayEnabled = true;
-
-    /** Name of the built-in theme matching MineTuner's original, pre-Themes
-     *  hardcoded default appearance (showBackground=true, textShadow=false,
-     *  useCustomColor=false, textScale=1.0, default GraphStyle for every stat).
-     *  Also the permanent fallback for a dangling {@link #defaultThemeName}. */
-    public static final String BUILTIN_DEFAULT_THEME = "Classic";
-
-    /** Named, reusable appearance presets (see {@link ListTheme}), keyed by name.
-     *  Global — server-wide, not per-list — so a theme can be applied to any list.
-     *  A {@link LinkedHashMap} preserves insertion order for stable GUI display,
-     *  the same ordering-preservation approach {@code statOrder} uses for stats. */
-    public Map<String, ListTheme> themes = new LinkedHashMap<>();
-    /** Name of the theme (a key into {@link #themes}) applied to every brand-new
-     *  list created via "Add List". Never affects existing lists. Falls back to
-     *  {@link #BUILTIN_DEFAULT_THEME} if it ever points at a deleted theme. */
-    public String defaultThemeName = BUILTIN_DEFAULT_THEME;
-
-    public boolean hardwareSensorsEnabled = false;
-    public String hardwareSensorBaseUrl = "http://localhost:8085";
-    /** Volatile: read from HardwareSensorPoller's background thread while written
-     *  from the render thread (Cloth Config save / editor panels) — guarantees the
-     *  poller sees fresh values instead of relying on incidental synchronization
-     *  inside java.net.http internals. */
-    public volatile int hardwareSensorPollIntervalMs = 1500;
-    /** Volatile: same cross-thread handoff as {@link #hardwareSensorPollIntervalMs}. */
-    public volatile int hardwareSensorRequestTimeoutMs = 300;
-
-    public int reorderPanelMaxVisibleRows = 16;
-    /** Height, in pixels, of one row in every editor panel (stat rows, menu rows, etc). */
-    public int panelRowHeight = 13;
-    /** Width, in pixels, of the standard (narrow) editor panels. */
-    public int panelWidth = 160;
-
-    // Previously hardcoded constants scattered across the editor's panel
-    // classes (ReorderPanel, PanelChrome, MineTunerGuiScreen). Centralized here so
-    // they're both a single source of truth for the panels and editable from
-    // the Cloth Config screen (bottled.minetuner.config.cloth). Defaults below
-    // exactly match the old hardcoded values, so existing configs behave
-    // identically until a user opts into changing them.
-    /** Width, in pixels, of the wider "Edit Stats" reorder panel. */
-    public int widePanelWidth = 216;
-    /** Inner padding, in pixels, applied on all sides of every editor panel. */
-    public int panelPadding = 4;
-    /** Distance, in pixels, within which a dragged list snaps to the screen's
-     *  edges/center lines (see {@link SnapX}/{@link SnapY}). */
-    public int dragSnapThresholdPx = 6;
-    /** Lower bound offered by the Text Scale slider/stepper, and the floor a list's
-     *  own textScale is clamped to when adjusted via the "-" button or Cloth Config. */
-    public float textScaleMin = 0.5f;
-    /** Upper bound offered by the Text Scale slider/stepper, and the ceiling a
-     *  list's own textScale is clamped to when adjusted via the "+" button or Cloth Config. */
-    public float textScaleMax = 2.0f;
-
-    /** Which {@link StatCategory} a stat belongs to in the toggle panel. */
     public static StatCategory categoryOf(Stat stat) {
         return switch (stat) {
-            case TPS, MSPT, FPS, FRAMETIME, FPS_AVG, FPS_MIN, FPS_MAX, FPS_1PCT_LOW, FPS_01PCT_LOW, PING, MEMORY, CPU, GC_TIME,
+            case TPS, MSPT, FPS, FRAMETIME, FPS_AVG, FPS_MIN, FPS_MAX, FPS_1PCT_LOW, FPS_01PCT_LOW, PING, MEMORY, CPU,
+                 GC_TIME,
                  RENDERED_SECTIONS, PLAYERS_ONLINE,
                  GPU_TEMP, GPU_CLOCK, GPU_USAGE, VRAM_USED -> StatCategory.PERFORMANCE;
             case HEALTH, HUNGER, SATURATION, ARMOR, AIR, XP_LEVEL, XP_PROGRESS, GAME_MODE, SELECTED_SLOT, HELD_ITEM,
@@ -119,7 +155,9 @@ public class MineTunerConfig {
         };
     }
 
-    /** Built straight from each threshold stat's own defaultGoodMin()/defaultWarnMin(). */
+    /**
+     * Built straight from each threshold stat's own defaultGoodMin()/defaultWarnMin().
+     */
     private static Map<String, ThresholdSettings> defaultThresholds() {
         Map<String, ThresholdSettings> m = new LinkedHashMap<>();
         for (Stat s : THRESHOLD_STATS) {
@@ -177,7 +215,9 @@ public class MineTunerConfig {
         return defaults;
     }
 
-    /** Copies an unparsable minetuner.json aside as "minetuner.json.bak-<timestamp>" instead. */
+    /**
+     * Copies an unparsable minetuner.json aside as "minetuner.json.bak-<timestamp>" instead.
+     */
     private static void backupCorruptConfig() {
         try {
             Path backup = configPath().resolveSibling(
@@ -188,6 +228,63 @@ public class MineTunerConfig {
             MineTunerMod.LOGGER.error("Could not back up unreadable config: {}", copyFailed.getMessage());
         }
     }
+
+    /**
+     * Matches MineTuner's original, pre-Themes hardcoded appearance exactly, so
+     * every list saved before this feature shipped keeps rendering identically.
+     */
+    private static ListTheme builtinClassicTheme() {
+        ListTheme t = new ListTheme(BUILTIN_DEFAULT_THEME);
+        t.builtin = true;
+        t.showBackground = true;
+        t.textShadow = false;
+        t.useCustomColor = false;
+        t.overrideColor = 0xFFFFFFFF;
+        t.overrideFillColor = 0xB8141820;
+        t.overrideOutlineColor = 0x5E9BA9BE;
+        t.textScale = 1.0f;
+        t.paddingX = 6;
+        t.paddingY = 5;
+        return t;
+    }
+
+    /**
+     * No background, no shadow — a lightweight overlay style.
+     */
+    private static ListTheme builtinMinimalTheme() {
+        ListTheme t = new ListTheme("Minimal");
+        t.builtin = true;
+        t.showBackground = true;
+        t.textShadow = false;
+        t.useCustomColor = false;
+        t.overrideColor = 0xFFFFFFFF;
+        t.overrideFillColor = 0xB8141820;
+        t.overrideOutlineColor = 0x00000000;
+        t.textScale = 1.0f;
+        t.paddingX = 3;
+        t.paddingY = 3;
+        return t;
+    }
+
+    /**
+     * Bold, easy-to-read style: background on, shadow on, larger text.
+     */
+    private static ListTheme builtinHighContrastTheme() {
+        ListTheme t = new ListTheme("High Contrast");
+        t.builtin = true;
+        t.showBackground = true;
+        t.textShadow = false;
+        t.useCustomColor = true;
+        t.overrideColor = 0xFFFFFF00;
+        t.overrideFillColor = 0xFF000000;
+        t.overrideOutlineColor = 0xFFFFFFFF;
+        t.textScale = 1.0f;
+        t.paddingX = 6;
+        t.paddingY = 5;
+        return t;
+    }
+
+    // --- Themes ---
 
     /**
      * Brings a freshly deserialised config into a fully usable state: no null collections,
@@ -239,10 +336,12 @@ public class MineTunerConfig {
         }
     }
 
-    /** Clamps every GUI/hardware-sensor tuning field to a sane floor (and, where it
-     *  makes sense — e.g. widePanelWidth vs. panelWidth, textScaleMax vs. textScaleMin —
-     *  to be no smaller than a related field), so a hand-edited or corrupted config
-     *  value can't produce a broken layout or a runaway polling loop. */
+    /**
+     * Clamps every GUI/hardware-sensor tuning field to a sane floor (and, where it
+     * makes sense — e.g. widePanelWidth vs. panelWidth, textScaleMax vs. textScaleMin —
+     * to be no smaller than a related field), so a hand-edited or corrupted config
+     * value can't produce a broken layout or a runaway polling loop.
+     */
     public void clampGuiTuning() {
         reorderPanelMaxVisibleRows = Math.max(3, reorderPanelMaxVisibleRows);
         panelRowHeight = Math.max(6, panelRowHeight);
@@ -259,13 +358,15 @@ public class MineTunerConfig {
         bottled.minetuner.gui.panel.ReorderPanel.syncFromConfig(this);
     }
 
-    /** Creates a brand-new, empty-starting-point list and applies the configured
-     *  {@link #defaultThemeName} theme to it, so a freshly-created list immediately
-     *  reflects the user's chosen default appearance instead of MineTuner's
-     *  originally-hardcoded appearance defaults. This is the ONLY list-construction
-     *  path that applies the default theme — {@link #duplicateList(int)} below
-     *  intentionally does not, since duplicating must keep copying the source
-     *  list's actual current appearance regardless of defaultThemeName. */
+    /**
+     * Creates a brand-new, empty-starting-point list and applies the configured
+     * {@link #defaultThemeName} theme to it, so a freshly-created list immediately
+     * reflects the user's chosen default appearance instead of MineTuner's
+     * originally-hardcoded appearance defaults. This is the ONLY list-construction
+     * path that applies the default theme — {@link #duplicateList(int)} below
+     * intentionally does not, since duplicating must keep copying the source
+     * list's actual current appearance regardless of defaultThemeName.
+     */
     public StatListConfig createList() {
         StatListConfig cfg = new StatListConfig(nextId++);
         // Stagger new lists diagonally so they don't stack on top of each
@@ -285,9 +386,11 @@ public class MineTunerConfig {
         bottled.minetuner.gui.panel.TemplateListPanel.clear(id); // evict template-panel confirm/rollout state too.
     }
 
-    /** Duplicates the given list (by id) and appends the copy. Deliberately does NOT
-     *  touch themes/defaultThemeName — a duplicate always copies its source list's
-     *  actual current appearance, exactly as before this feature existed. */
+    /**
+     * Duplicates the given list (by id) and appends the copy. Deliberately does NOT
+     * touch themes/defaultThemeName — a duplicate always copies its source list's
+     * actual current appearance, exactly as before this feature existed.
+     */
     public StatListConfig duplicateList(int id) {
         for (StatListConfig lc : lists) {
             if (lc.id == id) {
@@ -299,15 +402,15 @@ public class MineTunerConfig {
         return null;
     }
 
-    // --- Themes ---
-
-    /** Populates the built-in themes on first run and after loading an old config
-     *  that predates this feature. Built-ins are looked up by name and only added
-     *  if missing, so this is safe to call on every load without clobbering a
-     *  user's own edits to a same-named... well, users can't rename/overwrite
-     *  built-ins in the first place (see {@link #saveTheme}/{@link #deleteTheme}),
-     *  so built-in entries here are always exactly these hardcoded presets. Also
-     *  guarantees defaultThemeName always resolves to a real entry. */
+    /**
+     * Populates the built-in themes on first run and after loading an old config
+     * that predates this feature. Built-ins are looked up by name and only added
+     * if missing, so this is safe to call on every load without clobbering a
+     * user's own edits to a same-named... well, users can't rename/overwrite
+     * built-ins in the first place (see {@link #saveTheme}/{@link #deleteTheme}),
+     * so built-in entries here are always exactly these hardcoded presets. Also
+     * guarantees defaultThemeName always resolves to a real entry.
+     */
     public void backFillThemes() {
         if (themes == null) themes = new LinkedHashMap<>();
 
@@ -320,58 +423,11 @@ public class MineTunerConfig {
         }
     }
 
-    /** Matches MineTuner's original, pre-Themes hardcoded appearance exactly, so
-     *  every list saved before this feature shipped keeps rendering identically. */
-    private static ListTheme builtinClassicTheme() {
-        ListTheme t = new ListTheme(BUILTIN_DEFAULT_THEME);
-        t.builtin = true;
-        t.showBackground = true;
-        t.textShadow = false;
-        t.useCustomColor = false;
-        t.overrideColor = 0xFFFFFFFF;
-        t.overrideFillColor = 0xB8141820;
-        t.overrideOutlineColor = 0x5E9BA9BE;
-        t.textScale = 1.0f;
-        t.paddingX = 6;
-        t.paddingY = 5;
-        return t;
-    }
-
-    /** No background, no shadow — a lightweight overlay style. */
-    private static ListTheme builtinMinimalTheme() {
-        ListTheme t = new ListTheme("Minimal");
-        t.builtin = true;
-        t.showBackground = true;
-        t.textShadow = false;
-        t.useCustomColor = false;
-        t.overrideColor = 0xFFFFFFFF;
-        t.overrideFillColor = 0xB8141820;
-        t.overrideOutlineColor = 0x00000000;
-        t.textScale = 1.0f;
-        t.paddingX = 3;
-        t.paddingY = 3;
-        return t;
-    }
-
-    /** Bold, easy-to-read style: background on, shadow on, larger text. */
-    private static ListTheme builtinHighContrastTheme() {
-        ListTheme t = new ListTheme("High Contrast");
-        t.builtin = true;
-        t.showBackground = true;
-        t.textShadow = false;
-        t.useCustomColor = true;
-        t.overrideColor = 0xFFFFFF00;
-        t.overrideFillColor = 0xFF000000;
-        t.overrideOutlineColor = 0xFFFFFFFF;
-        t.textScale = 1.0f;
-        t.paddingX = 6;
-        t.paddingY = 5;
-        return t;
-    }
-
-    /** The theme {@link #defaultThemeName} refers to, or the built-in default if
-     *  it's ever dangling (defensive — {@link #deleteTheme} already resets
-     *  defaultThemeName at delete-time, but this guards any other stale case). */
+    /**
+     * The theme {@link #defaultThemeName} refers to, or the built-in default if
+     * it's ever dangling (defensive — {@link #deleteTheme} already resets
+     * defaultThemeName at delete-time, but this guards any other stale case).
+     */
     public ListTheme resolveDefaultTheme() {
         ListTheme t = themes.get(defaultThemeName);
         if (t != null) return t;
@@ -379,19 +435,21 @@ public class MineTunerConfig {
         return fallback != null ? fallback : builtinClassicTheme();
     }
 
-    /** Saves {@code lc}'s current appearance as a theme under {@code name}: creates
-     *  a new theme, or re-captures an existing user-created one in place. Returns
-     *  false (no-op) if {@code name} already names a built-in theme, since
-     *  built-ins can't be overwritten by "save/re-save" — callers should keep the
-     *  Theme panel from offering this in the first place rather than relying on
-     *  this false return to surface the failure.
+    /**
+     * Saves {@code lc}'s current appearance as a theme under {@code name}: creates
+     * a new theme, or re-captures an existing user-created one in place. Returns
+     * false (no-op) if {@code name} already names a built-in theme, since
+     * built-ins can't be overwritten by "save/re-save" — callers should keep the
+     * Theme panel from offering this in the first place rather than relying on
+     * this false return to surface the failure.
      *
-     *  <p>Typing an EXISTING user-created theme's name into the Theme panel's
-     *  "+ Save as new theme" prompt re-captures that theme in place rather than
-     *  erroring or creating a duplicate — this is how "update an existing
-     *  theme" is supported without a separate re-save control/interaction in
-     *  the panel itself (see item 6 in the feature spec, which allows deferring
-     *  a dedicated update action if it would complicate the panel). */
+     * <p>Typing an EXISTING user-created theme's name into the Theme panel's
+     * "+ Save as new theme" prompt re-captures that theme in place rather than
+     * erroring or creating a duplicate — this is how "update an existing
+     * theme" is supported without a separate re-save control/interaction in
+     * the panel itself (see item 6 in the feature spec, which allows deferring
+     * a dedicated update action if it would complicate the panel).
+     */
     public boolean saveTheme(String name, StatListConfig lc) {
         if (name == null || name.isBlank()) return false;
         ListTheme existing = themes.get(name);
@@ -404,11 +462,13 @@ public class MineTunerConfig {
         return true;
     }
 
-    /** Deletes a user-created theme by name. No-op (returns false) for built-ins
-     *  or unknown names. If defaultThemeName pointed at the deleted theme, resets
-     *  it back to the built-in default here at delete-time — the single place this
-     *  needs handling, rather than a fallback check scattered across every read
-     *  site (resolveDefaultTheme() above still guards defensively either way). */
+    /**
+     * Deletes a user-created theme by name. No-op (returns false) for built-ins
+     * or unknown names. If defaultThemeName pointed at the deleted theme, resets
+     * it back to the built-in default here at delete-time — the single place this
+     * needs handling, rather than a fallback check scattered across every read
+     * site (resolveDefaultTheme() above still guards defensively either way).
+     */
     public boolean deleteTheme(String name) {
         ListTheme t = themes.get(name);
         if (t == null || t.builtin) return false;
@@ -417,26 +477,24 @@ public class MineTunerConfig {
         return true;
     }
 
-    /** How long a debounced save waits for further changes before hitting disk.
-     *  Package-visible (mutable) so ConfigSaveDebounceTest can shrink it. */
-    static long SAVE_DEBOUNCE_MS = 1000;
-    private boolean savePending = false;
-    private long saveRequestedAtMs = 0L;
-
-    /** Marks the config dirty and schedules a debounced write instead of serializing
-     *  + writing the whole file synchronously on the render thread. Editor panels call
-     *  this for every toggle/stepper/drag-release; the actual write happens in
-     *  {@link #tickSave()} once the debounce window elapses with no further changes.
-     *  Rapid interactions (holding a +/- stepper, dragging) coalesce into one write. */
+    /**
+     * Marks the config dirty and schedules a debounced write instead of serializing
+     * + writing the whole file synchronously on the render thread. Editor panels call
+     * this for every toggle/stepper/drag-release; the actual write happens in
+     * {@link #tickSave()} once the debounce window elapses with no further changes.
+     * Rapid interactions (holding a +/- stepper, dragging) coalesce into one write.
+     */
     public void requestSave() {
         savePending = true;
         if (saveRequestedAtMs == 0L) saveRequestedAtMs = System.currentTimeMillis();
     }
 
-    /** Flushes a pending debounced save once the debounce window has elapsed. Called
-     *  once per client tick from MineTunerClient's tick hook — never on the render
-     *  loop between frames, so the disk write cost lands at most once per second of
-     *  active editing instead of once per click. */
+    /**
+     * Flushes a pending debounced save once the debounce window has elapsed. Called
+     * once per client tick from MineTunerClient's tick hook — never on the render
+     * loop between frames, so the disk write cost lands at most once per second of
+     * active editing instead of once per click.
+     */
     public void tickSave() {
         if (!savePending) return;
         if (System.currentTimeMillis() - saveRequestedAtMs < SAVE_DEBOUNCE_MS) return;
@@ -445,8 +503,10 @@ public class MineTunerConfig {
         save();
     }
 
-    /** Writes a pending debounced change to disk immediately (screen close, world
-     *  disconnect, client shutdown) so a crash right after an edit can't lose it. */
+    /**
+     * Writes a pending debounced change to disk immediately (screen close, world
+     * disconnect, client shutdown) so a crash right after an edit can't lose it.
+     */
     public void flushSave() {
         if (!savePending) return;
         savePending = false;
@@ -454,7 +514,9 @@ public class MineTunerConfig {
         save();
     }
 
-    /** Writes the config atomically. */
+    /**
+     * Writes the config atomically.
+     */
     public void save() {
         clampGuiTuning();
         Path tmp = configPath().resolveSibling(configPath().getFileName() + ".tmp");
@@ -480,12 +542,16 @@ public class MineTunerConfig {
         }
     }
 
-    /** Which screen corner a list is anchored to. */
+    /**
+     * Which screen corner a list is anchored to.
+     */
     public enum Corner {
         TOP_LEFT, TOP_RIGHT, BOTTOM_LEFT, BOTTOM_RIGHT
     }
 
-    /** How this list snaps to the vertical centre line (x-axis). */
+    /**
+     * How this list snaps to the vertical centre line (x-axis).
+     */
     public enum SnapX {
         NONE,
         LEFT_ON_CENTER,    // left edge on the centre line.
@@ -493,7 +559,9 @@ public class MineTunerConfig {
         RIGHT_ON_CENTER    // right edge on the centre line.
     }
 
-    /** How this list snaps to the horizontal centre line (y-axis). */
+    /**
+     * How this list snaps to the horizontal centre line (y-axis).
+     */
     public enum SnapY {
         NONE,
         TOP_ON_CENTER,     // top edge on the centre line.
@@ -535,36 +603,59 @@ public class MineTunerConfig {
         }
     }
 
-    /** Groups {@link Stat} constants for the redesigned toggle/reorder panel — see
-     *  {@link #categoryOf(Stat)} for the stat-to-category mapping. */
+    /**
+     * Groups {@link Stat} constants for the redesigned toggle/reorder panel — see
+     * {@link #categoryOf(Stat)} for the stat-to-category mapping.
+     */
     public enum StatCategory {
         PERFORMANCE, PLAYER, WORLD, POSITION
     }
-    /** How much of the graph's current/min/max value readout is drawn. */
+
+    /**
+     * How much of the graph's current/min/max value readout is drawn.
+     */
     public enum GraphValueDisplay {
         NONE, CURRENT, MIN_CURRENT_MAX
     }
 
-    /** How a graph's plot is colored. */
+    /**
+     * How a graph's plot is colored.
+     */
     public enum GraphColorMode {
-        /** Whole graph tinted by the current value's threshold color. */
+        /**
+         * Whole graph tinted by the current value's threshold color.
+         */
         CURRENT_THRESHOLD,
-        /** Each historical sample colored by its own value at the time it was recorded. */
+        /**
+         * Each historical sample colored by its own value at the time it was recorded.
+         */
         PER_SEGMENT_THRESHOLD,
-        /** A single user-chosen accent color for the whole graph. */
+        /**
+         * A single user-chosen accent color for the whole graph.
+         */
         FIXED_ACCENT,
-        /** Smooth color interpolation across the visible range (blue→green→yellow→red). */
+        /**
+         * Smooth color interpolation across the visible range (blue→green→yellow→red).
+         */
         GRADIENT
     }
 
     public static class StatSettings {
-        /** Show the label prefix (e.g. "TPS: " before "20.0") in classic text mode. */
+        /**
+         * Show the label prefix (e.g. "TPS: " before "20.0") in classic text mode.
+         */
         public boolean showPrefix = true;
-        /** Decimal places for stats that support it (TPS, MSPT, CPU, Speed). */
+        /**
+         * Decimal places for stats that support it (TPS, MSPT, CPU, Speed).
+         */
         public int decimals = 1;
-        /** Render as a graph instead of text. */
+        /**
+         * Render as a graph instead of text.
+         */
         public boolean renderAsGraph = false;
-        /** Graph visuals, used only when renderAsGraph is true. */
+        /**
+         * Graph visuals, used only when renderAsGraph is true.
+         */
         public GraphStyle graphStyle = new GraphStyle();
 
         /**
@@ -586,7 +677,9 @@ public class MineTunerConfig {
         }
     }
 
-    /** Per-graph visual settings. */
+    /**
+     * Per-graph visual settings.
+     */
     public static class GraphStyle {
         public boolean showPanelBackground = true;
         public boolean showGridlines = true;
@@ -617,7 +710,9 @@ public class MineTunerConfig {
             fixedMax = Sanitize.clamp(fixedMax, -1.0e9f, 1.0e9f, 100f);
         }
 
-        /** Field-by-field copy. */
+        /**
+         * Field-by-field copy.
+         */
         public GraphStyle copy() {
             GraphStyle c = new GraphStyle();
             c.showPanelBackground = showPanelBackground;
@@ -636,17 +731,25 @@ public class MineTunerConfig {
         }
     }
 
-    /** A user-configurable two-cutoff threshold for a stat's green/yellow/red. */
+    /**
+     * A user-configurable two-cutoff threshold for a stat's green/yellow/red.
+     */
     public static class ThresholdSettings {
-        /** false = ignore goodMin/warnMin and use the built-in default. */
+        /**
+         * false = ignore goodMin/warnMin and use the built-in default.
+         */
         public boolean enabled = false;
-        /** Cutoff for the "good" (green) color band. Whether higher or lower values
-         *  count as better depends on the stat (e.g. TPS/FPS are higher-is-better,
-         *  while ping/CPU%/GPU temp are lower-is-better) — see each StatDefinition's
-         *  color() method for the exact comparison it uses. */
+        /**
+         * Cutoff for the "good" (green) color band. Whether higher or lower values
+         * count as better depends on the stat (e.g. TPS/FPS are higher-is-better,
+         * while ping/CPU%/GPU temp are lower-is-better) — see each StatDefinition's
+         * color() method for the exact comparison it uses.
+         */
         public float goodMin;
-        /** Cutoff for the "warning" (yellow) color band; below/above this (per the
-         *  same higher-or-lower-is-better direction as goodMin) is "bad" (red). */
+        /**
+         * Cutoff for the "warning" (yellow) color band; below/above this (per the
+         * same higher-or-lower-is-better direction as goodMin) is "bad" (red).
+         */
         public float warnMin;
 
         public ThresholdSettings() {
@@ -674,55 +777,81 @@ public class MineTunerConfig {
     }
 
     public static class StatListConfig {
-        /** Unique id, starts from 0. */
+        /**
+         * Unique id, starts from 0.
+         */
         public int id;
-        /** User-visible name shown in the GUI. */
+        /**
+         * User-visible name shown in the GUI.
+         */
         public String name;
 
         // Per-stat enabled flags, display order, and individual settings.
         public Map<String, Boolean> statEnabled = defaultEnabledMap();
         public List<String> statOrder = defaultOrder();
         public Map<String, StatSettings> statSettings = new LinkedHashMap<>();
-        /** Per-stat color thresholds, keyed by Stat.name(). */
+        /**
+         * Per-stat color thresholds, keyed by Stat.name().
+         */
         public Map<String, ThresholdSettings> statThresholds = defaultThresholds();
 
         // Position.
         public Corner anchorCorner = Corner.TOP_LEFT;
-        /** Offset from the anchor corner's horizontal edge, normalized as a fraction of
-         *  the screen's width so the list stays in the same relative spot at any GUI scale. */
+        /**
+         * Offset from the anchor corner's horizontal edge, normalized as a fraction of
+         * the screen's width so the list stays in the same relative spot at any GUI scale.
+         */
         public double anchorFracX = 0.01;
-        /** Offset from the anchor corner's vertical edge, normalized as a fraction of
-         *  the screen's height so the list stays in the same relative spot at any GUI scale. */
+        /**
+         * Offset from the anchor corner's vertical edge, normalized as a fraction of
+         * the screen's height so the list stays in the same relative spot at any GUI scale.
+         */
         public double anchorFracY = 0.01;
 
-        /** Legacy raw-pixel offsets from before positions were normalized. */
+        /**
+         * Legacy raw-pixel offsets from before positions were normalized.
+         */
         public Integer anchorDx = null;
         public Integer anchorDy = null;
 
         // Appearance.
         public boolean showBackground = true;
         public boolean textShadow = false;
-        /** When true, overrideColor replaces each stat's normal/threshold color. */
+        /**
+         * When true, overrideColor replaces each stat's normal/threshold color.
+         */
         public boolean useCustomColor = false;
-        /** ARGB color used when useCustomColor is true. */
+        /**
+         * ARGB color used when useCustomColor is true.
+         */
         public int overrideColor = 0xFFFFFFFF;
 
         public int overrideFillColor = 0xB8141820;
         public int overrideOutlineColor = 0x5E9BA9BE;
-        /** Text scale multiplier for this list, 0.5–2.0. */
+        /**
+         * Text scale multiplier for this list, 0.5–2.0.
+         */
         public float textScale = 1.0f;
-        /** Horizontal content padding in GUI pixels at 1x scale. */
+        /**
+         * Horizontal content padding in GUI pixels at 1x scale.
+         */
         public int paddingX = 6;
-        /** Vertical content padding in GUI pixels at 1x scale. */
+        /**
+         * Vertical content padding in GUI pixels at 1x scale.
+         */
         public int paddingY = 5;
 
         // Snap.
         public SnapX snapX = SnapX.NONE;
         public SnapY snapY = SnapY.NONE;
 
-        /** false (default) = classic per-stat-line mode. */
+        /**
+         * false (default) = classic per-stat-line mode.
+         */
         public boolean useTemplate = false;
-        /** One markup string per rendered line, used only when {@link #useTemplate} is true. */
+        /**
+         * One markup string per rendered line, used only when {@link #useTemplate} is true.
+         */
         public List<String> templateLines = new ArrayList<>();
 
         public StatListConfig() {
@@ -733,8 +862,10 @@ public class MineTunerConfig {
             this.name = "List " + id;
         }
 
-        /** TPS/MSPT/FPS start enabled so a brand-new list shows something useful out of the
-         *  box; every other stat starts disabled until the user opts in via the editor. */
+        /**
+         * TPS/MSPT/FPS start enabled so a brand-new list shows something useful out of the
+         * box; every other stat starts disabled until the user opts in via the editor.
+         */
         private static Map<String, Boolean> defaultEnabledMap() {
             Map<String, Boolean> m = new LinkedHashMap<>();
             for (Stat s : Stat.values()) {
@@ -757,11 +888,13 @@ public class MineTunerConfig {
             statEnabled.put(stat.name(), value);
         }
 
-        /** Adds this list's visible stats into {@code out} (enabled, no duplicates)
-         *  WITHOUT allocating — the per-tick demand-sampling path. Membership mirrors
-         *  {@link #getVisibleStats()} exactly; iteration order does not (an EnumSet
-         *  walks enum-declaration order), which is fine because demand is a membership
-         *  test. Rendering order keeps going through getVisibleStats(). */
+        /**
+         * Adds this list's visible stats into {@code out} (enabled, no duplicates)
+         * WITHOUT allocating — the per-tick demand-sampling path. Membership mirrors
+         * {@link #getVisibleStats()} exactly; iteration order does not (an EnumSet
+         * walks enum-declaration order), which is fine because demand is a membership
+         * test. Rendering order keeps going through getVisibleStats().
+         */
         public void collectVisibleStats(java.util.EnumSet<Stat> out) {
             for (String n : statOrder) {
                 Stat s = Stat.byName(n);
@@ -769,7 +902,9 @@ public class MineTunerConfig {
             }
         }
 
-        /** Returns stats in statOrder order, enabled only, no duplicates. */
+        /**
+         * Returns stats in statOrder order, enabled only, no duplicates.
+         */
         public List<Stat> getVisibleStats() {
             List<Stat> result = new ArrayList<>();
             EnumSet<Stat> seen = EnumSet.noneOf(Stat.class);
@@ -780,7 +915,9 @@ public class MineTunerConfig {
             return result;
         }
 
-        /** Gets (or lazily creates) the settings for a stat. */
+        /**
+         * Gets (or lazily creates) the settings for a stat.
+         */
         public StatSettings getStatSettings(Stat stat) {
             boolean isNew = !statSettings.containsKey(stat.name());
             StatSettings ss = statSettings.computeIfAbsent(stat.name(), k -> new StatSettings());
@@ -789,14 +926,18 @@ public class MineTunerConfig {
             return ss;
         }
 
-        /** The custom threshold for a stat, or null if the stat isn't threshold-capable
-         *  (i.e. not in {@link MineTunerConfig#THRESHOLD_STATS}). */
+        /**
+         * The custom threshold for a stat, or null if the stat isn't threshold-capable
+         * (i.e. not in {@link MineTunerConfig#THRESHOLD_STATS}).
+         */
         public ThresholdSettings getThreshold(Stat stat) {
             if (!THRESHOLD_STATS.contains(stat)) return null;
             return statThresholds.get(stat.name());
         }
 
-        /** Back-fills any fields added since this config was written. */
+        /**
+         * Back-fills any fields added since this config was written.
+         */
         public void backFill() {
             if (name == null) name = "List " + id;
             if (statEnabled == null) statEnabled = new LinkedHashMap<>();
@@ -867,15 +1008,19 @@ public class MineTunerConfig {
             for (StatSettings ss : statSettings.values()) ss.normalize();
         }
 
-        /** Display name used in the GUI header. */
+        /**
+         * Display name used in the GUI header.
+         */
         public String displayName() {
             return (name == null || name.isBlank()) ? "List " + id : name;
         }
 
-        /** Deep-copies this list's settings into a brand-new list with the given id,
-         *  nested mutable maps included, so editing the copy can never affect the original.
-         *  Implemented as a Gson round-trip (the config's own persistence format) so a field
-         *  added in the future is copied automatically instead of being silently dropped. */
+        /**
+         * Deep-copies this list's settings into a brand-new list with the given id,
+         * nested mutable maps included, so editing the copy can never affect the original.
+         * Implemented as a Gson round-trip (the config's own persistence format) so a field
+         * added in the future is copied automatically instead of being silently dropped.
+         */
         public StatListConfig duplicate(int newId) {
             StatListConfig copy = GSON.fromJson(GSON.toJson(this), StatListConfig.class);
             copy.id = newId;

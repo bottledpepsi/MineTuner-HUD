@@ -8,7 +8,9 @@ import bottled.minetuner.sample.StatSource;
 
 import java.util.Set;
 
-/** Client-reported frames per second. */
+/**
+ * Client-reported frames per second.
+ */
 public final class ClientPerfSource implements StatSource {
     @Override
     public String id() {

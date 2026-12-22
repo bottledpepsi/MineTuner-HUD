@@ -15,22 +15,23 @@ import java.util.concurrent.Executors;
 
 public final class BenchmarkSession {
 
-    /** Idle: no benchmark has ever run, or {@link #reset()} was called with nothing
-     *  frozen to show. Recording: actively capturing frametimes. Stopped: capture frozen,
-     *  final results available via the getters below. */
-    public enum State {
-        IDLE, RECORDING, STOPPED
-    }
-
-    /** Ceiling on captured samples, see the class doc's "Cap" section above. Public so the
-     *  GUI can explain an auto-stop if it ever observes one (state flips STOPPED with no
-     *  user Stop keypress). */
+    /**
+     * Ceiling on captured samples, see the class doc's "Cap" section above. Public so the
+     * GUI can explain an auto-stop if it ever observes one (state flips STOPPED with no
+     * user Stop keypress).
+     */
     public static final int MAX_SAMPLES = 240 /* fps */ * 60 /* sec */ * 30 /* min */;
-
+    private static final ExecutorService SAVE_EXECUTOR = Executors.newSingleThreadExecutor(r -> {
+        Thread t = new Thread(r, "MineTuner-BenchmarkSave");
+        t.setDaemon(true);
+        return t;
+    });
     private static State state = State.IDLE;
-    /** True when the current/last frozen run ended via the {@link #MAX_SAMPLES}
-     *  auto-stop rather than a user Stop press — the GUI surfaces this so the
-     *  "you forgot it was running" case is visible in-game, not only in the log. */
+    /**
+     * True when the current/last frozen run ended via the {@link #MAX_SAMPLES}
+     * auto-stop rather than a user Stop press — the GUI surfaces this so the
+     * "you forgot it was running" case is visible in-game, not only in the log.
+     */
     private static volatile boolean autoStopped = false;
 
     // --- Active capture ---
@@ -44,34 +45,31 @@ public final class BenchmarkSession {
     // float[] for cheap graphing (MineTunerDataHolder.RingBuffer#snapshot()-style copy-out)
     // and for the CSV writer, with no per-sample object/boxing overhead either way.
     private static float[] capture = new float[4096];
-    /** CPU% at each sample's frame, or -1f where CPU% was unavailable that frame — same
-     *  sentinel convention as MineTunerDataHolder#cpuPercent itself. Parallel to capture. */
+    /**
+     * CPU% at each sample's frame, or -1f where CPU% was unavailable that frame — same
+     * sentinel convention as MineTunerDataHolder#cpuPercent itself. Parallel to capture.
+     */
     private static float[] cpuCapture = new float[4096];
-    /** GPU usage% at each sample's frame, or -1f where unavailable (hardware sensors off,
-     *  or not yet polled) — same sentinel convention as MineTunerDataHolder#gpuUsagePercent.
-     *  Parallel to capture. */
+    /**
+     * GPU usage% at each sample's frame, or -1f where unavailable (hardware sensors off,
+     * or not yet polled) — same sentinel convention as MineTunerDataHolder#gpuUsagePercent.
+     * Parallel to capture.
+     */
     private static float[] gpuCapture = new float[4096];
     private static int captureSize = 0;
 
     private static long startNanos = 0L;
     private static long stopNanos = 0L;
-    private static final ExecutorService SAVE_EXECUTOR = Executors.newSingleThreadExecutor(r -> {
-        Thread t = new Thread(r, "MineTuner-BenchmarkSave");
-        t.setDaemon(true);
-        return t;
-    });
     /**
      * Wall-clock instants of Start/Stop, for the saved summary's "Started" line. The
      * nanoTime fields above are monotonic and meaningless as calendar times.
      */
     private static Instant startedAt = Instant.EPOCH;
-
     // --- Frozen final results, valid only once state == STOPPED ---
     private static float finalAvgFps = 0f;
     private static float final1LowFps = PercentileLowFps.UNAVAILABLE;
     private static float final01LowFps = PercentileLowFps.UNAVAILABLE;
     private static double finalAvgCpuPercent = -1.0;
-    private static Instant stoppedAt = Instant.EPOCH;
     /**
      * Whether each frozen series holds at least one real (non-sentinel) sample. Decided once
      * in stop() so the GUI never scans a series per frame.
@@ -82,10 +80,6 @@ public final class BenchmarkSession {
     private static boolean finalHasGpuData = false;
     private static float[] finalCpuSeries = new float[0];
     private static float[] finalGpuSeries = new float[0];
-
-    private BenchmarkSession() {
-    }
-
     // --- Lifecycle ---
     // Frozen copies of the full per-sample series, sized exactly to finalSampleCount, kept
     // around after stop() (unlike the older behavior of only keeping the derived summary
@@ -102,27 +96,32 @@ public final class BenchmarkSession {
      */
     private static volatile int runId = 0;
     private static volatile SaveState saveState = SaveState.IDLE;
+    private static volatile Path lastSavedPath = null;
+    private BenchmarkSession() {
+    }
 
     // --- Per-frame hook ---
 
-    /** Appends one frametime sample if (and only if) a benchmark is currently RECORDING —
-     *  a no-op otherwise, so calling this unconditionally from MineTunerDataHolder's
-     *  existing per-frame hook is cheap even when no benchmark is running. Must be called
-     *  with the same raw (unsmoothed) per-frame deltaMs value already computed at Feature
-     *  1's sampling point in MineTunerDataHolder#recordFrametime — the same value pushed
-     *  to rawFrametimeHistory there — not a second, independently-measured timing.
+    /**
+     * Appends one frametime sample if (and only if) a benchmark is currently RECORDING —
+     * a no-op otherwise, so calling this unconditionally from MineTunerDataHolder's
+     * existing per-frame hook is cheap even when no benchmark is running. Must be called
+     * with the same raw (unsmoothed) per-frame deltaMs value already computed at Feature
+     * 1's sampling point in MineTunerDataHolder#recordFrametime — the same value pushed
+     * to rawFrametimeHistory there — not a second, independently-measured timing.
      *
-     *  <p>Alongside the frametime, this also records the current
-     *  {@link MineTunerDataHolder#cpuPercent} and {@link MineTunerDataHolder#gpuUsagePercent}
-     *  for this same frame. Both are read live rather than passed in: by the time a render
-     *  frame's recordFrametime() fires, MineTunerDataHolder's own fast/slow metric sampling
-     *  (FastMetricsSource/SlowMetricsSource, on SamplingDriver's own cadence — see those
-     *  classes) has already kept cpuPercent/gpuUsagePercent continuously fresh, so no second
-     *  sampling path is needed here; this simply captures a per-frame snapshot of values
-     *  that already exist. GPU usage in particular only truly updates roughly once every
-     *  ~1.5s (HardwareSensorPoller's own poll cadence — see its class doc), so several
-     *  consecutive captured samples will legitimately repeat the same GPU reading between
-     *  polls; that's an accurate reflection of the source data, not a sampling bug. */
+     * <p>Alongside the frametime, this also records the current
+     * {@link MineTunerDataHolder#cpuPercent} and {@link MineTunerDataHolder#gpuUsagePercent}
+     * for this same frame. Both are read live rather than passed in: by the time a render
+     * frame's recordFrametime() fires, MineTunerDataHolder's own fast/slow metric sampling
+     * (FastMetricsSource/SlowMetricsSource, on SamplingDriver's own cadence — see those
+     * classes) has already kept cpuPercent/gpuUsagePercent continuously fresh, so no second
+     * sampling path is needed here; this simply captures a per-frame snapshot of values
+     * that already exist. GPU usage in particular only truly updates roughly once every
+     * ~1.5s (HardwareSensorPoller's own poll cadence — see its class doc), so several
+     * consecutive captured samples will legitimately repeat the same GPU reading between
+     * polls; that's an accurate reflection of the source data, not a sampling bug.
+     */
     public static void recordFrametimeIfRecording(float deltaMs) {
         if (state != State.RECORDING) return;
 
@@ -161,8 +160,10 @@ public final class BenchmarkSession {
         return state == State.RECORDING;
     }
 
-    /** True when this run ended via the {@link #MAX_SAMPLES} auto-stop instead of a
-     *  user Stop press. Cleared by start()/reset(). */
+    /**
+     * True when this run ended via the {@link #MAX_SAMPLES} auto-stop instead of a
+     * user Stop press. Cleared by start()/reset().
+     */
     public static boolean wasAutoStopped() {
         return autoStopped;
     }
@@ -171,16 +172,20 @@ public final class BenchmarkSession {
         return state == State.STOPPED;
     }
 
-    /** Samples captured so far in the active recording, or the frozen run's final count
-     *  once stopped. 0 while IDLE. */
+    /**
+     * Samples captured so far in the active recording, or the frozen run's final count
+     * once stopped. 0 while IDLE.
+     */
     public static int liveSampleCount() {
         return state == State.IDLE ? 0 : captureSize;
     }
 
-    /** Elapsed nanos since Start while RECORDING, frozen duration once STOPPED, or 0
-     *  while IDLE. Safe to call every frame the GUI is open — this is a cheap
-     *  System.nanoTime() subtraction, not a recomputation of anything derived from the
-     *  capture buffer. */
+    /**
+     * Elapsed nanos since Start while RECORDING, frozen duration once STOPPED, or 0
+     * while IDLE. Safe to call every frame the GUI is open — this is a cheap
+     * System.nanoTime() subtraction, not a recomputation of anything derived from the
+     * capture buffer.
+     */
     public static long elapsedNanos() {
         return switch (state) {
             case IDLE -> 0L;
@@ -206,8 +211,10 @@ public final class BenchmarkSession {
         return final01LowFps;
     }
 
-    /** -1.0 if CPU% was unavailable for the whole run (see MineTunerDataHolder#cpuPercent's
-     *  own -1 sentinel), matching getFormattedCpu()'s N/A convention. */
+    /**
+     * -1.0 if CPU% was unavailable for the whole run (see MineTunerDataHolder#cpuPercent's
+     * own -1 sentinel), matching getFormattedCpu()'s N/A convention.
+     */
     public static double finalAvgCpuPercent() {
         return finalAvgCpuPercent;
     }
@@ -225,43 +232,50 @@ public final class BenchmarkSession {
     // than null" convention MineTunerDataHolder.RingBuffer#snapshot() uses, so the GUI's
     // graphing code never needs a null check before reading length/iterating.
 
-    /** Every raw per-frame frametime (ms) captured this run, oldest-first, exactly
-     *  {@link #finalSampleCount()} long. This is the results screen's Frametime graph's
-     *  data source, drawn directly in its native ms unit — frametime, not FPS, is the
-     *  quantity actually captured per frame, and the graph shows it as such rather than
-     *  converting to FPS the way the live section's graph (drawFrametimeGraph, fed from
-     *  MineTunerDataHolder's own rolling window, not this method) still does. The headline
-     *  Avg FPS / 1% Low / 0.1% Low stats shown alongside the graph are unaffected by this —
-     *  see finalAvgFps()/final1LowFps()/final01LowFps(), each already derived from this same
-     *  underlying frametime data inside stop(), not from this getter. Returns a fresh copy
-     *  each call so callers can't mutate the frozen backing array. */
+    /**
+     * Every raw per-frame frametime (ms) captured this run, oldest-first, exactly
+     * {@link #finalSampleCount()} long. This is the results screen's Frametime graph's
+     * data source, drawn directly in its native ms unit — frametime, not FPS, is the
+     * quantity actually captured per frame, and the graph shows it as such rather than
+     * converting to FPS the way the live section's graph (drawFrametimeGraph, fed from
+     * MineTunerDataHolder's own rolling window, not this method) still does. The headline
+     * Avg FPS / 1% Low / 0.1% Low stats shown alongside the graph are unaffected by this —
+     * see finalAvgFps()/final1LowFps()/final01LowFps(), each already derived from this same
+     * underlying frametime data inside stop(), not from this getter. Returns a fresh copy
+     * each call so callers can't mutate the frozen backing array.
+     */
     public static float[] finalFrametimeSeries() {
         return Arrays.copyOf(finalFrametimes, finalFrametimes.length);
     }
 
-    /** Every per-frame CPU% reading captured this run, oldest-first, exactly
-     *  {@link #finalSampleCount()} long. A given entry is -1f where CPU% was unavailable
-     *  on that frame (see MineTunerDataHolder#cpuPercent's own sentinel). Returns a fresh
-     *  copy each call so callers can't mutate the frozen backing array. */
+    /**
+     * Every per-frame CPU% reading captured this run, oldest-first, exactly
+     * {@link #finalSampleCount()} long. A given entry is -1f where CPU% was unavailable
+     * on that frame (see MineTunerDataHolder#cpuPercent's own sentinel). Returns a fresh
+     * copy each call so callers can't mutate the frozen backing array.
+     */
     public static float[] finalCpuSeries() {
         return Arrays.copyOf(finalCpuSeries, finalCpuSeries.length);
     }
 
-    /** Every per-frame GPU usage% reading captured this run, oldest-first, exactly
-     *  {@link #finalSampleCount()} long. A given entry is -1f where GPU usage was
-     *  unavailable on that frame (hardware sensors disabled, or LHM unreachable — see
-     *  MineTunerDataHolder#gpuUsagePercent's own sentinel). Returns a fresh copy each call
-     *  so callers can't mutate the frozen backing array. */
+    /**
+     * Every per-frame GPU usage% reading captured this run, oldest-first, exactly
+     * {@link #finalSampleCount()} long. A given entry is -1f where GPU usage was
+     * unavailable on that frame (hardware sensors disabled, or LHM unreachable — see
+     * MineTunerDataHolder#gpuUsagePercent's own sentinel). Returns a fresh copy each call
+     * so callers can't mutate the frozen backing array.
+     */
     public static float[] finalGpuSeries() {
         return Arrays.copyOf(finalGpuSeries, finalGpuSeries.length);
     }
-    private static volatile Path lastSavedPath = null;
 
-    /** Starts a fresh benchmark, discarding any previous run's results — matches RTSS's
-     *  F9 "start/reset" semantics: pressing Start while a previous run is STOPPED (still
-     *  showing old results) clearly discards those results and begins fresh rather than
-     *  blending two runs' data together, and pressing Start again while already RECORDING
-     *  restarts cleanly rather than corrupting/appending to the in-progress capture. */
+    /**
+     * Starts a fresh benchmark, discarding any previous run's results — matches RTSS's
+     * F9 "start/reset" semantics: pressing Start while a previous run is STOPPED (still
+     * showing old results) clearly discards those results and begins fresh rather than
+     * blending two runs' data together, and pressing Start again while already RECORDING
+     * restarts cleanly rather than corrupting/appending to the in-progress capture.
+     */
     public static void start() {
         autoStopped = false;
         captureSize = 0; // Retains the backing arrays (no reallocation) — the same
@@ -272,7 +286,6 @@ public final class BenchmarkSession {
         startNanos = System.nanoTime();
         stopNanos = 0L;
         startedAt = Instant.now();
-        stoppedAt = Instant.EPOCH;
         runId++;
         saveState = SaveState.IDLE;
         lastSavedPath = null;
@@ -300,16 +313,17 @@ public final class BenchmarkSession {
         state = State.RECORDING;
     }
 
-    /** Stops recording and computes final avg/1%-low/0.1%-low over exactly the recorded
-     *  window, freezing them (and the full per-sample series behind {@link #finalFrametimeSeries()}
-     *  / {@link #finalCpuSeries()} / {@link #finalGpuSeries()}) for display until the next
-     *  {@link #start()}. A no-op if not currently RECORDING (e.g. a stray Stop keypress
-     *  while IDLE/STOPPED). */
+    /**
+     * Stops recording and computes final avg/1%-low/0.1%-low over exactly the recorded
+     * window, freezing them (and the full per-sample series behind {@link #finalFrametimeSeries()}
+     * / {@link #finalCpuSeries()} / {@link #finalGpuSeries()}) for display until the next
+     * {@link #start()}. A no-op if not currently RECORDING (e.g. a stray Stop keypress
+     * while IDLE/STOPPED).
+     */
     public static void stop() {
         if (state != State.RECORDING) return;
 
         stopNanos = System.nanoTime();
-        stoppedAt = Instant.now();
         finalDurationNanos = stopNanos - startNanos;
         finalSampleCount = captureSize;
 
@@ -335,18 +349,19 @@ public final class BenchmarkSession {
         state = State.STOPPED;
     }
 
-    /** Discards any frozen results and returns to IDLE, e.g. if a future settings/reset
-     *  action ever needs a "forget everything" path distinct from starting a new run.
-     *  Not currently wired to any keybind/button — {@link #start()} already covers the
-     *  "discard old results and go fresh" UX this feature calls for — but kept as a
-     *  small, clearly-named seam rather than folding "discard" logic only into start(). */
+    /**
+     * Discards any frozen results and returns to IDLE, e.g. if a future settings/reset
+     * action ever needs a "forget everything" path distinct from starting a new run.
+     * Not currently wired to any keybind/button — {@link #start()} already covers the
+     * "discard old results and go fresh" UX this feature calls for — but kept as a
+     * small, clearly-named seam rather than folding "discard" logic only into start().
+     */
     public static void reset() {
         autoStopped = false;
         captureSize = 0;
         startNanos = 0L;
         stopNanos = 0L;
         startedAt = Instant.EPOCH;
-        stoppedAt = Instant.EPOCH;
         runId++;
         saveState = SaveState.IDLE;
         lastSavedPath = null;
@@ -381,18 +396,11 @@ public final class BenchmarkSession {
         return finalCpuSeries;
     }
 
-    // --- Saving ---
-
     public static float[] finalGpuSeriesView() {
         return finalGpuSeries;
     }
 
-    /**
-     * True if the frozen run captured at least one frametime sample.
-     */
-    public static boolean hasFrametimeData() {
-        return finalSampleCount > 0;
-    }
+    // --- Saving ---
 
     /**
      * True if CPU load was available on at least one frame of the frozen run.
@@ -432,7 +440,7 @@ public final class BenchmarkSession {
         final BenchmarkResultWriter.Result result = new BenchmarkResultWriter.Result(
                 finalDurationNanos, finalSampleCount,
                 finalAvgFps, final1LowFps, final01LowFps, finalAvgCpuPercent,
-                finalFrametimes, finalCpuSeries, finalGpuSeries, startedAt, stoppedAt);
+                finalFrametimes, finalCpuSeries, finalGpuSeries, startedAt);
         final int savingRun = runId;
         saveState = SaveState.SAVING;
         SAVE_EXECUTOR.execute(() -> {
@@ -441,6 +449,15 @@ public final class BenchmarkSession {
             lastSavedPath = dir;
             saveState = dir != null ? SaveState.SAVED : SaveState.FAILED;
         });
+    }
+
+    /**
+     * Idle: no benchmark has ever run, or {@link #reset()} was called with nothing
+     * frozen to show. Recording: actively capturing frametimes. Stopped: capture frozen,
+     * final results available via the getters below.
+     */
+    public enum State {
+        IDLE, RECORDING, STOPPED
     }
 
     /**

@@ -8,7 +8,9 @@ import bottled.minetuner.sample.StatSource;
 
 import java.util.Set;
 
-/** Number of level-renderer sections currently rendered. */
+/**
+ * Number of level-renderer sections currently rendered.
+ */
 public final class RenderedSectionsSource implements StatSource {
     @Override
     public String id() {

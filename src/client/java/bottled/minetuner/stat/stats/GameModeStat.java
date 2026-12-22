@@ -4,7 +4,9 @@ import bottled.minetuner.MineTunerDataHolder;
 import bottled.minetuner.config.MineTunerConfig;
 import bottled.minetuner.stat.StatDefinition;
 
-/** Current game mode (survival/creative/adventure/spectator). */
+/**
+ * Current game mode (survival/creative/adventure/spectator).
+ */
 public final class GameModeStat implements StatDefinition {
 
     @Override

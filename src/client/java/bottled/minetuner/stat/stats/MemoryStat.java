@@ -4,7 +4,9 @@ import bottled.minetuner.MineTunerDataHolder;
 import bottled.minetuner.config.MineTunerConfig;
 import bottled.minetuner.stat.StatDefinition;
 
-/** JVM heap usage (used / max MB), color-coded by fill percentage. */
+/**
+ * JVM heap usage (used / max MB), color-coded by fill percentage.
+ */
 public final class MemoryStat implements StatDefinition {
 
     @Override

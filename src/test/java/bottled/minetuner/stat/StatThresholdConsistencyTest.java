@@ -4,9 +4,7 @@ import bottled.minetuner.config.MineTunerConfig;
 import bottled.minetuner.config.MineTunerConfig.ThresholdSettings;
 import org.junit.jupiter.api.Test;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * Registry-wide threshold invariants. This is the test that would have caught
@@ -21,13 +19,17 @@ class StatThresholdConsistencyTest {
     private static final int YELLOW = 0xFFFFFF55;
     private static final int RED = 0xFFFF5555;
 
-    /** good=10/warn=20 keeps both bands reachable for lower-is-better stats. */
+    /**
+     * good=10/warn=20 keeps both bands reachable for lower-is-better stats.
+     */
     private static ThresholdSettings customLower() {
         return new ThresholdSettings(true, 10f, 20f);
     }
 
-    /** good=20/warn=10 (warn &le; good) keeps both bands reachable for
-     *  higher-is-better stats. */
+    /**
+     * good=20/warn=10 (warn &le; good) keeps both bands reachable for
+     * higher-is-better stats.
+     */
     private static ThresholdSettings customHigher() {
         return new ThresholdSettings(true, 20f, 10f);
     }
@@ -96,20 +98,6 @@ class StatThresholdConsistencyTest {
 
     // --- Registration guard ---
 
-    /** A stub definition sharing TPS's key, to prove duplicate keys throw. */
-    private static final class DuplicateKeyStub implements StatDefinition {
-        @Override public MineTunerConfig.Stat key() { return MineTunerConfig.Stat.TPS; }
-        @Override public String token() { return "tps_stub"; }
-        @Override public String format(int decimals) { return "stub"; }
-    }
-
-    /** A stub definition sharing FPS's token, to prove duplicate tokens throw. */
-    private static final class DuplicateTokenStub implements StatDefinition {
-        @Override public MineTunerConfig.Stat key() { return MineTunerConfig.Stat.HEALTH; }
-        @Override public String token() { return "fps"; }
-        @Override public String format(int decimals) { return "stub"; }
-    }
-
     @Test
     void duplicateRegistrationFailsLoudlyInsteadOfShadowing() {
         org.junit.jupiter.api.Assertions.assertThrows(IllegalStateException.class,
@@ -121,5 +109,45 @@ class StatThresholdConsistencyTest {
         // The failed registrations must not have disturbed the real definitions.
         assertEquals(MineTunerConfig.Stat.TPS, StatRegistry.get(MineTunerConfig.Stat.TPS).key());
         assertEquals("fps", StatRegistry.get(MineTunerConfig.Stat.FPS).token());
+    }
+
+    /**
+     * A stub definition sharing TPS's key, to prove duplicate keys throw.
+     */
+    private static final class DuplicateKeyStub implements StatDefinition {
+        @Override
+        public MineTunerConfig.Stat key() {
+            return MineTunerConfig.Stat.TPS;
+        }
+
+        @Override
+        public String token() {
+            return "tps_stub";
+        }
+
+        @Override
+        public String format(int decimals) {
+            return "stub";
+        }
+    }
+
+    /**
+     * A stub definition sharing FPS's token, to prove duplicate tokens throw.
+     */
+    private static final class DuplicateTokenStub implements StatDefinition {
+        @Override
+        public MineTunerConfig.Stat key() {
+            return MineTunerConfig.Stat.HEALTH;
+        }
+
+        @Override
+        public String token() {
+            return "fps";
+        }
+
+        @Override
+        public String format(int decimals) {
+            return "stub";
+        }
     }
 }

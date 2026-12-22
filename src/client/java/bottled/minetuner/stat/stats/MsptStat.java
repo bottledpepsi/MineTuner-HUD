@@ -5,7 +5,9 @@ import bottled.minetuner.config.MineTunerConfig;
 import bottled.minetuner.core.TickMath;
 import bottled.minetuner.stat.StatDefinition;
 
-/** Milliseconds per tick. */
+/**
+ * Milliseconds per tick.
+ */
 public final class MsptStat implements StatDefinition {
 
     @Override
@@ -59,6 +61,6 @@ public final class MsptStat implements StatDefinition {
 
     @Override
     public String formatAxisValue(float value) {
-        return String.format("%.1f", value);
+        return String.format(java.util.Locale.ROOT, "%.1f", value);
     }
 }

@@ -8,7 +8,9 @@ import bottled.minetuner.sample.StatSource;
 
 import java.util.Set;
 
-/** Throttled CPU load and cumulative GC time. */
+/**
+ * Throttled CPU load and cumulative GC time.
+ */
 public final class SlowMetricsSource implements StatSource {
     @Override
     public String id() {

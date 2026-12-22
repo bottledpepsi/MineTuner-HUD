@@ -10,9 +10,9 @@ import static bottled.minetuner.gui.render.PanelChrome.*;
 
 public final class ColorScalePanel {
 
-    /** Row count: use-custom-color, cycle-color, scale (+/- share one row), back. */
-    private static final int CS_COUNT = 4;
-    /** Small curated swatch palette to cycle through for the custom list color. */
+    /**
+     * Small curated swatch palette to cycle through for the custom list color.
+     */
     public static final int[] COLOR_SWATCHES = {
             0xFFFFFFFF, // white.
             0xFF55FF55, // green.
@@ -23,6 +23,10 @@ public final class ColorScalePanel {
             0xFF5555FF, // blue.
             0xFFFFAA00, // orange.
     };
+    /**
+     * Row count: use-custom-color, cycle-color, scale (+/- share one row), back.
+     */
+    private static final int CS_COUNT = 4;
 
     private ColorScalePanel() {
     }
@@ -63,7 +67,7 @@ public final class ColorScalePanel {
         boolean hoverUp = PanelChrome.isHoveringRow(mx, my, px + PANEL_W / 2, ry2, PANEL_W / 2, ROW_H);
         if (hoverDown) g.fill(px + 1, ry2, px + PANEL_W / 2, ry2 + ROW_H, 0x44FFFFFF);
         if (hoverUp) g.fill(px + PANEL_W / 2, ry2, px + PANEL_W - 1, ry2 + ROW_H, 0x44FFFFFF);
-        g.text(font, "§f- " + I18n.get("gui.minetuner.color_scale.scale", String.format("%.2f", lc.textScale)),
+        g.text(font, "§f- " + I18n.get("gui.minetuner.color_scale.scale", String.format(java.util.Locale.ROOT, "%.2f", lc.textScale)),
                 px + PANEL_PAD, ry2 + 2, 0xFFFFFFFF, false);
         g.text(font, "§f+", px + PANEL_W - 14, ry2 + 2, 0xFFFFFFFF, false);
 
@@ -80,7 +84,9 @@ public final class ColorScalePanel {
         return PanelChrome.isInsidePanel(mx, my, px, py, PANEL_W, panelH);
     }
 
-    /** Applies a click at (mx, my) to the given list's color/scale settings. */
+    /**
+     * Applies a click at (mx, my) to the given list's color/scale settings.
+     */
     public static boolean handleClick(int mx, int my, int menuX, int menuY, int screenW, int screenH,
                                       MineTunerConfig.StatListConfig lc, MineTunerConfig root) {
         int panelH = panelHeight();

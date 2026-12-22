@@ -8,10 +8,14 @@ import java.util.Map;
 
 public class ListTheme {
 
-    /** Display name shown in the Theme panel and Cloth Config selector. */
+    /**
+     * Display name shown in the Theme panel and Cloth Config selector.
+     */
     public String name;
-    /** True for the small set of themes shipped by MineTuner itself — built-in
-     *  themes cannot be deleted, renamed, or overwritten by "re-save." */
+    /**
+     * True for the small set of themes shipped by MineTuner itself — built-in
+     * themes cannot be deleted, renamed, or overwritten by "re-save."
+     */
     public boolean builtin = false;
 
     // --- Appearance fields: everything a theme captures; stats, order, name and position are not part of a theme. ---
@@ -22,7 +26,9 @@ public class ListTheme {
     public int overrideFillColor = 0xB8141820;
     public int overrideOutlineColor = 0x5E9BA9BE;
     public float textScale = 1.0f;
-    /** Horizontal and vertical content padding, in GUI pixels at 1x scale. */
+    /**
+     * Horizontal and vertical content padding, in GUI pixels at 1x scale.
+     */
     public int paddingX = 6;
     public int paddingY = 5;
 
@@ -37,39 +43,9 @@ public class ListTheme {
     }
 
     /**
-     * Repairs null collections and clamps numerics of a theme read from disk.
+     * Builds a new theme named {@code themeName} by capturing {@code lc}'s current
+     * appearance. The returned theme is never marked {@link #builtin}.
      */
-    void normalize(float textScaleMin, float textScaleMax) {
-        if (graphStyles == null) graphStyles = new LinkedHashMap<>();
-        graphStyles.values().removeIf(java.util.Objects::isNull);
-        for (MineTunerConfig.GraphStyle g : graphStyles.values()) g.normalize();
-        textScale = Sanitize.clamp(textScale, textScaleMin, textScaleMax, 1.0f);
-        paddingX = Math.max(0, paddingX);
-        paddingY = Math.max(0, paddingY);
-    }
-
-    /** Deep-copies this theme into a brand-new instance, nested mutable maps
-     *  included, so editing the copy can never affect the original. Matches
-     *  {@link MineTunerConfig.StatListConfig#duplicate(int)}'s copy pattern. */
-    public ListTheme duplicate() {
-        ListTheme copy = new ListTheme(name);
-        copy.builtin = builtin;
-        copy.showBackground = showBackground;
-        copy.textShadow = textShadow;
-        copy.useCustomColor = useCustomColor;
-        copy.overrideColor = overrideColor;
-        copy.overrideFillColor = overrideFillColor;
-        copy.overrideOutlineColor = overrideOutlineColor;
-        copy.textScale = textScale;
-        copy.paddingX = paddingX;
-        copy.paddingY = paddingY;
-        copy.graphStyles = new LinkedHashMap<>();
-        graphStyles.forEach((key, src) -> copy.graphStyles.put(key, src.copy()));
-        return copy;
-    }
-
-    /** Builds a new theme named {@code themeName} by capturing {@code lc}'s current
-     *  appearance. The returned theme is never marked {@link #builtin}. */
     public static ListTheme captureFrom(String themeName, MineTunerConfig.StatListConfig lc) {
         ListTheme t = new ListTheme(themeName);
         t.builtin = false;
@@ -98,9 +74,45 @@ public class ListTheme {
         return out;
     }
 
-    /** Re-captures this EXISTING theme's fields from {@code lc}'s current appearance
-     *  in place (used by the Theme panel's "update"/re-save action). No-op guarded
-     *  against built-ins by the caller — see {@link MineTunerConfig#saveTheme}. */
+    /**
+     * Repairs null collections and clamps numerics of a theme read from disk.
+     */
+    void normalize(float textScaleMin, float textScaleMax) {
+        if (graphStyles == null) graphStyles = new LinkedHashMap<>();
+        graphStyles.values().removeIf(java.util.Objects::isNull);
+        for (MineTunerConfig.GraphStyle g : graphStyles.values()) g.normalize();
+        textScale = Sanitize.clamp(textScale, textScaleMin, textScaleMax, 1.0f);
+        paddingX = Math.max(0, paddingX);
+        paddingY = Math.max(0, paddingY);
+    }
+
+    /**
+     * Deep-copies this theme into a brand-new instance, nested mutable maps
+     * included, so editing the copy can never affect the original. Matches
+     * {@link MineTunerConfig.StatListConfig#duplicate(int)}'s copy pattern.
+     */
+    public ListTheme duplicate() {
+        ListTheme copy = new ListTheme(name);
+        copy.builtin = builtin;
+        copy.showBackground = showBackground;
+        copy.textShadow = textShadow;
+        copy.useCustomColor = useCustomColor;
+        copy.overrideColor = overrideColor;
+        copy.overrideFillColor = overrideFillColor;
+        copy.overrideOutlineColor = overrideOutlineColor;
+        copy.textScale = textScale;
+        copy.paddingX = paddingX;
+        copy.paddingY = paddingY;
+        copy.graphStyles = new LinkedHashMap<>();
+        graphStyles.forEach((key, src) -> copy.graphStyles.put(key, src.copy()));
+        return copy;
+    }
+
+    /**
+     * Re-captures this EXISTING theme's fields from {@code lc}'s current appearance
+     * in place (used by the Theme panel's "update"/re-save action). No-op guarded
+     * against built-ins by the caller — see {@link MineTunerConfig#saveTheme}.
+     */
     public void recaptureFrom(MineTunerConfig.StatListConfig lc) {
         showBackground = lc.showBackground;
         textShadow = lc.textShadow;
@@ -114,10 +126,12 @@ public class ListTheme {
         graphStyles = captureGraphStyles(lc);
     }
 
-    /** Overwrites only {@code lc}'s appearance fields with this theme's, leaving
-     *  stats/order/name/position completely untouched. Any stat this theme has no
-     *  captured GraphStyle for (e.g. a stat added to MineTuner after this theme was
-     *  saved) simply keeps its current GraphStyle. */
+    /**
+     * Overwrites only {@code lc}'s appearance fields with this theme's, leaving
+     * stats/order/name/position completely untouched. Any stat this theme has no
+     * captured GraphStyle for (e.g. a stat added to MineTuner after this theme was
+     * saved) simply keeps its current GraphStyle.
+     */
     public void applyTo(MineTunerConfig.StatListConfig lc) {
         lc.showBackground = showBackground;
         lc.textShadow = textShadow;

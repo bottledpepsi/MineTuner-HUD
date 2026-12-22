@@ -41,21 +41,19 @@ public class BenchmarkGuiScreen extends Screen {
     private static final int COL_FRAMETIME_LINE = 0xFF55FFAA;
     private static final int COL_CPU_LINE = 0xFF55AAFF;
     private static final int COL_GPU_LINE = 0xFFFFAA55;
-
-    private int startBtnX, startBtnY, startBtnW, startBtnH;
-    private int stopBtnX, stopBtnY, stopBtnW, stopBtnH;
-    private int saveBtnX, saveBtnY, saveBtnW, saveBtnH;
-
     private static final long SAVE_MESSAGE_DURATION_MS = 3000;
-    private String saveMessage = null;
-    private int saveMessageColor = COL_TEXT_DIM;
-    private long saveMessageShownAtMs = 0L;
     // Per-graph cache of display-ready plot data, keyed on the frozen series instance and
     // the plot width, so drawing never scans or copies the (up to 432,000 sample) series.
     private static final int GRAPH_FRAMETIME = 0, GRAPH_CPU = 1, GRAPH_GPU = 2;
     private final float[][] plotSeries = new float[3][];
     private final int[] plotWidths = new int[3];
     private final SeriesPlot.Plot[] plots = new SeriesPlot.Plot[3];
+    private int startBtnX, startBtnY, startBtnW, startBtnH;
+    private int stopBtnX, stopBtnY, stopBtnW, stopBtnH;
+    private int saveBtnX, saveBtnY, saveBtnW, saveBtnH;
+    private String saveMessage = null;
+    private int saveMessageColor = COL_TEXT_DIM;
+    private long saveMessageShownAtMs = 0L;
     /**
      * True between clicking Save and the background write reporting its outcome.
      */
@@ -64,6 +62,52 @@ public class BenchmarkGuiScreen extends Screen {
     public BenchmarkGuiScreen() {
         super(Component.translatable("gui.minetuner.benchmark.title"));
     }
+
+    private static String formatFpsValue(float fps) {
+        return String.format(java.util.Locale.ROOT, "%.1f", fps);
+    }
+
+    private static String formatDuration(long nanos) {
+        long totalMs = nanos / 1_000_000L;
+        long totalSeconds = totalMs / 1000L;
+        long minutes = totalSeconds / 60;
+        long seconds = totalSeconds % 60;
+        long tenths = (totalMs % 1000L) / 100L;
+        return minutes > 0
+                ? String.format("%d:%02d.%d", minutes, seconds, tenths)
+                : String.format("%d.%ds", seconds, tenths);
+    }
+
+    // --- Sections ---
+
+    private static String formatAxisValue(float v) {
+        return String.format(java.util.Locale.ROOT, "%.0f", v);
+    }
+
+    /**
+     * "Not enough samples yet" is a distinct, explicit state from a genuine 0 — see
+     * PercentileLowFps#UNAVAILABLE (NaN) and MineTunerDataHolder's own getFormattedFps1Low/
+     * getFormattedFps01Low, which follow the same "N/A rather than a misleading number"
+     * convention this mirrors.
+     */
+    private static String formatPercentileValue(float value) {
+        return Float.isNaN(value) ? I18n.get("gui.minetuner.benchmark.not_enough_samples")
+                : String.format(java.util.Locale.ROOT, "%.1f", value);
+    }
+
+    private static int percentileColor(float value) {
+        return Float.isNaN(value) ? COL_TEXT_DIM : MineTunerDataHolder.fpsColorFor(value);
+    }
+
+    private static int withAlpha(int argb, int alpha) {
+        return (argb & 0x00FFFFFF) | (alpha << 24);
+    }
+
+    private static boolean isInside(int mx, int my, int x, int y, int w, int h) {
+        return mx >= x && mx < x + w && my >= y && my < y + h;
+    }
+
+    // --- Layout math for the results section's stacked graphs ---
 
     @Override
     public boolean isPauseScreen() {
@@ -95,7 +139,7 @@ public class BenchmarkGuiScreen extends Screen {
         super.extractRenderState(g, mx, my, partial);
     }
 
-    // --- Sections ---
+    // --- Small drawing helpers ---
 
     private int drawHeader(GuiGraphicsExtractor g, int x, int y, int w) {
         g.text(font, "§e§l" + I18n.get("gui.minetuner.benchmark.title"), x, y, COL_TEXT, false);
@@ -213,91 +257,6 @@ public class BenchmarkGuiScreen extends Screen {
         g.text(font, "§f§l" + durationLine, innerX, innerY + font.lineHeight + 4, COL_TEXT, false);
         int sampleLineW = font.width(sampleLine);
         g.text(font, "§7" + sampleLine, x + w - sampleLineW - 6, innerY + font.lineHeight + 4, COL_TEXT_DIM, false);
-
-//        int graphY = innerY + font.lineHeight * 2 + 8;
-//        drawFrametimeGraph(g, x + 6, graphY, w - 12, LIVE_GRAPH_H,
-//                MineTunerDataHolder.getRawFrametimeHistory(), COL_RECORDING,
-//                I18n.get("gui.minetuner.benchmark.graph.fps"));
-    }
-
-    private void drawResultsSection(GuiGraphicsExtractor g, int x, int y, int w) {
-        g.text(font, "§a§l" + I18n.get("gui.minetuner.benchmark.latest_result"), x, y, COL_TEXT, false);
-        y += font.lineHeight + 4;
-
-        int graphsH = graphsSectionHeight();
-        int panelH = RESULT_ROW_H * 3 + graphsH + 28; // Background panel size
-        drawPanelBackground(g, x, y, w, panelH, false);
-
-        int innerX = x + 6;
-        int innerY = y + 6;
-
-        String duration = formatDuration(BenchmarkSession.finalDurationNanos());
-        String samples = Integer.toString(BenchmarkSession.finalSampleCount());
-        g.text(font, I18n.get("gui.minetuner.benchmark.duration", duration), innerX, innerY, COL_TEXT, false);
-        String sampleLine = I18n.get("gui.minetuner.benchmark.samples", samples);
-        int sampleLineW = font.width(sampleLine);
-        g.text(font, "§7" + sampleLine, x + w - sampleLineW - 6, innerY, COL_TEXT_DIM, false);
-        // Auto-stop notice, centered on the duration row (no layout-height change):
-        // the log line is easy to miss, so the "you forgot it was running" case is
-        // surfaced right on the frozen result it produced.
-        if (BenchmarkSession.wasAutoStopped()) {
-            String note = I18n.get("gui.minetuner.benchmark.auto_stopped", BenchmarkSession.MAX_SAMPLES);
-            g.centeredText(font, "§e" + note, x + w / 2, innerY, COL_RECORDING);
-        }
-        innerY += RESULT_ROW_H;
-
-        // Three-up stat readout: Avg FPS / 1% Low / 0.1% Low, each its own column, each
-        // colored via MineTunerDataHolder's existing FPS color thresholds (the same
-        // 60/30 good/warn bands the live HUD stats use) so a benchmark result reads with
-        // the same "green/yellow/red" language as the rest of the mod's overlay.
-        int colW = w / 3;
-        drawStatColumn(g, innerX, innerY, colW,
-                I18n.get("gui.minetuner.benchmark.avg_fps"),
-                formatFpsValue(BenchmarkSession.finalAvgFps()),
-                MineTunerDataHolder.fpsColorFor(BenchmarkSession.finalAvgFps()));
-        drawStatColumn(g, innerX + colW, innerY, colW,
-                I18n.get("gui.minetuner.benchmark.one_pct_low"),
-                formatPercentileValue(BenchmarkSession.final1LowFps()),
-                percentileColor(BenchmarkSession.final1LowFps()));
-        drawStatColumn(g, innerX + colW * 2, innerY, w - colW * 2,
-                I18n.get("gui.minetuner.benchmark.point_one_pct_low"),
-                formatPercentileValue(BenchmarkSession.final01LowFps()),
-                percentileColor(BenchmarkSession.final01LowFps()));
-        innerY += RESULT_ROW_H * 2;
-
-        // CPU gets its own row below the three-up FPS columns — a different unit/scale
-        // (percent, not FPS) reads awkwardly crammed into the same three-column layout,
-        // and it's explicitly called out as its own line item ("Final Benchmark CPU").
-        // Avg CPU is the JVM *process* load (time-weighted over the run), not whole-system
-        // CPU, so the label says so; Task Manager's system figure will differ.
-        double avgCpu = BenchmarkSession.finalAvgCpuPercent();
-        String cpuValue = avgCpu >= 0
-                ? String.format("%.1f%%", avgCpu)
-                : I18n.get("gui.minetuner.benchmark.not_enough_samples");
-        String cpuLabel = I18n.get("gui.minetuner.benchmark.avg_cpu_process") + ": ";
-        g.text(font, cpuLabel, innerX, innerY, COL_TEXT, false);
-        g.text(font, cpuValue, innerX + font.width(cpuLabel), innerY,
-                MineTunerDataHolder.cpuColorFor(avgCpu), false);
-        innerY += RESULT_ROW_H;
-
-        int graphX = x + 6;
-        int graphW = w - 12;
-        int graphH = singleGraphHeight();
-
-        // Zero-copy views of the frozen series; plot data is cached per (series, width).
-        drawFullLineGraph(g, graphX, innerY, graphW, graphH, GRAPH_FRAMETIME,
-                BenchmarkSession.finalFrametimeSeriesView(), COL_FRAMETIME_LINE,
-                I18n.get("gui.minetuner.benchmark.graph.frametime"), "ms", Trend.LOWER_IS_BETTER);
-        innerY += graphH + GRAPH_GAP;
-
-        drawFullLineGraph(g, graphX, innerY, graphW, graphH, GRAPH_CPU,
-                BenchmarkSession.finalCpuSeriesView(), COL_CPU_LINE,
-                I18n.get("gui.minetuner.benchmark.graph.cpu_process"), "%", Trend.NEUTRAL);
-        innerY += graphH + GRAPH_GAP;
-
-        drawFullLineGraph(g, graphX, innerY, graphW, graphH, GRAPH_GPU,
-                BenchmarkSession.finalGpuSeriesView(), COL_GPU_LINE,
-                I18n.get("gui.minetuner.benchmark.graph.gpu"), "%", Trend.NEUTRAL);
     }
 
     private void drawEmptyState(GuiGraphicsExtractor g, int x, int y, int w) {
@@ -306,8 +265,6 @@ public class BenchmarkGuiScreen extends Screen {
         g.centeredText(font, "§7" + I18n.get("gui.minetuner.benchmark.no_result"),
                 x + w / 2, y + panelH / 2 - font.lineHeight / 2, COL_TEXT_DIM);
     }
-
-    // --- Layout math for the results section's stacked graphs ---
 
     private int graphsSectionHeight() {
         // Vertical space already spoken for above this point on a STOPPED screen: margins,
@@ -327,20 +284,22 @@ public class BenchmarkGuiScreen extends Screen {
         return Math.max(minTotal, available);
     }
 
-    /** One graph's own height (label row + plot), i.e. graphsSectionHeight() split three
-     *  ways with the gaps between them subtracted first. */
+    /**
+     * One graph's own height (label row + plot), i.e. graphsSectionHeight() split three
+     * ways with the gaps between them subtracted first.
+     */
     private int singleGraphHeight() {
         int total = graphsSectionHeight();
         int perGraph = (total - GRAPH_GAP * 2) / 3;
         return Math.max(MIN_RESULT_GRAPH_H + GRAPH_LABEL_H, perGraph);
     }
 
-    // --- Small drawing helpers ---
-
     private void drawPanelBackground(GuiGraphicsExtractor g, int x, int y, int w, int h, boolean active) {
         g.fill(x, y, x + w, y + h, COL_BG);
         g.outline(x, y, w, h, active ? COL_BORDER : COL_BORDER_DIM);
     }
+
+    // --- Formatting helpers ---
 
     private void drawButton(GuiGraphicsExtractor g, int mx, int my, int bx, int by, int bw, int bh,
                             String label, boolean enabled) {
@@ -358,23 +317,14 @@ public class BenchmarkGuiScreen extends Screen {
         g.text(font, value, x, y + font.lineHeight + 1, valueColor, false);
     }
 
-    /** Which direction is "good" for a results-screen graph's axis labels — see
-     *  drawFullLineGraph's own doc for how this affects min/max label coloring. HIGHER
-     *  (Frametime's opposite; used by nothing yet but kept for symmetry/future use),
-     *  LOWER (Frametime: less time per frame is better), and NEUTRAL (CPU/GPU: neither
-     *  end of the range is inherently good or bad on its own) are genuinely different
-     *  cases, not just two names for the same "false" a plain boolean would have
-     *  collapsed them into. */
-    private enum Trend {
-        HIGHER_IS_BETTER, LOWER_IS_BETTER, NEUTRAL
-    }
-
-    /** One full-length results-section graph: title/axis-label row above a plot spanning
-     *  every sample in `series` left-to-right. `unit` is appended to the min/max axis
-     *  labels (e.g. "%" for CPU/GPU, "ms" for Frametime). `trend` picks which of min/max
-     *  (if either) gets colored as "the good end" for a quick-glance read, matching
-     *  drawResultsSection's own use of MineTunerDataHolder#fpsColorFor/cpuColorFor
-     *  elsewhere on this same screen. */
+    /**
+     * One full-length results-section graph: title/axis-label row above a plot spanning
+     * every sample in `series` left-to-right. `unit` is appended to the min/max axis
+     * labels (e.g. "%" for CPU/GPU, "ms" for Frametime). `trend` picks which of min/max
+     * (if either) gets colored as "the good end" for a quick-glance read, matching
+     * drawResultsSection's own use of MineTunerDataHolder#fpsColorFor/cpuColorFor
+     * elsewhere on this same screen.
+     */
     private void drawFullLineGraph(GuiGraphicsExtractor g, int x, int y, int w, int h, int slot,
                                    float[] series, int lineColor, String title, String unit,
                                    Trend trend) {
@@ -474,42 +424,84 @@ public class BenchmarkGuiScreen extends Screen {
         }
     }
 
-    // --- Formatting helpers ---
+    private void drawResultsSection(GuiGraphicsExtractor g, int x, int y, int w) {
+        g.text(font, "§a§l" + I18n.get("gui.minetuner.benchmark.latest_result"), x, y, COL_TEXT, false);
+        y += font.lineHeight + 4;
 
-    private static String formatDuration(long nanos) {
-        long totalMs = nanos / 1_000_000L;
-        long totalSeconds = totalMs / 1000L;
-        long minutes = totalSeconds / 60;
-        long seconds = totalSeconds % 60;
-        long tenths = (totalMs % 1000L) / 100L;
-        return minutes > 0
-                ? String.format("%d:%02d.%d", minutes, seconds, tenths)
-                : String.format("%d.%ds", seconds, tenths);
-    }
+        int graphsH = graphsSectionHeight();
+        int panelH = RESULT_ROW_H * 3 + graphsH + 28; // Background panel size
+        drawPanelBackground(g, x, y, w, panelH, false);
 
-    private static String formatFpsValue(float fps) {
-        return String.format("%.1f", fps);
-    }
+        int innerX = x + 6;
+        int innerY = y + 6;
 
-    private static String formatAxisValue(float v) {
-        return String.format("%.0f", v);
-    }
+        String duration = formatDuration(BenchmarkSession.finalDurationNanos());
+        String samples = Integer.toString(BenchmarkSession.finalSampleCount());
+        g.text(font, I18n.get("gui.minetuner.benchmark.duration", duration), innerX, innerY, COL_TEXT, false);
+        String sampleLine = I18n.get("gui.minetuner.benchmark.samples", samples);
+        int sampleLineW = font.width(sampleLine);
+        g.text(font, "§7" + sampleLine, x + w - sampleLineW - 6, innerY, COL_TEXT_DIM, false);
+        // Auto-stop notice, centered on the duration row (no layout-height change):
+        // the log line is easy to miss, so the "you forgot it was running" case is
+        // surfaced right on the frozen result it produced.
+        if (BenchmarkSession.wasAutoStopped()) {
+            String note = I18n.get("gui.minetuner.benchmark.auto_stopped", BenchmarkSession.MAX_SAMPLES);
+            g.centeredText(font, "§e" + note, x + w / 2, innerY, COL_RECORDING);
+        }
+        innerY += RESULT_ROW_H;
 
-    /** "Not enough samples yet" is a distinct, explicit state from a genuine 0 — see
-     *  PercentileLowFps#UNAVAILABLE (NaN) and MineTunerDataHolder's own getFormattedFps1Low/
-     *  getFormattedFps01Low, which follow the same "N/A rather than a misleading number"
-     *  convention this mirrors. */
-    private static String formatPercentileValue(float value) {
-        return Float.isNaN(value) ? I18n.get("gui.minetuner.benchmark.not_enough_samples")
-                : String.format("%.1f", value);
-    }
+        // Three-up stat readout: Avg FPS / 1% Low / 0.1% Low, each its own column, each
+        // colored via MineTunerDataHolder's existing FPS color thresholds (the same
+        // 60/30 good/warn bands the live HUD stats use) so a benchmark result reads with
+        // the same "green/yellow/red" language as the rest of the mod's overlay.
+        int colW = w / 3;
+        drawStatColumn(g, innerX, innerY, colW,
+                I18n.get("gui.minetuner.benchmark.avg_fps"),
+                formatFpsValue(BenchmarkSession.finalAvgFps()),
+                MineTunerDataHolder.fpsColorFor(BenchmarkSession.finalAvgFps()));
+        drawStatColumn(g, innerX + colW, innerY, colW,
+                I18n.get("gui.minetuner.benchmark.one_pct_low"),
+                formatPercentileValue(BenchmarkSession.final1LowFps()),
+                percentileColor(BenchmarkSession.final1LowFps()));
+        drawStatColumn(g, innerX + colW * 2, innerY, w - colW * 2,
+                I18n.get("gui.minetuner.benchmark.point_one_pct_low"),
+                formatPercentileValue(BenchmarkSession.final01LowFps()),
+                percentileColor(BenchmarkSession.final01LowFps()));
+        innerY += RESULT_ROW_H * 2;
 
-    private static int percentileColor(float value) {
-        return Float.isNaN(value) ? COL_TEXT_DIM : MineTunerDataHolder.fpsColorFor(value);
-    }
+        // CPU gets its own row below the three-up FPS columns — a different unit/scale
+        // (percent, not FPS) reads awkwardly crammed into the same three-column layout,
+        // and it's explicitly called out as its own line item ("Final Benchmark CPU").
+        // Avg CPU is the JVM *process* load (time-weighted over the run), not whole-system
+        // CPU, so the label says so; Task Manager's system figure will differ.
+        double avgCpu = BenchmarkSession.finalAvgCpuPercent();
+        String cpuValue = avgCpu >= 0
+                ? String.format(java.util.Locale.ROOT, "%.1f%%", avgCpu)
+                : I18n.get("gui.minetuner.benchmark.not_enough_samples");
+        String cpuLabel = I18n.get("gui.minetuner.benchmark.avg_cpu_process") + ": ";
+        g.text(font, cpuLabel, innerX, innerY, COL_TEXT, false);
+        g.text(font, cpuValue, innerX + font.width(cpuLabel), innerY,
+                MineTunerDataHolder.cpuColorFor(avgCpu), false);
+        innerY += RESULT_ROW_H;
 
-    private static int withAlpha(int argb, int alpha) {
-        return (argb & 0x00FFFFFF) | (alpha << 24);
+        int graphX = x + 6;
+        int graphW = w - 12;
+        int graphH = singleGraphHeight();
+
+        // Zero-copy views of the frozen series; plot data is cached per (series, width).
+        drawFullLineGraph(g, graphX, innerY, graphW, graphH, GRAPH_FRAMETIME,
+                BenchmarkSession.finalFrametimeSeriesView(), COL_FRAMETIME_LINE,
+                I18n.get("gui.minetuner.benchmark.graph.frametime"), "ms", Trend.LOWER_IS_BETTER);
+        innerY += graphH + GRAPH_GAP;
+
+        drawFullLineGraph(g, graphX, innerY, graphW, graphH, GRAPH_CPU,
+                BenchmarkSession.finalCpuSeriesView(), COL_CPU_LINE,
+                I18n.get("gui.minetuner.benchmark.graph.cpu_process"), "%", Trend.NEUTRAL);
+        innerY += graphH + GRAPH_GAP;
+
+        drawFullLineGraph(g, graphX, innerY, graphW, graphH, GRAPH_GPU,
+                BenchmarkSession.finalGpuSeriesView(), COL_GPU_LINE,
+                I18n.get("gui.minetuner.benchmark.graph.gpu"), "%", Trend.NEUTRAL);
     }
 
     // --- Input ---
@@ -549,7 +541,16 @@ public class BenchmarkGuiScreen extends Screen {
         return super.mouseClicked(event, doubleClick);
     }
 
-    private static boolean isInside(int mx, int my, int x, int y, int w, int h) {
-        return mx >= x && mx < x + w && my >= y && my < y + h;
+    /**
+     * Which direction is "good" for a results-screen graph's axis labels — see
+     * drawFullLineGraph's own doc for how this affects min/max label coloring. HIGHER
+     * (Frametime's opposite; used by nothing yet but kept for symmetry/future use),
+     * LOWER (Frametime: less time per frame is better), and NEUTRAL (CPU/GPU: neither
+     * end of the range is inherently good or bad on its own) are genuinely different
+     * cases, not just two names for the same "false" a plain boolean would have
+     * collapsed them into.
+     */
+    private enum Trend {
+        HIGHER_IS_BETTER, LOWER_IS_BETTER, NEUTRAL
     }
 }

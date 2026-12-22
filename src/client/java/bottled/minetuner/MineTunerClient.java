@@ -31,7 +31,9 @@ public class MineTunerClient implements ClientModInitializer {
     private static final KeyMapping.Category CATEGORY = KeyMapping.Category.register(
             Identifier.fromNamespaceAndPath(MineTunerMod.MOD_ID, "main"));
 
-    /** Opens the editor. */
+    /**
+     * Opens the editor.
+     */
     private static final KeyMapping OPEN_GUI_KEY = KeyMappingHelper.registerKeyMapping(
             new KeyMapping(
                     "key.minetuner.open_gui",
@@ -40,7 +42,9 @@ public class MineTunerClient implements ClientModInitializer {
                     CATEGORY
             ));
 
-    /** Shows/hides the overlay without opening the editor. */
+    /**
+     * Shows/hides the overlay without opening the editor.
+     */
     private static final KeyMapping TOGGLE_OVERLAY_KEY = KeyMappingHelper.registerKeyMapping(
             new KeyMapping(
                     "key.minetuner.toggle_overlay",
@@ -49,10 +53,12 @@ public class MineTunerClient implements ClientModInitializer {
                     CATEGORY
             ));
 
-    /** Starts a fresh benchmark run, discarding any previous run's results — RTSS's F9
-     *  "start/reset" semantics. Unbound by default, matching TOGGLE_OVERLAY_KEY's own
-     *  precedent for an opt-in, power-user action that shouldn't risk surprising a user
-     *  who hasn't deliberately bound it (see BenchmarkGuiScreen/BenchmarkSession docs). */
+    /**
+     * Starts a fresh benchmark run, discarding any previous run's results — RTSS's F9
+     * "start/reset" semantics. Unbound by default, matching TOGGLE_OVERLAY_KEY's own
+     * precedent for an opt-in, power-user action that shouldn't risk surprising a user
+     * who hasn't deliberately bound it (see BenchmarkGuiScreen/BenchmarkSession docs).
+     */
     private static final KeyMapping BENCHMARK_START_KEY = KeyMappingHelper.registerKeyMapping(
             new KeyMapping(
                     "key.minetuner.benchmark_start",
@@ -61,8 +67,10 @@ public class MineTunerClient implements ClientModInitializer {
                     CATEGORY
             ));
 
-    /** Stops the active benchmark and freezes its results — RTSS's Shift+F9
-     *  "stop/freeze" semantics. Unbound by default, same reasoning as BENCHMARK_START_KEY. */
+    /**
+     * Stops the active benchmark and freezes its results — RTSS's Shift+F9
+     * "stop/freeze" semantics. Unbound by default, same reasoning as BENCHMARK_START_KEY.
+     */
     private static final KeyMapping BENCHMARK_STOP_KEY = KeyMappingHelper.registerKeyMapping(
             new KeyMapping(
                     "key.minetuner.benchmark_stop",
@@ -71,9 +79,11 @@ public class MineTunerClient implements ClientModInitializer {
                     CATEGORY
             ));
 
-    /** Opens the dedicated Benchmark GUI (control + results panel). Unbound by default,
-     *  same reasoning as BENCHMARK_START_KEY/BENCHMARK_STOP_KEY — /minetuner benchmark
-     *  remains available as an alternative entry point either way (see MineTunerCommand). */
+    /**
+     * Opens the dedicated Benchmark GUI (control + results panel). Unbound by default,
+     * same reasoning as BENCHMARK_START_KEY/BENCHMARK_STOP_KEY — /minetuner benchmark
+     * remains available as an alternative entry point either way (see MineTunerCommand).
+     */
     private static final KeyMapping OPEN_BENCHMARK_GUI_KEY = KeyMappingHelper.registerKeyMapping(
             new KeyMapping(
                     "key.minetuner.open_benchmark_gui",
@@ -174,7 +184,7 @@ public class MineTunerClient implements ClientModInitializer {
                 boolean wasRecording = BenchmarkSession.isRecording();
                 BenchmarkSession.stop();
                 if (wasRecording && client.gui != null) {
-                    String avgFps = String.format("%.1f", BenchmarkSession.finalAvgFps());
+                    String avgFps = String.format(java.util.Locale.ROOT, "%.1f", BenchmarkSession.finalAvgFps());
                     client.gui.hud.setOverlayMessage(
                             Component.translatable("minetuner.benchmark.stopped", avgFps), false);
                 }

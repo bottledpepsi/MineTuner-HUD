@@ -8,10 +8,7 @@ import org.junit.jupiter.api.Test;
 
 import java.util.List;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertInstanceOf;
-import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * Grammar coverage for {@link TemplateEngine#parse}: literals, escapes, token lookup,
@@ -252,5 +249,10 @@ class TemplateEngineParseTest {
         assertEquals(2, tokens.size());
         assertEquals("{nope} ", literal(tokens, 0));
         assertEquals(MineTunerConfig.Stat.TPS, stat(tokens, 1).stat());
+    }
+
+    @Test
+    void frametimeAcceptsDecimals() {
+        assertTrue(TemplateEngine.parse(0, "{frametime:2}").get(0) instanceof TemplateEngine.StatToken);
     }
 }

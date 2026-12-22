@@ -16,14 +16,18 @@ public final class TemplateListPanel {
 
     private static final long ADD_ROLLOUT_NANOS = bottled.minetuner.gui.render.PanelTransition.ROLLOUT_NANOS;
     private static final Map<Integer, AddedLine> ADDED_LINES = new HashMap<>();
-    /** Per-list line index awaiting a second ✕ click to confirm deletion — template
-     *  line deletes used to be instant and unconfirmed. */
+    /**
+     * Per-list line index awaiting a second ✕ click to confirm deletion — template
+     * line deletes used to be instant and unconfirmed.
+     */
     private static final Map<Integer, Integer> PENDING_DELETE = new HashMap<>();
 
     private TemplateListPanel() {
     }
 
-    /** Row count for the template line list panel. */
+    /**
+     * Row count for the template line list panel.
+     */
     public static int rowCount(MineTunerConfig.StatListConfig lc) {
         return 1 + lc.templateLines.size() + 2; // header + lines + add + back.
     }
@@ -106,7 +110,9 @@ public final class TemplateListPanel {
         return PanelChrome.isInsidePanel(mx, my, px, py, PANEL_W, panelH);
     }
 
-    /** Handles a click at (mx, my). */
+    /**
+     * Handles a click at (mx, my).
+     */
     public static ClickResult handleClick(int mx, int my, int menuX, int menuY, int screenW, int screenH,
                                           MineTunerConfig.StatListConfig lc) {
         int panelH = panelHeight(lc);
@@ -156,14 +162,18 @@ public final class TemplateListPanel {
         return ClickResult.NONE_RESULT;
     }
 
-    /** Evicts the per-list confirm/rollout state for a deleted list (ids are never
-     *  reused, so entries would otherwise accumulate forever). */
+    /**
+     * Evicts the per-list confirm/rollout state for a deleted list (ids are never
+     * reused, so entries would otherwise accumulate forever).
+     */
     public static void clear(int listId) {
         ADDED_LINES.remove(listId);
         PENDING_DELETE.remove(listId);
     }
 
-    /** Text-entry box for one templateLines entry. */
+    /**
+     * Text-entry box for one templateLines entry.
+     */
     public static void renderEditBox(GuiGraphicsExtractor g, net.minecraft.client.gui.Font font,
                                      int menuX, int menuY, int screenW, int screenH,
                                      int templateEditIndex, EditBuffer buffer) {
@@ -178,7 +188,9 @@ public final class TemplateListPanel {
                 panelW - PANEL_PAD * 2);
     }
 
-    /** Hit-test for the edit box, matching renderEditBox's drawn bounds. */
+    /**
+     * Hit-test for the edit box, matching renderEditBox's drawn bounds.
+     */
     public static boolean isInsideEditBox(int mx, int my, int menuX, int menuY, int screenW, int screenH) {
         int panelW = PANEL_W + 40;
         int panelH = PANEL_PAD * 2 + ROW_H * 2 + 2;
@@ -187,17 +199,17 @@ public final class TemplateListPanel {
         return PanelChrome.isInsidePanel(mx, my, px, py, panelW, panelH);
     }
 
+    private static float rolloutProgress(AddedLine added) {
+        float linear = Math.max(0f, Math.min(1f,
+                (System.nanoTime() - added.startedAt()) / (float) ADD_ROLLOUT_NANOS));
+        return bottled.minetuner.gui.render.PanelTransition.easeOutCubic(linear);
+    }
+
     public enum Kind {NONE, CLOSED, EDIT_LINE}
 
     public record ClickResult(Kind kind, int editIndex) {
         private static final ClickResult NONE_RESULT = new ClickResult(Kind.NONE, -1);
         private static final ClickResult CLOSED_RESULT = new ClickResult(Kind.CLOSED, -1);
-    }
-
-    private static float rolloutProgress(AddedLine added) {
-        float linear = Math.max(0f, Math.min(1f,
-                (System.nanoTime() - added.startedAt()) / (float) ADD_ROLLOUT_NANOS));
-        return bottled.minetuner.gui.render.PanelTransition.easeOutCubic(linear);
     }
 
     private record AddedLine(int index, long startedAt) {

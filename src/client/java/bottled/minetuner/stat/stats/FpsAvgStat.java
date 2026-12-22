@@ -4,8 +4,10 @@ import bottled.minetuner.MineTunerDataHolder;
 import bottled.minetuner.config.MineTunerConfig;
 import bottled.minetuner.stat.StatDefinition;
 
-/** Running average FPS across the current session (mod load, or last world
- *  join/disconnect — see MineTunerDataHolder's session-aggregate fields — to now). */
+/**
+ * Running average FPS across the current session (mod load, or last world
+ * join/disconnect — see MineTunerDataHolder's session-aggregate fields — to now).
+ */
 public final class FpsAvgStat implements StatDefinition {
 
     @Override

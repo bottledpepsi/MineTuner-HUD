@@ -4,7 +4,9 @@ import bottled.minetuner.MineTunerDataHolder;
 import bottled.minetuner.config.MineTunerConfig;
 import bottled.minetuner.stat.StatDefinition;
 
-/** Name of the block or entity currently under the crosshair. */
+/**
+ * Name of the block or entity currently under the crosshair.
+ */
 public final class LookingAtStat implements StatDefinition {
 
     @Override

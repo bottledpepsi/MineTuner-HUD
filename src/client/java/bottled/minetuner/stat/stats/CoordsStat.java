@@ -4,7 +4,9 @@ import bottled.minetuner.MineTunerDataHolder;
 import bottled.minetuner.config.MineTunerConfig;
 import bottled.minetuner.stat.StatDefinition;
 
-/** Your block XYZ position, floor-rounded to integers. */
+/**
+ * Your block XYZ position, floor-rounded to integers.
+ */
 public final class CoordsStat implements StatDefinition {
 
     @Override

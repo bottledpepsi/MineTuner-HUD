@@ -4,7 +4,9 @@ import bottled.minetuner.MineTunerDataHolder;
 import bottled.minetuner.config.MineTunerConfig;
 import bottled.minetuner.stat.StatDefinition;
 
-/** Loaded entity count in your dimension. */
+/**
+ * Loaded entity count in your dimension.
+ */
 public final class EntitiesStat implements StatDefinition {
 
     @Override

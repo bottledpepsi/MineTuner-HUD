@@ -6,12 +6,16 @@ final class ColorMath {
     private ColorMath() {
     }
 
-    /** Replaces an ARGB color's alpha channel, keeping RGB intact. */
+    /**
+     * Replaces an ARGB color's alpha channel, keeping RGB intact.
+     */
     static int withAlpha(int argb, int alpha) {
         return (argb & 0x00FFFFFF) | (alpha << 24);
     }
 
-    /** Lightens an RGB color's channels toward white by ~35%, used for the stroke. */
+    /**
+     * Lightens an RGB color's channels toward white by ~35%, used for the stroke.
+     */
     static int brighten(int argb) {
         int r = (argb >> 16) & 0xFF, g = (argb >> 8) & 0xFF, b = argb & 0xFF;
         r = Math.min(255, r + (255 - r) * 35 / 100);
@@ -20,7 +24,9 @@ final class ColorMath {
         return (argb & 0xFF000000) | (r << 16) | (g << 8) | b;
     }
 
-    /** Blends RGB while retaining the source color's alpha. */
+    /**
+     * Blends RGB while retaining the source color's alpha.
+     */
     static int blend(int from, int to, float amount) {
         float t = Math.max(0f, Math.min(1f, amount));
         int r = Math.round(((from >>> 16) & 0xFF) + (((to >>> 16) & 0xFF) - ((from >>> 16) & 0xFF)) * t);

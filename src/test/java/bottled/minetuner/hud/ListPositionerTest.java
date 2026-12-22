@@ -15,12 +15,12 @@ import static org.junit.jupiter.api.Assertions.assertArrayEquals;
  */
 class ListPositionerTest {
 
+    private static final int W = 320;
+    private static final int H = 240;
+
     private static StatListConfig list() {
         return new StatListConfig(0); // TOP_LEFT, 0.01/0.01, no snap.
     }
-
-    private static final int W = 320;
-    private static final int H = 240;
 
     @Test
     void topLeftDefaultPlacesAtFractionOffset() {

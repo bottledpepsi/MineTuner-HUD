@@ -27,7 +27,9 @@ public final class ListContextMenuPanel {
         return PANEL_PAD * 2 + ROW_H * LM_COUNT;
     }
 
-    /** Renders the menu as a vertically unfolding group of rows. */
+    /**
+     * Renders the menu as a vertically unfolding group of rows.
+     */
     public static void render(GuiGraphicsExtractor g, net.minecraft.client.gui.Font font,
                               int mx, int my, int menuX, int menuY, int screenW, int screenH,
                               MineTunerConfig.StatListConfig lc, float reveal) {
@@ -68,7 +70,9 @@ public final class ListContextMenuPanel {
         return PanelChrome.isInsidePanel(mx, my, px, py, PANEL_W, panelH);
     }
 
-    /** Returns the clicked row index (LM_* constant), or -1 if the click missed. */
+    /**
+     * Returns the clicked row index (LM_* constant), or -1 if the click missed.
+     */
     public static int rowAt(int mx, int my, int menuX, int menuY, int screenW, int screenH) {
         int px = PanelChrome.clampX(menuX, PANEL_W, screenW), py = PanelChrome.clampY(menuY, panelHeight(), screenH);
         if (mx < px || mx > px + PANEL_W) return -1;

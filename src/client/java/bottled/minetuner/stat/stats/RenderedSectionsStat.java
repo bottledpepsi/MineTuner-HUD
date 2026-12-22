@@ -4,7 +4,9 @@ import bottled.minetuner.MineTunerDataHolder;
 import bottled.minetuner.config.MineTunerConfig;
 import bottled.minetuner.stat.StatDefinition;
 
-/** Number of chunk sections in the render pass, pulled from LevelRenderer by. */
+/**
+ * Number of chunk sections in the render pass, pulled from LevelRenderer by.
+ */
 public final class RenderedSectionsStat implements StatDefinition {
 
     @Override

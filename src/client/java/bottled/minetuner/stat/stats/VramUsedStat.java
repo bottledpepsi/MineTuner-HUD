@@ -4,8 +4,10 @@ import bottled.minetuner.MineTunerDataHolder;
 import bottled.minetuner.config.MineTunerConfig;
 import bottled.minetuner.stat.StatDefinition;
 
-/** VRAM used, formatted as "used/maxMB" (same used/max shape {@link MemoryStat} uses
- *  for JVM heap, just against the GPU's reported total VRAM instead). */
+/**
+ * VRAM used, formatted as "used/maxMB" (same used/max shape {@link MemoryStat} uses
+ * for JVM heap, just against the GPU's reported total VRAM instead).
+ */
 public final class VramUsedStat implements StatDefinition {
 
     @Override

@@ -4,7 +4,9 @@ import bottled.minetuner.MineTunerDataHolder;
 import bottled.minetuner.config.MineTunerConfig;
 import bottled.minetuner.stat.StatDefinition;
 
-/** Horizontal (XZ-plane) distance in blocks from the world's shared spawn point. */
+/**
+ * Horizontal (XZ-plane) distance in blocks from the world's shared spawn point.
+ */
 public final class DistanceFromSpawnStat implements StatDefinition {
 
     @Override

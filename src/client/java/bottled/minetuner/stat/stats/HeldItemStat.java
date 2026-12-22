@@ -4,8 +4,10 @@ import bottled.minetuner.MineTunerDataHolder;
 import bottled.minetuner.config.MineTunerConfig;
 import bottled.minetuner.stat.StatDefinition;
 
-/** Display name of the item currently held in the main hand, or "-" when
- *  the hand is empty. */
+/**
+ * Display name of the item currently held in the main hand, or "-" when
+ * the hand is empty.
+ */
 public final class HeldItemStat implements StatDefinition {
 
     @Override

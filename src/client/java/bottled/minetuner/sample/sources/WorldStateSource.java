@@ -12,11 +12,15 @@ import net.minecraft.world.level.storage.LevelData;
 
 import java.util.Set;
 
-/** World/session-level readings that aren't tied to the player's exact block. */
+/**
+ * World/session-level readings that aren't tied to the player's exact block.
+ */
 public final class WorldStateSource implements StatSource {
-    /** Lowercase name for a {@link Difficulty}, matching vanilla's own lowercase
-     *  naming convention for difficulty levels (as used by e.g. the /difficulty
-     *  command). Capitalized for display later, in MineTunerDataHolder.getFormattedDifficulty(). */
+    /**
+     * Lowercase name for a {@link Difficulty}, matching vanilla's own lowercase
+     * naming convention for difficulty levels (as used by e.g. the /difficulty
+     * command). Capitalized for display later, in MineTunerDataHolder.getFormattedDifficulty().
+     */
     private static String difficultyName(Difficulty difficulty) {
         return difficulty.name().toLowerCase(java.util.Locale.ROOT);
     }

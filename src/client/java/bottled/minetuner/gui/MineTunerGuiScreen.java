@@ -7,7 +7,6 @@ import bottled.minetuner.gui.panel.*;
 import bottled.minetuner.gui.render.ListPreviewRenderer;
 import bottled.minetuner.gui.render.PanelChrome;
 import bottled.minetuner.gui.render.PanelTransition;
-import bottled.minetuner.hud.HudPanelChrome;
 import bottled.minetuner.hud.LineCache;
 import bottled.minetuner.hud.ListPositioner;
 import bottled.minetuner.hud.TemplateEngine;
@@ -26,15 +25,26 @@ import java.util.List;
 public class MineTunerGuiScreen extends Screen {
 
     /**
+     * Max length of a list/theme name, in code points.
+     */
+    private static final int RENAME_MAX_CODE_POINTS = 32;
+    /**
+     * Max length of a template line, in code points (higher: lines mix text and tokens).
+     */
+    private static final int TEMPLATE_LINE_MAX_CODE_POINTS = 200;
+    /**
      * Category-expansion/scroll state for the redesigned {@link ReorderPanel}.
      */
     private final ReorderPanel.UiState reorderUiState = new ReorderPanel.UiState();
+    /**
+     * Render-only transition state for popup and nested-panel navigation.
+     */
+    private final PanelTransition panelTransition = new PanelTransition();
     private boolean dragging = false;
     private int draggingListId = -1;
     private int dragOffsetX, dragOffsetY;
     private int dragLiveX, dragLiveY;
     private int dragBoxW, dragBoxH;
-
     private MineTunerConfig.SnapX dragSnapX = MineTunerConfig.SnapX.NONE;
     private MineTunerConfig.SnapY dragSnapY = MineTunerConfig.SnapY.NONE;
     private MenuKind menuKind = MenuKind.NONE;
@@ -45,30 +55,27 @@ public class MineTunerGuiScreen extends Screen {
      * Which stat's settings panel is open (null = reorder panel showing).
      */
     private MineTunerConfig.Stat statSettingsStat = null;
-    /**
-     * Max length of a list/theme name, in code points.
-     */
-    private static final int RENAME_MAX_CODE_POINTS = 32;
-    /**
-     * Max length of a template line, in code points (higher: lines mix text and tokens).
-     */
-    private static final int TEMPLATE_LINE_MAX_CODE_POINTS = 200;
     private EditBuffer renameBuffer = new EditBuffer(RENAME_MAX_CODE_POINTS);
-    /** Inline error shown inside the rename box (e.g. a rejected theme name);
-     *  null = no error. Cleared whenever the box is opened or successfully closed. */
+    /**
+     * Inline error shown inside the rename box (e.g. a rejected theme name);
+     * null = no error. Cleared whenever the box is opened or successfully closed.
+     */
     private String renameErrorHint = null;
-    /** True when the rename box was opened from the Appearance panel, so closing it
-     *  returns THERE instead of dropping the user on the raw canvas — matching how
-     *  theme naming already returns to the Theme panel. */
+    /**
+     * True when the rename box was opened from the Appearance panel, so closing it
+     * returns THERE instead of dropping the user on the raw canvas — matching how
+     * theme naming already returns to the Theme panel.
+     */
     private boolean renameFromAppearance = false;
-    /** Set on the first outside click while the rename/template buffer holds
-     *  uncommitted text; the NEXT outside click actually discards. A single stray
-     *  click used to vaporize a (possibly 200-codepoint) template line instantly. */
+    /**
+     * Set on the first outside click while the rename/template buffer holds
+     * uncommitted text; the NEXT outside click actually discards. A single stray
+     * click used to vaporize a (possibly 200-codepoint) template line instantly.
+     */
     private boolean renameConfirmDiscard = false;
     private boolean templateConfirmDiscard = false;
     private String renameOriginal = "";
     private String templateOriginal = "";
-
     /**
      * Whether the template line list (one row per templateLines entry, plus an
      * "add new line" row and a "back" row) is the currently open menu panel.
@@ -80,7 +87,6 @@ public class MineTunerGuiScreen extends Screen {
      */
     private int templateEditIndex = -1;
     private EditBuffer templateEditBuffer = new EditBuffer(TEMPLATE_LINE_MAX_CODE_POINTS);
-
     /**
      * True when the Appearance sub-panel (rename, background, shadow, color/scale,
      * snap settings) is the currently open menu panel.
@@ -88,10 +94,12 @@ public class MineTunerGuiScreen extends Screen {
     private boolean appearanceOpen = false;
     private boolean colorScaleOpen = false;
     private boolean themeOpen = false;
-    /** True when the rename-style text box currently open is prompting for a NEW
-     *  theme name (Theme panel's "+ Save as new theme" row) rather than a list
-     *  rename — same MenuKind.RENAME / renameBuffer machinery, just a different
-     *  confirm action in keyPressed(). */
+    /**
+     * True when the rename-style text box currently open is prompting for a NEW
+     * theme name (Theme panel's "+ Save as new theme" row) rather than a list
+     * rename — same MenuKind.RENAME / renameBuffer machinery, just a different
+     * confirm action in keyPressed().
+     */
     private boolean namingNewTheme = false;
     /**
      * Whether the per-stat custom-threshold sub-panel is open (opened from the
@@ -102,10 +110,6 @@ public class MineTunerGuiScreen extends Screen {
      * Confirm deletion panel
      */
     private boolean deletePanelOpen = false;
-    /**
-     * Render-only transition state for popup and nested-panel navigation.
-     */
-    private final PanelTransition panelTransition = new PanelTransition();
 
     public MineTunerGuiScreen() {
         super(Component.translatable("gui.minetuner.title"));
@@ -595,6 +599,7 @@ public class MineTunerGuiScreen extends Screen {
                 if (lc.useTemplate) {
                     templateListOpen = true;
                     templateEditIndex = -1;
+                    TemplateListPanel.clear(lc.id); // never reopen with a delete already armed
                 } else {
                     reorderOpen = true;
                     reorderUiState.reset();
@@ -697,7 +702,7 @@ public class MineTunerGuiScreen extends Screen {
                 renameErrorHint = null;
                 renameBuffer = new EditBuffer(RENAME_MAX_CODE_POINTS);
             }
-            case NONE -> { /** apply/delete already applied inside handleClick. */ }
+            case NONE -> { /** apply/delete already applied inside handleClick. */}
         }
     }
 
@@ -722,9 +727,11 @@ public class MineTunerGuiScreen extends Screen {
         return !templateEditBuffer.toString().equals(templateOriginal);
     }
 
-    /** Closes the rename box. {@code commit} is false for Esc/click-outside discards.
-     *  Returns to the panel it was opened from (Appearance for list renames, Theme for
-     *  new-theme naming) instead of dropping the user on the raw canvas. */
+    /**
+     * Closes the rename box. {@code commit} is false for Esc/click-outside discards.
+     * Returns to the panel it was opened from (Appearance for list renames, Theme for
+     * new-theme naming) instead of dropping the user on the raw canvas.
+     */
     private void closeRename(boolean commit) {
         if (commit && !namingNewTheme) {
             MineTunerConfig.StatListConfig lc = getListById(menuListId);
@@ -745,7 +752,9 @@ public class MineTunerGuiScreen extends Screen {
         else if (wasFromAppearance) appearanceOpen = true;
     }
 
-    /** Closes the template line editor; commit=false discards the buffer. */
+    /**
+     * Closes the template line editor; commit=false discards the buffer.
+     */
     private void closeTemplateEdit(boolean commit) {
         if (commit) {
             MineTunerConfig.StatListConfig lc = getListById(menuListId);
@@ -762,8 +771,10 @@ public class MineTunerGuiScreen extends Screen {
         templateListOpen = true; // return to the line list to keep editing other lines.
     }
 
-    /** Closes every panel at once — the single copy of what used to be an 8-field
-     *  reset pasted at every "everything goes away" site. */
+    /**
+     * Closes every panel at once — the single copy of what used to be an 8-field
+     * reset pasted at every "everything goes away" site.
+     */
     private void closeAllPanels() {
         reorderOpen = false;
         statSettingsStat = null;
@@ -781,10 +792,12 @@ public class MineTunerGuiScreen extends Screen {
         renameErrorHint = null;
     }
 
-    /** Shared caret/clipboard key handling for every EditBuffer-backed text field
-     *  (rename box, template line editor, reorder search): arrows, Home/End,
-     *  forward-delete and Ctrl+A/C/V/X. Returns false when the key isn't one of
-     *  these, letting each caller fall through to its own Enter/Escape handling. */
+    /**
+     * Shared caret/clipboard key handling for every EditBuffer-backed text field
+     * (rename box, template line editor, reorder search): arrows, Home/End,
+     * forward-delete and Ctrl+A/C/V/X. Returns false when the key isn't one of
+     * these, letting each caller fall through to its own Enter/Escape handling.
+     */
     private boolean handleTextEditKeys(EditBuffer buffer, KeyEvent event) {
         int keyCode = event.key();
         int modifiers = event.modifiers();
@@ -820,12 +833,12 @@ public class MineTunerGuiScreen extends Screen {
         return true;
     }
 
-    private void setClipboard(String value) {
-        minecraft.keyboardHandler.setClipboard(value);
-    }
-
     private String getClipboard() {
         return minecraft.keyboardHandler.getClipboard();
+    }
+
+    private void setClipboard(String value) {
+        minecraft.keyboardHandler.setClipboard(value);
     }
 
     private void handleReorderPanelClick(int mx, int my, MineTunerConfig.StatListConfig lc) {

@@ -4,7 +4,9 @@ import bottled.minetuner.MineTunerDataHolder;
 import bottled.minetuner.config.MineTunerConfig;
 import bottled.minetuner.stat.StatDefinition;
 
-/** Experience level. */
+/**
+ * Experience level.
+ */
 public final class XpLevelStat implements StatDefinition {
 
     @Override

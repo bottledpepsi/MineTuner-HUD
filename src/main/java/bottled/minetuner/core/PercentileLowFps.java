@@ -4,10 +4,10 @@ import java.util.Arrays;
 
 public final class PercentileLowFps {
 
+    public static final float UNAVAILABLE = Float.NaN;
+
     private PercentileLowFps() {
     }
-
-    public static final float UNAVAILABLE = Float.NaN;
 
     public static float computeLowFps(float[] frametimesMs, float fraction, int minSampleCount) {
         checkFraction(fraction);

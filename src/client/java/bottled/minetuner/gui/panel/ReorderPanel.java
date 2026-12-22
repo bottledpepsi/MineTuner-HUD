@@ -11,7 +11,9 @@ import java.util.*;
 
 import static bottled.minetuner.gui.render.PanelChrome.*;
 
-/** The stat toggle/reorder panel ("Edit Stats"). */
+/**
+ * The stat toggle/reorder panel ("Edit Stats").
+ */
 public final class ReorderPanel {
 
     private static final MineTunerConfig.StatCategory[] CATEGORY_ORDER = {
@@ -21,18 +23,26 @@ public final class ReorderPanel {
             MineTunerConfig.StatCategory.POSITION,
     };
 
-    /** Title row + the always-present search row, both above the scrollable
-     *  category/stat list, always counted in row-count math regardless of scroll. */
+    /**
+     * Title row + the always-present search row, both above the scrollable
+     * category/stat list, always counted in row-count math regardless of scroll.
+     */
     private static final int HEADER_ROWS = 2;
-    /** Wider than the standard panel. */
+    /**
+     * Wider than the standard panel.
+     */
     public static int PANEL_W = WIDE_PANEL_W;
-    /** Max number of stat/header rows visible at once before paging kicks in. */
+    /**
+     * Max number of stat/header rows visible at once before paging kicks in.
+     */
     public static int MAX_VISIBLE_ROWS = 16;
 
     private ReorderPanel() {
     }
 
-    /** Re-reads {@link #PANEL_W} and {@link #MAX_VISIBLE_ROWS} from the given config. */
+    /**
+     * Re-reads {@link #PANEL_W} and {@link #MAX_VISIBLE_ROWS} from the given config.
+     */
     public static void syncFromConfig(MineTunerConfig cfg) {
         PANEL_W = cfg.widePanelWidth;
         MAX_VISIBLE_ROWS = cfg.reorderPanelMaxVisibleRows;
@@ -42,8 +52,10 @@ public final class ReorderPanel {
     // expanded category. Which categories are expanded is tracked in the UI
     // state's expanded set.
 
-    /** Stats in {@code lc.statOrder} order, grouped by category, preserving each
-     *  category's stats in their original relative order from statOrder. */
+    /**
+     * Stats in {@code lc.statOrder} order, grouped by category, preserving each
+     * category's stats in their original relative order from statOrder.
+     */
     private static Map<MineTunerConfig.StatCategory, List<MineTunerConfig.Stat>> groupByCategory(MineTunerConfig.StatListConfig lc) {
         Map<MineTunerConfig.StatCategory, List<MineTunerConfig.Stat>> byCat = new EnumMap<>(MineTunerConfig.StatCategory.class);
         for (MineTunerConfig.StatCategory cat : CATEGORY_ORDER) byCat.put(cat, new ArrayList<>());
@@ -104,28 +116,23 @@ public final class ReorderPanel {
         return rows;
     }
 
-    /** Case-insensitive substring match against a stat's localized display name. */
+    /**
+     * Case-insensitive substring match against a stat's localized display name.
+     */
     private static boolean statMatches(MineTunerConfig.Stat stat, String lowercaseNeedle) {
         String displayName = I18n.get("stat.minetuner." + stat.name().toLowerCase(java.util.Locale.ROOT));
         return displayName.toLowerCase(java.util.Locale.ROOT).contains(lowercaseNeedle);
     }
 
-    /** Total row count including the "Close" footer. */
+    /**
+     * Total row count including the "Close" footer.
+     */
     private static int totalRowCount(MineTunerConfig.StatListConfig lc, UiState ui) {
         return buildRows(lc, ui).size() + 1; // + Close row.
     }
 
     public static int panelHeight(MineTunerConfig.StatListConfig lc, UiState ui) {
         return layout(lc, ui).panelH;
-    }
-
-    /** Everything render/isInside/handleClick need, computed once from the same
-     *  inputs so hit-testing can never disagree with what the eye sees — the
-     *  previous handleClick recomputed its own full-height, unsmoothed, uncompressed
-     *  layout and clicked the wrong rows during smooth scrolling and rollout
-     *  animations. */
-    private record Layout(List<Row> rows, int totalRows, int fullVisibleRows, int visibleRows,
-                          boolean paged, int rowsToRender, int panelH, int fullPanelH) {
     }
 
     private static Layout layout(MineTunerConfig.StatListConfig lc, UiState ui) {
@@ -140,48 +147,6 @@ public final class ReorderPanel {
         int panelH = PANEL_PAD * 2 + ROW_H * HEADER_ROWS + ROW_H * visibleRows - 1;
         int fullPanelH = PANEL_PAD * 2 + ROW_H * HEADER_ROWS + ROW_H * fullVisibleRows;
         return new Layout(rows, totalRows, fullVisibleRows, visibleRows, paged, rowsToRender, panelH, fullPanelH);
-    }
-
-    /** Precomputed per-row rollout-compression data for one layout pass — replaces
-     *  the old compressedPixelsBefore() rescan per row, which was O(rows²) per frame. */
-    private static final class Compression {
-        /** Compressed pixels above row i from ALL earlier stat rows. */
-        private final float[] prefixBefore;
-        /** For a StatRow at index i: how many same-category stat rows sit above it. */
-        private final int[] ownCategoryRowsBefore;
-
-        private Compression(float[] prefixBefore, int[] ownCategoryRowsBefore) {
-            this.prefixBefore = prefixBefore;
-            this.ownCategoryRowsBefore = ownCategoryRowsBefore;
-        }
-
-        private static Compression compute(List<Row> rows, UiState ui) {
-            float[] prefix = new float[rows.size() + 1];
-            int[] ownBefore = new int[rows.size()];
-            Map<MineTunerConfig.StatCategory, Integer> counts = new EnumMap<>(MineTunerConfig.StatCategory.class);
-            float running = 0f;
-            for (int i = 0; i < rows.size(); i++) {
-                prefix[i] = running;
-                if (rows.get(i) instanceof StatRow statRow) {
-                    ownBefore[i] = counts.getOrDefault(statRow.category(), 0);
-                    counts.merge(statRow.category(), 1, Integer::sum);
-                    running += ROW_H * (1f - ui.rolloutProgress(statRow.category()));
-                }
-            }
-            prefix[rows.size()] = running;
-            return new Compression(prefix, ownBefore);
-        }
-
-        /** Space hidden by earlier, partially opened category children (all of them). */
-        private float before(int exclusiveRow) {
-            return prefixBefore[exclusiveRow];
-        }
-
-        /** Same, but excluding the given stat row's own category (the row's own
-         *  group compresses around it rather than shifting it). */
-        private float beforeExcludingOwnCategory(int rowIdx, float ownCategoryCompression) {
-            return prefixBefore[rowIdx] - ownCategoryRowsBefore[rowIdx] * ownCategoryCompression;
-        }
     }
 
     public static void render(GuiGraphicsExtractor g, net.minecraft.client.gui.Font font,
@@ -282,7 +247,9 @@ public final class ReorderPanel {
         ui.finishCompletedRollouts();
     }
 
-    /** Expands the panel surface with its child rows rather than snapping to final height. */
+    /**
+     * Expands the panel surface with its child rows rather than snapping to final height.
+     */
     private static int animatedVisibleRows(List<Row> rows, UiState ui, int maximum) {
         float rowUnits = 1f; // Back footer.
         for (Row row : rows) {
@@ -291,7 +258,9 @@ public final class ReorderPanel {
         return Math.max(1, Math.min(maximum, (int) Math.ceil(rowUnits)));
     }
 
-    /** The search row. */
+    /**
+     * The search row.
+     */
     private static void renderSearchRow(GuiGraphicsExtractor g, net.minecraft.client.gui.Font font,
                                         int mx, int my, int px, int ry, UiState ui) {
         PanelChrome.drawRowHoverIfNeeded(g, mx, my, px, ry, PANEL_W, ROW_H);
@@ -353,7 +322,6 @@ public final class ReorderPanel {
         }
     }
 
-
     public static boolean isInside(int mx, int my, int menuX, int menuY, int screenW, int screenH,
                                    MineTunerConfig.StatListConfig lc, UiState ui) {
         int panelH = panelHeight(lc, ui);
@@ -361,10 +329,12 @@ public final class ReorderPanel {
         return PanelChrome.isInsidePanel(mx, my, px, py, PANEL_W, panelH);
     }
 
-    /** Handles a click at (mx, my). Uses the exact same layout math as {@link #render}
-     *  (animated height, smoothed scroll offset, rollout compression) so a click lands
-     *  on the row the user actually sees — previously it recomputed a full-height,
-     *  unsmoothed, uncompressed grid and hit the wrong rows mid-animation/scroll. */
+    /**
+     * Handles a click at (mx, my). Uses the exact same layout math as {@link #render}
+     * (animated height, smoothed scroll offset, rollout compression) so a click lands
+     * on the row the user actually sees — previously it recomputed a full-height,
+     * unsmoothed, uncompressed grid and hit the wrong rows mid-animation/scroll.
+     */
     public static MineTunerConfig.Stat handleClick(int mx, int my, int menuX, int menuY, int screenW, int screenH,
                                                    MineTunerConfig.StatListConfig lc, UiState ui, Runnable onClose) {
         Layout layout = layout(lc, ui);
@@ -446,7 +416,9 @@ public final class ReorderPanel {
         return null;
     }
 
-    /** Smooth mouse-wheel scrolling for the stat/category list. */
+    /**
+     * Smooth mouse-wheel scrolling for the stat/category list.
+     */
     public static boolean scrollBy(double mx, double my, double verticalAmount,
                                    int menuX, int menuY, int screenW, int screenH,
                                    MineTunerConfig.StatListConfig lc, UiState ui) {
@@ -482,10 +454,12 @@ public final class ReorderPanel {
         return null;
     }
 
-    /** Swaps {@code stat} in-place with the nearest other stat in the same category,
-     *  {@code direction} steps away in statOrder (-1 = toward the front/up, +1 = toward
-     *  the back/down). Stats from other categories in between are skipped over rather
-     *  than swapped with, so a move can never cross a category boundary. */
+    /**
+     * Swaps {@code stat} in-place with the nearest other stat in the same category,
+     * {@code direction} steps away in statOrder (-1 = toward the front/up, +1 = toward
+     * the back/down). Stats from other categories in between are skipped over rather
+     * than swapped with, so a move can never cross a category boundary.
+     */
     private static void moveWithinCategory(MineTunerConfig.StatListConfig lc, MineTunerConfig.Stat stat, int direction) {
         MineTunerConfig.StatCategory cat = MineTunerConfig.categoryOf(stat);
         int from = lc.statOrder.indexOf(stat.name());
@@ -509,21 +483,92 @@ public final class ReorderPanel {
     private sealed interface Row permits HeaderRow, StatRow {
     }
 
-    /** Per-list UI state for this panel. */
+    /**
+     * Everything render/isInside/handleClick need, computed once from the same
+     * inputs so hit-testing can never disagree with what the eye sees — the
+     * previous handleClick recomputed its own full-height, unsmoothed, uncompressed
+     * layout and clicked the wrong rows during smooth scrolling and rollout
+     * animations.
+     */
+    private record Layout(List<Row> rows, int totalRows, int fullVisibleRows, int visibleRows,
+                          boolean paged, int rowsToRender, int panelH, int fullPanelH) {
+    }
+
+    /**
+     * Precomputed per-row rollout-compression data for one layout pass — replaces
+     * the old compressedPixelsBefore() rescan per row, which was O(rows²) per frame.
+     */
+    private static final class Compression {
+        /**
+         * Compressed pixels above row i from ALL earlier stat rows.
+         */
+        private final float[] prefixBefore;
+        /**
+         * For a StatRow at index i: how many same-category stat rows sit above it.
+         */
+        private final int[] ownCategoryRowsBefore;
+
+        private Compression(float[] prefixBefore, int[] ownCategoryRowsBefore) {
+            this.prefixBefore = prefixBefore;
+            this.ownCategoryRowsBefore = ownCategoryRowsBefore;
+        }
+
+        private static Compression compute(List<Row> rows, UiState ui) {
+            float[] prefix = new float[rows.size() + 1];
+            int[] ownBefore = new int[rows.size()];
+            Map<MineTunerConfig.StatCategory, Integer> counts = new EnumMap<>(MineTunerConfig.StatCategory.class);
+            float running = 0f;
+            for (int i = 0; i < rows.size(); i++) {
+                prefix[i] = running;
+                if (rows.get(i) instanceof StatRow statRow) {
+                    ownBefore[i] = counts.getOrDefault(statRow.category(), 0);
+                    counts.merge(statRow.category(), 1, Integer::sum);
+                    running += ROW_H * (1f - ui.rolloutProgress(statRow.category()));
+                }
+            }
+            prefix[rows.size()] = running;
+            return new Compression(prefix, ownBefore);
+        }
+
+        /**
+         * Space hidden by earlier, partially opened category children (all of them).
+         */
+        private float before(int exclusiveRow) {
+            return prefixBefore[exclusiveRow];
+        }
+
+        /**
+         * Same, but excluding the given stat row's own category (the row's own
+         * group compresses around it rather than shifting it).
+         */
+        private float beforeExcludingOwnCategory(int rowIdx, float ownCategoryCompression) {
+            return prefixBefore[rowIdx] - ownCategoryRowsBefore[rowIdx] * ownCategoryCompression;
+        }
+    }
+
+    /**
+     * Per-list UI state for this panel.
+     */
     public static final class UiState {
+        private static final long ROLLOUT_NANOS = bottled.minetuner.gui.render.PanelTransition.ROLLOUT_NANOS;
         private final Set<MineTunerConfig.StatCategory> expanded = EnumSet.noneOf(MineTunerConfig.StatCategory.class);
         private final Map<MineTunerConfig.StatCategory, Long> rolloutStartedAt =
                 new EnumMap<>(MineTunerConfig.StatCategory.class);
-        private static final long ROLLOUT_NANOS = bottled.minetuner.gui.render.PanelTransition.ROLLOUT_NANOS;
-        /** Live filter text, entered by the search field toggled from the title row. */
+        /**
+         * Live filter text, entered by the search field toggled from the title row.
+         */
         private final EditBuffer search = new EditBuffer(32);
         private int scrollOffset = 0;
         private float renderedScrollOffset = 0f;
         private long lastScrollUpdateNanos;
-        /** Whether the search text field currently has keyboard focus. */
+        /**
+         * Whether the search text field currently has keyboard focus.
+         */
         private boolean searchFocused = false;
 
-        /** Collapses every category, scrolls to the top, and clears any search. */
+        /**
+         * Collapses every category, scrolls to the top, and clears any search.
+         */
         public void reset() {
             expanded.clear();
             rolloutStartedAt.clear();
@@ -552,7 +597,9 @@ public final class ReorderPanel {
             return rolloutStartedAt.containsKey(category);
         }
 
-        /** Eased reveal progress for one category, shared by all of its rows. */
+        /**
+         * Eased reveal progress for one category, shared by all of its rows.
+         */
         float rolloutProgress(MineTunerConfig.StatCategory category) {
             Long encodedStart = rolloutStartedAt.get(category);
             if (encodedStart == null) return 1f;
@@ -565,7 +612,9 @@ public final class ReorderPanel {
             return opening ? eased : 1f - eased;
         }
 
-        /** Removes completed transitions after a complete render pass. */
+        /**
+         * Removes completed transitions after a complete render pass.
+         */
         void finishCompletedRollouts() {
             long now = System.nanoTime();
             rolloutStartedAt.entrySet().removeIf(entry ->
@@ -580,8 +629,10 @@ public final class ReorderPanel {
             return search.toString();
         }
 
-        /** Direct access for the shared caret/clipboard key handling — the existing
-         *  append/backspace/clear forwarders above remain the common path. */
+        /**
+         * Direct access for the shared caret/clipboard key handling — the existing
+         * append/backspace/clear forwarders above remain the common path.
+         */
         public EditBuffer searchBuffer() {
             return search;
         }
@@ -590,7 +641,9 @@ public final class ReorderPanel {
             return !search.isEmpty();
         }
 
-        /** Toggles the search field's focus. */
+        /**
+         * Toggles the search field's focus.
+         */
         public void toggleSearchFocus() {
             searchFocused = !searchFocused;
             resetScroll();

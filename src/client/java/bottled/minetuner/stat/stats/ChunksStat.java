@@ -4,7 +4,9 @@ import bottled.minetuner.MineTunerDataHolder;
 import bottled.minetuner.config.MineTunerConfig;
 import bottled.minetuner.stat.StatDefinition;
 
-/** Loaded chunk count. */
+/**
+ * Loaded chunk count.
+ */
 public final class ChunksStat implements StatDefinition {
 
     @Override

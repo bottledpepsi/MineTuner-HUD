@@ -14,11 +14,13 @@ import java.util.Set;
  */
 public final class DemandTracker {
 
-    /** Scratch set reused between ticks: {@code currentDemand} is consumed within a
-     *  single SamplingDriver tick (its result is never retained), so one shared
-     *  EnumSet removes the per-tick EnumSet + per-list ArrayList churn. EnumSet
-     *  iterates in enum-declaration order, which is fine — demand is a membership
-     *  test, not an ordering. Tick-thread only. */
+    /**
+     * Scratch set reused between ticks: {@code currentDemand} is consumed within a
+     * single SamplingDriver tick (its result is never retained), so one shared
+     * EnumSet removes the per-tick EnumSet + per-list ArrayList churn. EnumSet
+     * iterates in enum-declaration order, which is fine — demand is a membership
+     * test, not an ordering. Tick-thread only.
+     */
     private static final EnumSet<MineTunerConfig.Stat> SCRATCH =
             EnumSet.noneOf(MineTunerConfig.Stat.class);
 

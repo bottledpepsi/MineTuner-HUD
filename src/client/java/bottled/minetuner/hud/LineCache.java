@@ -20,17 +20,21 @@ public record LineCache(List<String> lines, List<Integer> colors, List<List<Temp
     // holds the same text as `runs.get(i)` joined together, so anything
     // measuring row width doesn't need to change just because coloring got richer.
 
-    /** Fallback size for the empty-list placeholder. */
-    public static final int GRAPH_W = 80;
-    public static final int GRAPH_H = 28;
+    /**
+     * Fallback size for the empty-list placeholder.
+     */
     private static final Map<Integer, LineCache> FRAME_CACHE = new HashMap<>();
 
-    /** Advances the cache generation. */
+    /**
+     * Advances the cache generation.
+     */
     public static void tickCache() {
         FRAME_CACHE.clear();
     }
 
-    /** Returns cached lines for this list, building them if needed this frame. */
+    /**
+     * Returns cached lines for this list, building them if needed this frame.
+     */
     public static LineCache getCachedLines(MineTunerConfig.StatListConfig cfg) {
         return FRAME_CACHE.computeIfAbsent(cfg.id, id -> {
             List<String> lines = new ArrayList<>();
@@ -87,7 +91,9 @@ public record LineCache(List<String> lines, List<Integer> colors, List<List<Temp
         return h;
     }
 
-    /** Which underlying list a given display row pulls from. */
+    /**
+     * Which underlying list a given display row pulls from.
+     */
     public enum RowKind {TEXT, GRAPH}
 
     public record GraphEntry(MineTunerConfig.Stat stat, float[] rawHistory, float[] displayHistory,

@@ -9,7 +9,6 @@ import org.junit.jupiter.api.io.TempDir;
 
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
-import java.io.InputStream;
 import java.io.OutputStream;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
@@ -17,10 +16,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.concurrent.atomic.AtomicReference;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * End-to-end coverage of the LibreHardwareMonitor poller against a real embedded
@@ -35,22 +31,10 @@ class HardwareSensorPollerLiveTest {
 
     private HttpServer server;
 
-    @AfterEach
-    void tearDown() {
-        HardwareSensorPoller.stop();
-        MineTunerDataHolder.gpuTempC = -1.0;
-        MineTunerDataHolder.gpuClockMhz = -1.0;
-        MineTunerDataHolder.gpuUsagePercent = -1.0;
-        MineTunerDataHolder.vramUsedMb = -1.0;
-        MineTunerDataHolder.vramMaxMb = -1.0;
-        MineTunerDataHolder.hardwareSensorsReachable = false;
-        MineTunerConfig.setConfigPathSupplier(() -> {
-            throw new IllegalStateException("config path not set");
-        });
-    }
-
-    /** Minimal LibreHardwareMonitor-shaped tree: one GPU node with the four
-     *  sensor leaves extractReadings looks for. */
+    /**
+     * Minimal LibreHardwareMonitor-shaped tree: one GPU node with the four
+     * sensor leaves extractReadings looks for.
+     */
     private static String lhmJson(double tempC, double clockMhz, double loadPct,
                                   double vramUsedMb, double vramMaxMb) {
         return """
@@ -64,6 +48,29 @@ class HardwareSensorPollerLiveTest {
                   ]}
                 ]}
                 """.formatted(tempC, clockMhz, loadPct, vramUsedMb, vramMaxMb);
+    }
+
+    private static boolean await(Condition condition) throws InterruptedException {
+        long deadline = System.nanoTime() + 5_000_000_000L;
+        while (System.nanoTime() < deadline) {
+            if (condition.met()) return true;
+            Thread.sleep(25);
+        }
+        return condition.met();
+    }
+
+    @AfterEach
+    void tearDown() {
+        HardwareSensorPoller.stop();
+        MineTunerDataHolder.gpuTempC = -1.0;
+        MineTunerDataHolder.gpuClockMhz = -1.0;
+        MineTunerDataHolder.gpuUsagePercent = -1.0;
+        MineTunerDataHolder.vramUsedMb = -1.0;
+        MineTunerDataHolder.vramMaxMb = -1.0;
+        MineTunerDataHolder.hardwareSensorsReachable = false;
+        MineTunerConfig.setConfigPathSupplier(() -> {
+            throw new IllegalStateException("config path not set");
+        });
     }
 
     private void startServer(String body) throws IOException {
@@ -91,19 +98,6 @@ class HardwareSensorPollerLiveTest {
                 }
                 """.formatted(port));
         MineTunerConfig.setConfigPathSupplier(() -> file);
-    }
-
-    private static boolean await(Condition condition) throws InterruptedException {
-        long deadline = System.nanoTime() + 5_000_000_000L;
-        while (System.nanoTime() < deadline) {
-            if (condition.met()) return true;
-            Thread.sleep(25);
-        }
-        return condition.met();
-    }
-
-    private interface Condition {
-        boolean met();
     }
 
     @Test
@@ -169,8 +163,6 @@ class HardwareSensorPollerLiveTest {
         HardwareSensorPoller.stop(); // no-op when nothing is running
     }
 
-    // --- readCapped ---
-
     @Test
     void readCappedReturnsFullBodyUnderLimit() throws IOException {
         String body = "{\"ok\":true}";
@@ -178,6 +170,8 @@ class HardwareSensorPollerLiveTest {
                 new ByteArrayInputStream(body.getBytes(StandardCharsets.UTF_8)), 1024);
         assertEquals(body, out);
     }
+
+    // --- readCapped ---
 
     @Test
     void readCappedReturnsNullOverLimit() throws IOException {
@@ -189,5 +183,9 @@ class HardwareSensorPollerLiveTest {
         byte[] over = new byte[1025];
         java.util.Arrays.fill(over, (byte) 'a');
         assertNull(HardwareSensorPoller.readCapped(new ByteArrayInputStream(over), 1024));
+    }
+
+    private interface Condition {
+        boolean met();
     }
 }
