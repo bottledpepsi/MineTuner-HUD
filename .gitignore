@@ -65,3 +65,10 @@ $RECYCLE.BIN/
 run
 /bin
 /logs
+
+/site/node_modules/
+/site/.next/
+/site/coverage/
+*.log
+.env*
+!.env.example

@@ -1,0 +1,178 @@
+@import "tailwindcss";
+
+:root {
+  color-scheme: dark;
+  --mt-canvas: #0b0e13;
+  --mt-surface: #12161e;
+  --mt-surface-alt: #0e1218;
+  --mt-surface-well: #0b0e13;
+  --mt-footer: #0a0d12;
+  --mt-ink: #eef2f8;
+  --mt-ink-secondary: #cbd5e1;
+  --mt-ink-muted: #9aa6b8;
+  --mt-ink-subtle: #7d8a9e;
+  --mt-hairline: rgba(155, 169, 190, 0.16);
+  --mt-hairline-strong: rgba(155, 169, 190, 0.3);
+  --mt-hairline-soft: rgba(155, 169, 190, 0.1);
+  --mt-accent: #55ff55;
+  --mt-accent-bg: #55ff55;
+  --mt-accent-ink: #0b0e13;
+  --mt-hover-wash: rgba(255, 255, 255, 0.045);
+  --mt-cpu: #55aaff;
+  --mt-gpu: #ffaa55;
+  --mt-warn: #f5c542;
+  --mt-bad: #ff5555;
+  --mt-header-bg: rgba(11, 14, 19, 0.86);
+  --mt-hero-glow: rgba(85, 255, 85, 0.16);
+  --mt-selection: rgba(85, 255, 85, 0.22);
+  --mt-edit-border: rgba(255, 170, 0, 0.6);
+  --mt-chart-bg: #0f141c;
+  --mt-chart-border: rgba(155, 169, 190, 0.22);
+  --mt-chart-grid: rgba(155, 169, 190, 0.16);
+  --mt-chart-good: #55ff55;
+  --mt-chart-warn: #f5c542;
+  --mt-chart-bad: #ff5555;
+  --mt-chart-cpu: #55aaff;
+  --mt-chart-gpu: #ffaa55;
+  --mt-chart-blue: #60a5fa;
+}
+
+html.light {
+  color-scheme: light;
+  --mt-canvas: #f6f8fa;
+  --mt-surface: #ffffff;
+  --mt-surface-alt: #eef2f6;
+  --mt-surface-well: #f1f5f9;
+  --mt-footer: #e9eef3;
+  --mt-ink: #0f172a;
+  --mt-ink-secondary: #334155;
+  --mt-ink-muted: #475569;
+  --mt-ink-subtle: #64748b;
+  --mt-hairline: rgba(15, 23, 42, 0.12);
+  --mt-hairline-strong: rgba(15, 23, 42, 0.24);
+  --mt-hairline-soft: rgba(15, 23, 42, 0.08);
+  --mt-accent: #15803d;
+  --mt-accent-bg: #16a34a;
+  --mt-accent-ink: #ffffff;
+  --mt-hover-wash: rgba(15, 23, 42, 0.045);
+  --mt-cpu: #0369a1;
+  --mt-gpu: #b45309;
+  --mt-warn: #b45309;
+  --mt-bad: #dc2626;
+  --mt-header-bg: rgba(246, 248, 250, 0.88);
+  --mt-hero-glow: rgba(22, 163, 74, 0.12);
+  --mt-selection: rgba(22, 163, 74, 0.2);
+  --mt-edit-border: #d97706;
+  --mt-chart-bg: #f8fafc;
+  --mt-chart-border: rgba(15, 23, 42, 0.14);
+  --mt-chart-grid: rgba(15, 23, 42, 0.12);
+  --mt-chart-good: #16a34a;
+  --mt-chart-warn: #d97706;
+  --mt-chart-bad: #dc2626;
+  --mt-chart-cpu: #0284c7;
+  --mt-chart-gpu: #d97706;
+  --mt-chart-blue: #2563eb;
+}
+
+@theme inline {
+  --font-display: var(--font-chakra-petch), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-manrope), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, monospace;
+
+  --color-canvas: var(--mt-canvas);
+  --color-surface: var(--mt-surface);
+  --color-surface-alt: var(--mt-surface-alt);
+  --color-surface-well: var(--mt-surface-well);
+  --color-footer: var(--mt-footer);
+  --color-ink: var(--mt-ink);
+  --color-ink-secondary: var(--mt-ink-secondary);
+  --color-ink-muted: var(--mt-ink-muted);
+  --color-ink-subtle: var(--mt-ink-subtle);
+  --color-hairline: var(--mt-hairline);
+  --color-hairline-strong: var(--mt-hairline-strong);
+  --color-hairline-soft: var(--mt-hairline-soft);
+  --color-accent: var(--mt-accent);
+  --color-accent-bg: var(--mt-accent-bg);
+  --color-accent-ink: var(--mt-accent-ink);
+  --color-hover-wash: var(--mt-hover-wash);
+  --color-cpu: var(--mt-cpu);
+  --color-gpu: var(--mt-gpu);
+  --color-warn: var(--mt-warn);
+  --color-bad: var(--mt-bad);
+  --color-edit-border: var(--mt-edit-border);
+}
+
+html {
+  scroll-behavior: smooth;
+  background-color: var(--mt-canvas);
+  color: var(--mt-ink);
+}
+
+body {
+  background-color: var(--mt-canvas);
+  color: var(--mt-ink);
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Smooth synchronized transition applied briefly during theme switches */
+html.theme-transitioning,
+html.theme-transitioning *,
+html.theme-transitioning *::before,
+html.theme-transitioning *::after {
+  transition-property: background-color, border-color, color, fill, stroke, box-shadow, outline-color, text-decoration-color !important;
+  transition-duration: 320ms !important;
+  transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1) !important;
+}
+
+/* Keep authentic live Minecraft studio viewport crisp without laggy transitions */
+html.theme-transitioning [data-testid="hud-viewport"] * {
+  transition-duration: 0ms !important;
+}
+
+.tpl-run-color {
+  color: var(--tpl-color, var(--mt-ink));
+}
+
+html.light .tpl-run-color {
+  color: color-mix(in srgb, var(--tpl-color, var(--mt-ink)) 60%, #0f172a);
+}
+
+.hero-glow-dark {
+  background: radial-gradient(ellipse 70% 55% at 50% 0%, rgba(85, 255, 85, 0.16), transparent 70%);
+  opacity: 1;
+  transition: opacity 320ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.hero-glow-light {
+  background: radial-gradient(ellipse 70% 55% at 50% 0%, rgba(22, 163, 74, 0.12), transparent 70%);
+  opacity: 0;
+  transition: opacity 320ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+html.light .hero-glow-dark {
+  opacity: 0;
+}
+
+html.light .hero-glow-light {
+  opacity: 1;
+}
+
+::selection {
+  background-color: var(--mt-selection);
+  color: var(--mt-ink);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  html.theme-transitioning,
+  html.theme-transitioning *,
+  html.theme-transitioning *::before,
+  html.theme-transitioning *::after,
+  .hero-glow-dark,
+  .hero-glow-light {
+    transition: none !important;
+  }
+}
