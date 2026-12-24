@@ -23,6 +23,7 @@ public final class PanelTransition {
      * shared copy (was duplicated in ReorderPanel and TemplateListPanel too).
      */
     public static float easeOutCubic(float linear) {
+        if (bottled.minetuner.config.MineTunerConfig.getInstance().reduceMotion) return 1f;
         float clamped = Math.max(0f, Math.min(1f, linear));
         float inverse = 1f - clamped;
         return 1f - inverse * inverse * inverse;

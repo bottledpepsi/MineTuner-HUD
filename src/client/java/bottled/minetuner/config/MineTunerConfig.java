@@ -61,6 +61,8 @@ public class MineTunerConfig {
      * picker. Missing from older configs, so existing users are never offered a preset.
      */
     public boolean presetPending = false;
+    /** Skips menu animation and value pulses. */
+    public boolean reduceMotion = false;
     /**
      * Named, reusable appearance presets (see {@link ListTheme}), keyed by name.
      * Global — server-wide, not per-list — so a theme can be applied to any list.

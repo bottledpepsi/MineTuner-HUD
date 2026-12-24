@@ -1,0 +1,406 @@
+package bottled.minetuner.gui;
+
+import bottled.minetuner.config.MineTunerConfig;
+import bottled.minetuner.core.Controls;
+import bottled.minetuner.core.LangKeys;
+import bottled.minetuner.core.ModernPalette;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.resources.language.I18n;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * The editor's side panel for the selected list. Every change applies at once. It sits on
+ * the right, or on the left while the selected list is anchored to the right.
+ */
+final class SidePanel {
+
+    /** Editors the panel opens rather than hosting. */
+    interface Host {
+        void editStats(MineTunerConfig.StatListConfig list);
+
+        void editTemplate(MineTunerConfig.StatListConfig list);
+
+        void editAppearance(MineTunerConfig.StatListConfig list);
+
+        void rename(MineTunerConfig.StatListConfig list);
+    }
+
+    private static final int WIDTH = 176, MARGIN = 8, ROW_H = 20, GAP = 4, CONTROL_W = 84;
+    private static final long CONFIRM_NANOS = 3_000_000_000L;
+
+    private interface Control {
+    }
+
+    private record Toggle(boolean on, Runnable flip) implements Control {
+    }
+
+    private record Segmented(List<String> labels, int selected, java.util.function.IntConsumer pick)
+            implements Control {
+    }
+
+    private record Slider(float value, float min, float max, float step, java.util.function.Consumer<Float> set)
+            implements Control {
+    }
+
+    private record Action(Runnable press) implements Control {
+    }
+
+    private record Row(String id, String label, Control control) {
+    }
+
+    private final Host host;
+    private final Map<String, Long> flippedAt = new HashMap<>();
+    private int selectedId = -1;
+    private boolean lookTab;
+    private int scroll;
+    private long deleteArmedAt;
+    private boolean deleteArmed;
+    private String draggingSlider;
+    private long shownAt = System.nanoTime();
+    private boolean onRight = true;
+    private int screenW, screenH;
+
+    SidePanel(Host host) {
+        this.host = host;
+    }
+
+    void select(int listId) {
+        if (listId == selectedId) return;
+        selectedId = listId;
+        scroll = 0;
+        deleteArmed = false;
+    }
+
+    /** The selected list, falling back to the first; null when there are none. */
+    private MineTunerConfig.StatListConfig selected() {
+        var lists = MineTunerConfig.getInstance().lists;
+        for (MineTunerConfig.StatListConfig list : lists) {
+            if (list.id == selectedId) return list;
+        }
+        if (lists.isEmpty()) return null;
+        selectedId = lists.get(0).id;
+        return lists.get(0);
+    }
+
+    // --- Geometry, shared by drawing and hit testing ---
+
+    int x() {
+        return onRight ? screenW - WIDTH - MARGIN : MARGIN;
+    }
+
+    boolean contains(int mx, int my) {
+        return Ui.isOver(mx, my, x(), MARGIN, WIDTH, screenH - MARGIN * 2);
+    }
+
+    private int innerX() {
+        return x() + Ui.PADDING;
+    }
+
+    private static int innerW() {
+        return WIDTH - Ui.PADDING * 2;
+    }
+
+    private static int nameY() {
+        return MARGIN + Ui.PADDING;
+    }
+
+    private static int actionsY() {
+        return nameY() + Ui.CONTROL_H + GAP;
+    }
+
+    private static int tabsY() {
+        return actionsY() + Ui.CONTROL_H + GAP;
+    }
+
+    private static int bodyY() {
+        return tabsY() + Ui.CONTROL_H + GAP;
+    }
+
+    private int visibleRows() {
+        return Math.max(1, (screenH - MARGIN - Ui.PADDING - bodyY()) / ROW_H);
+    }
+
+    private int controlX() {
+        return innerX() + innerW() - CONTROL_W;
+    }
+
+    private static int actionX(int innerX, int i) {
+        return innerX + i * (innerW() + GAP) / 3;
+    }
+
+    private static int actionW() {
+        return (innerW() + GAP) / 3 - GAP;
+    }
+
+    // --- Rows ---
+
+    private List<Row> rows(MineTunerConfig.StatListConfig list) {
+        return lookTab ? lookRows(list) : statRows(list);
+    }
+
+    private List<Row> statRows(MineTunerConfig.StatListConfig list) {
+        List<Row> rows = new ArrayList<>();
+        if (list.useTemplate) {
+            rows.add(new Row("template", I18n.get("gui.minetuner.menu.edit_template"),
+                    new Action(() -> host.editTemplate(list))));
+            return rows;
+        }
+        rows.add(new Row("order", I18n.get("gui.minetuner.panel.stat_details"),
+                new Action(() -> host.editStats(list))));
+        for (String name : list.statOrder) {
+            MineTunerConfig.Stat stat = MineTunerConfig.Stat.byName(name);
+            if (stat == null) continue;
+            boolean on = list.isEnabled(stat);
+            rows.add(new Row(name, I18n.get(LangKeys.stat(stat)),
+                    new Toggle(on, () -> list.setEnabled(stat, !on))));
+            if (on && MineTunerConfig.GRAPHABLE_STATS.contains(stat)) {
+                var settings = list.getStatSettings(stat);
+                rows.add(new Row(name + ".graph", "  " + I18n.get("gui.minetuner.panel.graph"),
+                        new Toggle(settings.renderAsGraph,
+                                () -> settings.renderAsGraph = !settings.renderAsGraph)));
+            }
+        }
+        return rows;
+    }
+
+    private List<Row> lookRows(MineTunerConfig.StatListConfig list) {
+        MineTunerConfig config = MineTunerConfig.getInstance();
+        boolean modern = list.style == MineTunerConfig.ListStyle.MODERN;
+        List<Row> rows = new ArrayList<>();
+        rows.add(new Row("style", I18n.get("gui.minetuner.panel.style"), new Segmented(
+                List.of(I18n.get("gui.minetuner.panel.modern"), I18n.get("gui.minetuner.panel.legacy")),
+                modern ? 0 : 1,
+                i -> list.style = i == 0 ? MineTunerConfig.ListStyle.MODERN : MineTunerConfig.ListStyle.LEGACY)));
+        rows.add(new Row("background", I18n.get("gui.minetuner.panel.background"),
+                new Toggle(list.showBackground, () -> list.showBackground = !list.showBackground)));
+        rows.add(new Row("shadow", I18n.get("gui.minetuner.menu.shadow"),
+                new Toggle(list.textShadow, () -> list.textShadow = !list.textShadow)));
+        rows.add(new Row("textScale", I18n.get("gui.minetuner.panel.text_size"), new Slider(
+                list.textScale, config.textScaleMin, config.textScaleMax, 0.05f, v -> list.textScale = v)));
+        if (modern) {
+            rows.add(new Row("hudScale", I18n.get("gui.minetuner.panel.hud_size"),
+                    new Slider(config.hudScale, 0.75f, 2f, 0.25f, v -> config.hudScale = v)));
+        }
+        addGraphWindow(rows, list);
+        rows.add(new Row("motion", I18n.get("gui.minetuner.panel.reduce_motion"),
+                new Toggle(config.reduceMotion, () -> config.reduceMotion = !config.reduceMotion)));
+        rows.add(new Row("advanced", I18n.get("gui.minetuner.panel.advanced"),
+                new Action(() -> host.editAppearance(list))));
+        return rows;
+    }
+
+    /** One window for all of the list's graphs; hidden while it has none. */
+    private static void addGraphWindow(List<Row> rows, MineTunerConfig.StatListConfig list) {
+        List<MineTunerConfig.GraphStyle> graphs = new ArrayList<>();
+        for (MineTunerConfig.Stat stat : list.getVisibleStats()) {
+            var settings = list.getStatSettings(stat);
+            if (settings.renderAsGraph) graphs.add(settings.graphStyle);
+        }
+        if (graphs.isEmpty()) return;
+        rows.add(new Row("window", I18n.get("gui.minetuner.panel.window"), new Segmented(
+                List.of("10s", "30s", "60s"), graphs.get(0).window.ordinal(),
+                i -> graphs.forEach(style -> style.window = MineTunerConfig.GraphWindow.values()[i]))));
+    }
+
+    // --- Drawing ---
+
+    void render(GuiGraphicsExtractor g, Font font, int mx, int my, int width, int height) {
+        screenW = width;
+        screenH = height;
+        MineTunerConfig.StatListConfig list = selected();
+        boolean right = list == null
+                || (list.anchorCorner != MineTunerConfig.Corner.TOP_RIGHT
+                && list.anchorCorner != MineTunerConfig.Corner.BOTTOM_RIGHT);
+        if (right != onRight) {
+            onRight = right;
+            shownAt = System.nanoTime();
+        }
+
+        var pose = g.pose();
+        pose.pushMatrix();
+        pose.translate((onRight ? 24f : -24f) * (1f - Ui.motion(shownAt)), 0f);
+        Ui.card(g, x(), MARGIN, WIDTH, screenH - MARGIN * 2);
+        if (list == null) {
+            Ui.button(g, font, I18n.get("gui.minetuner.panel.new"), innerX(), nameY(), innerW(), Ui.CONTROL_H,
+                    Ui.isOver(mx, my, innerX(), nameY(), innerW(), Ui.CONTROL_H));
+        } else {
+            renderHeader(g, font, mx, my, list);
+            renderBody(g, font, mx, my, list);
+        }
+        pose.popMatrix();
+    }
+
+    private void renderHeader(GuiGraphicsExtractor g, Font font, int mx, int my,
+                              MineTunerConfig.StatListConfig list) {
+        int x = innerX();
+        Ui.button(g, font, "<", x, nameY(), Ui.CONTROL_H, Ui.CONTROL_H,
+                Ui.isOver(mx, my, x, nameY(), Ui.CONTROL_H, Ui.CONTROL_H));
+        int nextX = x + innerW() - Ui.CONTROL_H;
+        Ui.button(g, font, ">", nextX, nameY(), Ui.CONTROL_H, Ui.CONTROL_H,
+                Ui.isOver(mx, my, nextX, nameY(), Ui.CONTROL_H, Ui.CONTROL_H));
+        g.centeredText(font, Ui.fit(font, list.displayName(), innerW() - Ui.CONTROL_H * 2 - GAP * 2),
+                x + innerW() / 2, nameY() + 4, ModernPalette.VALUE);
+
+        if (deleteArmed && System.nanoTime() - deleteArmedAt > CONFIRM_NANOS) deleteArmed = false;
+        String[] actions = {"new", "copy", deleteArmed ? "confirm" : "delete"};
+        for (int i = 0; i < actions.length; i++) {
+            int ax = actionX(x, i);
+            Ui.button(g, font, I18n.get("gui.minetuner.panel." + actions[i]), ax, actionsY(), actionW(),
+                    Ui.CONTROL_H, Ui.isOver(mx, my, ax, actionsY(), actionW(), Ui.CONTROL_H));
+        }
+        Ui.segmented(g, font, List.of(I18n.get("gui.minetuner.panel.stats"), I18n.get("gui.minetuner.panel.look")),
+                lookTab ? 1 : 0, x, tabsY(), innerW());
+    }
+
+    private void renderBody(GuiGraphicsExtractor g, Font font, int mx, int my,
+                            MineTunerConfig.StatListConfig list) {
+        List<Row> rows = rows(list);
+        scroll = Math.max(0, Math.min(scroll, rows.size() - visibleRows()));
+        int x = innerX();
+        for (int i = scroll; i < Math.min(rows.size(), scroll + visibleRows()); i++) {
+            Row row = rows.get(i);
+            int y = bodyY() + (i - scroll) * ROW_H;
+            if (row.control() instanceof Action) {
+                Ui.button(g, font, row.label(), x, y, innerW(), Ui.CONTROL_H,
+                        Ui.isOver(mx, my, x, y, innerW(), Ui.CONTROL_H));
+                continue;
+            }
+            int labelW = row.control() instanceof Toggle ? innerW() - Ui.TOGGLE_W - GAP : innerW() - CONTROL_W - GAP;
+            g.text(font, Ui.fit(font, row.label(), labelW), x, y + 4, ModernPalette.LABEL, false);
+            if (row.control() instanceof Toggle toggle) {
+                Long flipped = flippedAt.get(row.id());
+                Ui.toggle(g, x + innerW() - Ui.TOGGLE_W, y + 2, toggle.on(),
+                        flipped == null ? 1f : Ui.motion(flipped));
+            } else if (row.control() instanceof Segmented s) {
+                Ui.segmented(g, font, s.labels(), s.selected(), controlX(), y, CONTROL_W);
+            } else if (row.control() instanceof Slider s) {
+                Ui.slider(g, controlX() + 4, y, CONTROL_W - 8,
+                        (s.value() - s.min()) / Math.max(0.0001f, s.max() - s.min()));
+            }
+        }
+        if (rows.size() > visibleRows()) {
+            int trackH = visibleRows() * ROW_H;
+            int barH = Math.max(8, trackH * visibleRows() / rows.size());
+            int barY = bodyY() + (trackH - barH) * scroll / (rows.size() - visibleRows());
+            g.fill(x() + WIDTH - 4, barY, x() + WIDTH - 2, barY + barH, 0x60FFFFFF);
+        }
+    }
+
+    // --- Input ---
+
+    /** True if the click landed on the panel. */
+    boolean click(int mx, int my) {
+        if (!contains(mx, my)) return false;
+        MineTunerConfig config = MineTunerConfig.getInstance();
+        MineTunerConfig.StatListConfig list = selected();
+        if (list == null) {
+            if (Ui.isOver(mx, my, innerX(), nameY(), innerW(), Ui.CONTROL_H)) create(config);
+            return true;
+        }
+        if (my >= nameY() && my < nameY() + Ui.CONTROL_H) {
+            if (mx >= innerX() && mx < innerX() + Ui.CONTROL_H) cycle(-1);
+            else if (mx >= innerX() + innerW() - Ui.CONTROL_H && mx < innerX() + innerW()) cycle(1);
+            else if (mx >= innerX() && mx < innerX() + innerW()) host.rename(list);
+        } else if (my >= actionsY() && my < actionsY() + Ui.CONTROL_H) {
+            clickAction(mx, config, list);
+        } else if (my >= tabsY() && my < tabsY() + Ui.CONTROL_H) {
+            lookTab = Controls.segmentAt(mx, innerX(), innerW(), 2) == 1;
+            scroll = 0;
+        } else {
+            clickRow(mx, my, list);
+        }
+        return true;
+    }
+
+    private void clickAction(int mx, MineTunerConfig config, MineTunerConfig.StatListConfig list) {
+        if (Ui.isOver(mx, 0, actionX(innerX(), 0), 0, actionW(), 1)) {
+            create(config);
+        } else if (Ui.isOver(mx, 0, actionX(innerX(), 1), 0, actionW(), 1)) {
+            select(config.duplicateList(list.id).id);
+            config.save();
+        } else if (Ui.isOver(mx, 0, actionX(innerX(), 2), 0, actionW(), 1)) {
+            if (!deleteArmed) {
+                deleteArmed = true;
+                deleteArmedAt = System.nanoTime();
+                return;
+            }
+            config.removeList(list.id);
+            config.save();
+            deleteArmed = false;
+        }
+    }
+
+    private void create(MineTunerConfig config) {
+        select(config.createList().id);
+        config.save();
+    }
+
+    private void cycle(int step) {
+        var lists = MineTunerConfig.getInstance().lists;
+        for (int i = 0; i < lists.size(); i++) {
+            if (lists.get(i).id == selectedId) {
+                select(lists.get(Math.floorMod(i + step, lists.size())).id);
+                return;
+            }
+        }
+    }
+
+    private void clickRow(int mx, int my, MineTunerConfig.StatListConfig list) {
+        List<Row> rows = rows(list);
+        if (my < bodyY() || mx < innerX() || mx >= innerX() + innerW()) return;
+        int visible = (my - bodyY()) / ROW_H;
+        int index = scroll + visible;
+        if (visible >= visibleRows() || index >= rows.size()) return;
+        Row row = rows.get(index);
+        if (row.control() instanceof Action action) {
+            action.press().run();
+            return;
+        }
+        if (row.control() instanceof Toggle toggle) {
+            toggle.flip().run();
+            flippedAt.put(row.id(), System.nanoTime());
+        } else if (row.control() instanceof Segmented s && mx >= controlX()) {
+            s.pick().accept(Controls.segmentAt(mx, controlX(), CONTROL_W, s.labels().size()));
+        } else if (row.control() instanceof Slider s && mx >= controlX()) {
+            draggingSlider = row.id();
+            slide(s, mx);
+        } else {
+            return;
+        }
+        MineTunerConfig.getInstance().requestSave();
+    }
+
+    private void slide(Slider s, int mx) {
+        s.set().accept(Controls.sliderValue(mx, controlX() + 4, CONTROL_W - 8, s.min(), s.max(), s.step()));
+    }
+
+    /** True while a slider is being dragged. */
+    boolean drag(int mx) {
+        MineTunerConfig.StatListConfig list = selected();
+        if (draggingSlider == null || list == null) return false;
+        for (Row row : rows(list)) {
+            if (row.id().equals(draggingSlider) && row.control() instanceof Slider s) {
+                slide(s, mx);
+                MineTunerConfig.getInstance().requestSave();
+            }
+        }
+        return true;
+    }
+
+    boolean release() {
+        boolean was = draggingSlider != null;
+        draggingSlider = null;
+        return was;
+    }
+
+    boolean scroll(double mx, double my, double amount) {
+        if (!contains((int) mx, (int) my)) return false;
+        scroll = Math.max(0, scroll - (int) Math.signum(amount));
+        return true;
+    }
+}

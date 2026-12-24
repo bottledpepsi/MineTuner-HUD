@@ -1,0 +1,87 @@
+package bottled.minetuner.gui;
+
+import bottled.minetuner.config.MineTunerConfig;
+import bottled.minetuner.core.Controls;
+import bottled.minetuner.core.ModernPalette;
+import bottled.minetuner.hud.HudShapes;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+
+import java.util.List;
+
+/** The shared card, button, toggle, segmented control and slider, on a 4 px grid. */
+final class Ui {
+
+    // Inner radius = outer radius - padding.
+    static final int PADDING = 8, RADIUS = 12, INNER_RADIUS = RADIUS - PADDING;
+    static final int CONTROL_H = 16;
+    static final int TOGGLE_W = 24;
+
+    static final int CARD = 0xF0101318;
+    private static final int FILL = 0x14FFFFFF, HOVER = 0x30FFFFFF;
+
+    private Ui() {
+    }
+
+    /** 0 to 1 since {@code startedAt}, or 1 at once with Reduce motion. */
+    static float motion(long startedAt) {
+        return MineTunerConfig.getInstance().reduceMotion ? 1f : Controls.spring(System.nanoTime() - startedAt);
+    }
+
+    static void card(GuiGraphicsExtractor g, int x, int y, int w, int h) {
+        HudShapes.roundedRect(g, x, y, w, h, RADIUS, CARD);
+    }
+
+    /** A clickable surface; {@code active} marks the current choice. */
+    static void surface(GuiGraphicsExtractor g, int x, int y, int w, int h, boolean active, boolean hovered) {
+        HudShapes.roundedRect(g, x, y, w, h, INNER_RADIUS,
+                active ? ModernPalette.ACCENT : hovered ? HOVER : FILL);
+    }
+
+    static void button(GuiGraphicsExtractor g, Font font, String label, int x, int y, int w, int h,
+                       boolean hovered) {
+        surface(g, x, y, w, h, false, hovered);
+        g.centeredText(font, fit(font, label, w - 4), x + w / 2, y + (h - 8) / 2, ModernPalette.VALUE);
+    }
+
+    /** {@code progress} is how far the knob has travelled towards its current state. */
+    static void toggle(GuiGraphicsExtractor g, int x, int y, boolean on, float progress) {
+        int h = 12;
+        float position = on ? progress : 1f - progress;
+        HudShapes.roundedRect(g, x, y, TOGGLE_W, h, h / 2, on ? ModernPalette.ACCENT : HOVER);
+        HudShapes.roundedRect(g, x + 2 + Math.round(position * (TOGGLE_W - h)), y + 2, h - 4, h - 4,
+                (h - 4) / 2, ModernPalette.VALUE);
+    }
+
+    static void segmented(GuiGraphicsExtractor g, Font font, List<String> labels, int selected,
+                          int x, int y, int w) {
+        surface(g, x, y, w, CONTROL_H, false, false);
+        int n = labels.size();
+        for (int i = 0; i < n; i++) {
+            int left = x + w * i / n;
+            int right = x + w * (i + 1) / n;
+            if (i == selected) surface(g, left, y, right - left, CONTROL_H, true, false);
+            g.centeredText(font, fit(font, labels.get(i), right - left - 2), (left + right) / 2, y + 4,
+                    i == selected ? ModernPalette.VALUE : ModernPalette.LABEL);
+        }
+    }
+
+    static void slider(GuiGraphicsExtractor g, int x, int y, int w, float fraction) {
+        int filled = Math.round(Math.max(0f, Math.min(1f, fraction)) * w);
+        HudShapes.roundedRect(g, x, y + 6, w, 4, 2, HOVER);
+        HudShapes.roundedRect(g, x, y + 6, filled, 4, 2, ModernPalette.ACCENT);
+        HudShapes.roundedRect(g, x + filled - 4, y + 4, 8, 8, 4, ModernPalette.VALUE);
+    }
+
+    /** {@code text}, shortened with an ellipsis if wider than {@code max}. */
+    static String fit(Font font, String text, int max) {
+        if (font.width(text) <= max) return text;
+        int end = text.length();
+        while (end > 0 && font.width(text.substring(0, end) + "…") > max) end--;
+        return text.substring(0, end) + "…";
+    }
+
+    static boolean isOver(int mx, int my, int x, int y, int w, int h) {
+        return mx >= x && mx < x + w && my >= y && my < y + h;
+    }
+}

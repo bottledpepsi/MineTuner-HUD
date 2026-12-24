@@ -6,6 +6,8 @@
 - Style setting per list. New lists are Modern; existing lists stay on Legacy.
 
 ### Changed
+- The editor has a side panel with live preview, replacing the list, empty-space and delete popup menus. Click a list to edit it. New lists are made with the panel's New button.
+- Added a Reduce motion setting.
 - The frametime graph plots every frame instead of the 500 ms average. All graphs draw each column's min and max, so short spikes stay visible, with peak dots on the line.
 - Graphs cover a fixed time window (10, 30 or 60 seconds, default 30) and scroll continuously.
 - Values keep their widest recent width for 30 seconds, so panels no longer resize as digits change.

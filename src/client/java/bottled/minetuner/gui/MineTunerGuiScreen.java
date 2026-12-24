@@ -22,7 +22,7 @@ import net.minecraft.network.chat.Component;
 import java.util.List;
 
 
-public class MineTunerGuiScreen extends Screen {
+public class MineTunerGuiScreen extends Screen implements SidePanel.Host {
 
     /**
      * Max length of a list/theme name, in code points.
@@ -40,7 +40,9 @@ public class MineTunerGuiScreen extends Screen {
      * Render-only transition state for popup and nested-panel navigation.
      */
     private final PanelTransition panelTransition = new PanelTransition();
+    private final SidePanel sidePanel = new SidePanel(this);
     private boolean dragging = false;
+    private boolean dragMoved = false;
     private int draggingListId = -1;
     private int dragOffsetX, dragOffsetY;
     private int dragLiveX, dragLiveY;
@@ -106,11 +108,6 @@ public class MineTunerGuiScreen extends Screen {
      * ⚙ cog on a stat's settings panel via StatSettingsPanel.ClickResult.OPEN_THRESHOLDS).
      */
     private boolean thresholdPanelOpen = false;
-    /**
-     * Confirm deletion panel
-     */
-    private boolean deletePanelOpen = false;
-
     public MineTunerGuiScreen() {
         super(Component.translatable("gui.minetuner.title"));
     }
@@ -134,17 +131,12 @@ public class MineTunerGuiScreen extends Screen {
     public void extractRenderState(GuiGraphicsExtractor g) {
         int mx = g.mouseX();
         int my = g.mouseY();
-        g.fill(0, 0, width, height, 0x80000000);
+        g.fill(0, 0, width, height, 0x40000000);
 
         LineCache.tickCache();
 
         MineTunerConfig root = MineTunerConfig.getInstance();
         var font = this.font;
-
-        if (root.lists.isEmpty()) {
-            g.centeredText(font, "§7" + I18n.get("gui.minetuner.no_lists"),
-                    width / 2, height / 2 - 6, 0xFFAAAAAA);
-        }
 
         if (dragging) {
             ListPreviewRenderer.drawSnapLines(g, width, height, dragSnapX, dragSnapY,
@@ -160,30 +152,17 @@ public class MineTunerGuiScreen extends Screen {
         g.centeredText(font, "§7" + I18n.get("gui.minetuner.hint"),
                 width / 2, height - 14, 0xFFAAAAAA);
 
+        sidePanel.render(g, font, mx, my, width, height);
+
         PanelRoute route = activePanelRoute();
         panelTransition.updateRoute(route.signature(statSettingsStat));
         if (route != PanelRoute.NONE) panelTransition.push(g, menuX, menuY);
 
-        if (menuKind == MenuKind.LIST_CONTEXT) {
-            MineTunerConfig.StatListConfig lc = getListById(menuListId);
-            if (lc == null) menuKind = MenuKind.NONE;
-            else ListContextMenuPanel.render(g, font, mx, my, menuX, menuY, width, height, lc,
-                    panelTransition.progress());
-        } else if (menuKind == MenuKind.EMPTY_SPACE) {
-            EmptySpaceMenuPanel.render(g, font, mx, my, menuX, menuY, width, height);
-        } else if (menuKind == MenuKind.RENAME) {
+        if (menuKind == MenuKind.RENAME) {
             RenameBoxPanel.render(g, font, menuX, menuY, width, height, renameBuffer, renameErrorHint);
         } else if (menuKind == MenuKind.TEMPLATE_EDIT) {
             TemplateListPanel.renderEditBox(g, font, menuX, menuY, width, height,
                     templateEditIndex, templateEditBuffer);
-        } else if (deletePanelOpen) {
-            MineTunerConfig.StatListConfig lc = getListById(menuListId);
-            if (lc == null) {
-                deletePanelOpen = false;
-                menuKind = MenuKind.NONE;
-            } else {
-                DeletePanel.render(g, font, mx, my, menuX, menuY, width, height, lc);
-            }
         } else if (colorScaleOpen) {
             MineTunerConfig.StatListConfig lc = getListById(menuListId);
             if (lc == null) colorScaleOpen = false;
@@ -247,14 +226,11 @@ public class MineTunerGuiScreen extends Screen {
         // rendering (e.g. TEMPLATE_LIST before COLOR_SCALE), a silent divergence.
         if (handleActivePanelRouteClick(mx, my, root)) return true;
 
-        if (handleListAreaPress(mx, my, btn, root)) return true;
+        if (btn == InputConstants.MOUSE_BUTTON_LEFT && sidePanel.click(mx, my)) return true;
+        // The panel is on top: a right-click on it must not pick a list underneath.
+        if (sidePanel.contains(mx, my)) return true;
 
-        if (btn == InputConstants.MOUSE_BUTTON_RIGHT) {
-            menuKind = MenuKind.EMPTY_SPACE;
-            menuX = mx;
-            menuY = my;
-            return true;
-        }
+        if (handleListAreaPress(mx, my, btn, root)) return true;
 
         return super.mouseClicked(event, doubleClick);
     }
@@ -269,9 +245,6 @@ public class MineTunerGuiScreen extends Screen {
         return switch (activePanelRoute()) {
             case RENAME -> handleRenameRouteClick(mx, my);
             case TEMPLATE_EDIT -> handleTemplateEditRouteClick(mx, my);
-            case LIST_CONTEXT -> handleListContextRouteClick(mx, my);
-            case EMPTY_SPACE -> handleEmptySpaceRouteClick(mx, my, root);
-            case DELETE -> handleDeleteRouteClick(mx, my);
             case TEMPLATE_LIST -> handleTemplateListRouteClick(mx, my);
             case COLOR_SCALE -> handleColorScaleRouteClick(mx, my, root);
             case THEME -> handleThemeRouteClick(mx, my, root);
@@ -302,29 +275,6 @@ public class MineTunerGuiScreen extends Screen {
             return true;
         }
         closeTemplateEdit(false);
-        return true;
-    }
-
-    private boolean handleListContextRouteClick(int mx, int my) {
-        MineTunerConfig.StatListConfig lc = getListById(menuListId);
-        if (lc != null && ListContextMenuPanel.isInside(mx, my, menuX, menuY, width, height))
-            handleListContextMenuClick(mx, my, lc);
-        else menuKind = MenuKind.NONE;
-        return true;
-    }
-
-    private boolean handleEmptySpaceRouteClick(int mx, int my, MineTunerConfig root) {
-        if (EmptySpaceMenuPanel.isInside(mx, my, menuX, menuY, width, height))
-            handleEmptySpaceMenuClick(mx, my, root);
-        else menuKind = MenuKind.NONE;
-        return true;
-    }
-
-    private boolean handleDeleteRouteClick(int mx, int my) {
-        MineTunerConfig.StatListConfig lc = getListById(menuListId);
-        if (lc != null && DeletePanel.isInside(mx, my, menuX, menuY, width, height))
-            handleDeletePanelClick(mx, my, lc);
-        else deletePanelOpen = false;
         return true;
     }
 
@@ -407,8 +357,8 @@ public class MineTunerGuiScreen extends Screen {
 
     /**
      * Topmost-first hit test over the rendered lists: a left-press starts a
-     * drag, a right-press opens the list context menu. Returns false when no
-     * list was under the cursor so the caller can handle empty-space clicks.
+     * drag, and either button selects the list in the side panel. Returns false
+     * when no list was under the cursor.
      */
     private boolean handleListAreaPress(int mx, int my, int btn, MineTunerConfig root) {
         List<MineTunerConfig.StatListConfig> lists = root.lists;
@@ -416,8 +366,10 @@ public class MineTunerGuiScreen extends Screen {
             MineTunerConfig.StatListConfig lc = lists.get(i);
             int[] b = getListBounds(lc);
             if (!PanelChrome.isHoveringBox(mx, my, b[0], b[1], b[2], b[3])) continue;
+            sidePanel.select(lc.id);
             if (btn == InputConstants.MOUSE_BUTTON_LEFT) {
                 dragging = true;
+                dragMoved = false;
                 draggingListId = lc.id;
                 dragOffsetX = mx - b[0];
                 dragOffsetY = my - b[1];
@@ -428,13 +380,8 @@ public class MineTunerGuiScreen extends Screen {
                 dragSnapX = MineTunerConfig.SnapX.NONE;
                 dragSnapY = MineTunerConfig.SnapY.NONE;
                 return true;
-            } else if (btn == InputConstants.MOUSE_BUTTON_RIGHT) {
-                menuKind = MenuKind.LIST_CONTEXT;
-                menuListId = lc.id;
-                menuX = mx;
-                menuY = my;
-                return true;
             }
+            return true;
         }
         return false;
     }
@@ -443,9 +390,11 @@ public class MineTunerGuiScreen extends Screen {
 
     @Override
     public boolean mouseDragged(MouseButtonEvent event, double dx, double dy) {
+        if (sidePanel.drag((int) event.x())) return true;
         if (dragging && event.button() == InputConstants.MOUSE_BUTTON_LEFT) {
             int mx = (int) event.x();
             int my = (int) event.y();
+            dragMoved = true;
             // Keep the drag box size live: stats tick while dragging, so a list's
             // width/height changes mid-drag and clamping/snap lines must follow.
             MineTunerConfig.StatListConfig dragged = getListById(draggingListId);
@@ -473,14 +422,16 @@ public class MineTunerGuiScreen extends Screen {
                 return true;
             }
         }
+        if (activePanelRoute() == PanelRoute.NONE && sidePanel.scroll(mouseX, mouseY, verticalAmount)) return true;
         return super.mouseScrolled(mouseX, mouseY, horizontalAmount, verticalAmount);
     }
 
     @Override
     public boolean mouseReleased(MouseButtonEvent event) {
+        if (sidePanel.release()) return true;
         if (dragging && event.button() == InputConstants.MOUSE_BUTTON_LEFT) {
             MineTunerConfig.StatListConfig lc = getListById(draggingListId);
-            if (lc != null) {
+            if (lc != null && dragMoved) { // a click that only selects must not re-snap the list
                 lc.snapX = dragSnapX;
                 lc.snapY = dragSnapY;
                 snapToNearestCorner(lc, dragLiveX, dragLiveY, dragBoxW, dragBoxH);
@@ -589,59 +540,48 @@ public class MineTunerGuiScreen extends Screen {
         return super.charTyped(event);
     }
 
-    private void handleListContextMenuClick(int mx, int my, MineTunerConfig.StatListConfig lc) {
-        int idx = ListContextMenuPanel.rowAt(mx, my, menuX, menuY, width, height);
-        if (idx < 0) return;
+    // --- Opened from the side panel ---
 
-        MineTunerConfig root = MineTunerConfig.getInstance();
-        menuKind = MenuKind.NONE;
-
-        switch (idx) {
-            case ListContextMenuPanel.LM_STATS -> {
-                if (lc.useTemplate) {
-                    templateListOpen = true;
-                    templateEditIndex = -1;
-                    TemplateListPanel.clear(lc.id); // never reopen with a delete already armed
-                } else {
-                    reorderOpen = true;
-                    reorderUiState.reset();
-                }
-            }
-            case ListContextMenuPanel.LM_APPEARANCE -> appearanceOpen = true;
-            case ListContextMenuPanel.LM_DUPLICATE -> {
-                root.duplicateList(lc.id);
-                root.save();
-            }
-            case ListContextMenuPanel.LM_DELETE -> {
-                deletePanelOpen = true;
-                reorderOpen = false;
-                statSettingsStat = null;
-                thresholdPanelOpen = false;
-                templateListOpen = false;
-                appearanceOpen = false;
-                colorScaleOpen = false;
-                themeOpen = false;
-                namingNewTheme = false;
-            }
-        }
+    private void openFor(MineTunerConfig.StatListConfig lc) {
+        menuListId = lc.id;
+        menuX = sidePanel.x();
+        menuY = 40;
     }
 
-    private void handleEmptySpaceMenuClick(int mx, int my, MineTunerConfig root) {
-        int row = EmptySpaceMenuPanel.rowAt(mx, my, menuX, menuY, width, height);
-        if (row == EmptySpaceMenuPanel.ROW_CREATE_LIST) {
-            MineTunerConfig.StatListConfig nl = root.createList();
-            // "Here" means the ORIGINAL right-click point (menuX/menuY), not the
-            // confirm click on the menu row. Anchored top-left at that point — the
-            // old snapToNearestCorner(..., 0, 0) call selected a corner from a
-            // zero-sized box and clobbered createList's diagonal stagger anchors.
-            nl.anchorCorner = MineTunerConfig.Corner.TOP_LEFT;
-            nl.anchorFracX = Math.max(0.0, Math.min(1.0, (double) menuX / width));
-            nl.anchorFracY = Math.max(0.0, Math.min(1.0, (double) menuY / height));
-            nl.snapX = MineTunerConfig.SnapX.NONE;
-            nl.snapY = MineTunerConfig.SnapY.NONE;
-            root.save();
-        }
-        menuKind = MenuKind.NONE;
+    @Override
+    public void editStats(MineTunerConfig.StatListConfig lc) {
+        openFor(lc);
+        reorderOpen = true;
+        reorderUiState.reset();
+    }
+
+    @Override
+    public void editTemplate(MineTunerConfig.StatListConfig lc) {
+        openFor(lc);
+        templateListOpen = true;
+        templateEditIndex = -1;
+        TemplateListPanel.clear(lc.id); // never reopen with a delete already armed
+    }
+
+    @Override
+    public void editAppearance(MineTunerConfig.StatListConfig lc) {
+        openFor(lc);
+        appearanceOpen = true;
+    }
+
+    @Override
+    public void rename(MineTunerConfig.StatListConfig lc) {
+        openFor(lc);
+        openRename(lc.displayName());
+    }
+
+    private void openRename(String text) {
+        menuKind = MenuKind.RENAME;
+        renameFromAppearance = false;
+        renameConfirmDiscard = false;
+        renameOriginal = text;
+        renameErrorHint = null;
+        renameBuffer = new EditBuffer(RENAME_MAX_CODE_POINTS, text);
     }
 
     private void handleAppearancePanelClick(int mx, int my, MineTunerConfig.StatListConfig lc) {
@@ -653,12 +593,8 @@ public class MineTunerGuiScreen extends Screen {
         switch (idx) {
             case AppearancePanel.AP_RENAME -> {
                 appearanceOpen = false;
-                menuKind = MenuKind.RENAME;
+                openRename(lc.displayName());
                 renameFromAppearance = true; // closing returns here, not to the canvas
-                renameConfirmDiscard = false;
-                renameOriginal = lc.displayName();
-                renameErrorHint = null;
-                renameBuffer = new EditBuffer(RENAME_MAX_CODE_POINTS, lc.displayName());
             }
             case AppearancePanel.AP_BG -> {
                 lc.showBackground = !lc.showBackground;
@@ -680,10 +616,7 @@ public class MineTunerGuiScreen extends Screen {
                 lc.useTemplate = !lc.useTemplate;
                 root.requestSave();
             }
-            case AppearancePanel.AP_BACK -> {
-                appearanceOpen = false;
-                menuKind = MenuKind.LIST_CONTEXT;
-            }
+            case AppearancePanel.AP_BACK -> appearanceOpen = false;
         }
     }
 
@@ -774,27 +707,6 @@ public class MineTunerGuiScreen extends Screen {
     }
 
     /**
-     * Closes every panel at once — the single copy of what used to be an 8-field
-     * reset pasted at every "everything goes away" site.
-     */
-    private void closeAllPanels() {
-        reorderOpen = false;
-        statSettingsStat = null;
-        thresholdPanelOpen = false;
-        templateListOpen = false;
-        appearanceOpen = false;
-        colorScaleOpen = false;
-        themeOpen = false;
-        namingNewTheme = false;
-        renameFromAppearance = false;
-        renameConfirmDiscard = false;
-        templateConfirmDiscard = false;
-        deletePanelOpen = false;
-        menuKind = MenuKind.NONE;
-        renameErrorHint = null;
-    }
-
-    /**
      * Shared caret/clipboard key handling for every EditBuffer-backed text field
      * (rename box, template line editor, reorder search): arrows, Home/End,
      * forward-delete and Ctrl+A/C/V/X. Returns false when the key isn't one of
@@ -849,7 +761,6 @@ public class MineTunerGuiScreen extends Screen {
                     reorderOpen = false;
                     statSettingsStat = null;
                     thresholdPanelOpen = false;
-                    menuKind = MenuKind.LIST_CONTEXT;
                 });
         if (clickedCog != null) {
             statSettingsStat = clickedCog;
@@ -893,26 +804,6 @@ public class MineTunerGuiScreen extends Screen {
                 menuKind = MenuKind.TEMPLATE_EDIT;
             }
             case NONE -> { /** add/remove already applied inside handleClick. */}
-        }
-    }
-
-    private void handleDeletePanelClick(int mx, int my, MineTunerConfig.StatListConfig lc) {
-        int idx = DeletePanel.rowAt(mx, my, menuX, menuY, width, height);
-        if (idx < 0) return;
-
-        MineTunerConfig root = MineTunerConfig.getInstance();
-
-        switch (idx) {
-            case DeletePanel.LM_CANCELBUTTON -> {
-                deletePanelOpen = false;
-                menuKind = MenuKind.LIST_CONTEXT;
-            }
-
-            case DeletePanel.LM_DELETEBUTTON -> {
-                root.removeList(lc.id);
-                root.save();
-                closeAllPanels();
-            }
         }
     }
 
@@ -1016,11 +907,8 @@ public class MineTunerGuiScreen extends Screen {
      * The single panel currently visible in the editor's mutually-exclusive popup stack.
      */
     private PanelRoute activePanelRoute() {
-        if (menuKind == MenuKind.LIST_CONTEXT) return PanelRoute.LIST_CONTEXT;
-        if (menuKind == MenuKind.EMPTY_SPACE) return PanelRoute.EMPTY_SPACE;
         if (menuKind == MenuKind.RENAME) return PanelRoute.RENAME;
         if (menuKind == MenuKind.TEMPLATE_EDIT) return PanelRoute.TEMPLATE_EDIT;
-        if (deletePanelOpen) return PanelRoute.DELETE;
         if (colorScaleOpen) return PanelRoute.COLOR_SCALE;
         if (themeOpen) return PanelRoute.THEME;
         if (appearanceOpen) return PanelRoute.APPEARANCE;
@@ -1034,11 +922,11 @@ public class MineTunerGuiScreen extends Screen {
     /**
      * Which top-level popup (if any) is open.
      */
-    private enum MenuKind {NONE, LIST_CONTEXT, EMPTY_SPACE, RENAME, TEMPLATE_EDIT}
+    private enum MenuKind {NONE, RENAME, TEMPLATE_EDIT}
 
     private enum PanelRoute {
-        NONE, LIST_CONTEXT, EMPTY_SPACE, RENAME, TEMPLATE_EDIT, COLOR_SCALE, THEME,
-        APPEARANCE, THRESHOLDS, STAT_SETTINGS, REORDER, TEMPLATE_LIST, DELETE;
+        NONE, RENAME, TEMPLATE_EDIT, COLOR_SCALE, THEME,
+        APPEARANCE, THRESHOLDS, STAT_SETTINGS, REORDER, TEMPLATE_LIST;
 
         int signature(MineTunerConfig.Stat stat) {
             return ordinal() * 97 + (stat == null ? 0 : stat.ordinal() + 1);

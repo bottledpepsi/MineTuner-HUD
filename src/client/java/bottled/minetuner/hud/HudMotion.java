@@ -38,6 +38,7 @@ public final class HudMotion {
     }
 
     static float pulse(int listId, int row, int slot, int band, long now) {
+        if (bottled.minetuner.config.MineTunerConfig.getInstance().reduceMotion) return 0f;
         return PULSES.computeIfAbsent(listId, k -> new HashMap<>())
                 .computeIfAbsent(key(row, slot), k -> new CrossingPulse())
                 .update(band, now);
