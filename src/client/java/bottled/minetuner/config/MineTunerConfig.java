@@ -1,6 +1,7 @@
 package bottled.minetuner.config;
 
 import bottled.minetuner.MineTunerMod;
+import bottled.minetuner.core.Preset;
 import bottled.minetuner.core.Sanitize;
 import bottled.minetuner.core.ThresholdBands;
 import bottled.minetuner.hud.TemplateEngine;
@@ -55,6 +56,11 @@ public class MineTunerConfig {
      * Global show/hide switch for the entire overlay.
      */
     public boolean overlayEnabled = true;
+    /**
+     * True from the first launch without a config file until the player closes the preset
+     * picker. Missing from older configs, so existing users are never offered a preset.
+     */
+    public boolean presetPending = false;
     /**
      * Named, reusable appearance presets (see {@link ListTheme}), keyed by name.
      * Global — server-wide, not per-list — so a theme can be applied to any list.
@@ -190,7 +196,8 @@ public class MineTunerConfig {
 
     public static MineTunerConfig load() {
         Path path = configPath();
-        if (Files.exists(path)) {
+        boolean firstRun = !Files.exists(path);
+        if (!firstRun) {
             try (Reader r = Files.newBufferedReader(path)) {
                 MineTunerConfig cfg = GSON.fromJson(r, MineTunerConfig.class);
                 if (cfg != null) {
@@ -211,6 +218,7 @@ public class MineTunerConfig {
             }
         }
         MineTunerConfig defaults = new MineTunerConfig();
+        defaults.presetPending = firstRun;
         defaults.backFillThemes();
         defaults.lists.add(new StatListConfig(0));
         defaults.nextId = 1;
@@ -381,6 +389,23 @@ public class MineTunerConfig {
         resolveDefaultTheme().applyTo(cfg);
         lists.add(cfg);
         return cfg;
+    }
+
+    /**
+     * Replaces the starter list with a preset. Does nothing once the first-run choice is
+     * over, so it can never overwrite lists a player has set up. The caller saves.
+     */
+    public void applyPreset(Preset preset) {
+        if (!presetPending) return;
+        StatListConfig list = new StatListConfig(nextId++);
+        for (Stat s : Stat.values()) list.setEnabled(s, false);
+        list.statOrder.removeAll(preset.stats);
+        list.statOrder.addAll(0, preset.stats);
+        for (String name : preset.stats) list.setEnabled(Stat.valueOf(name), true);
+        list.backFill();
+        for (String name : preset.graphs) list.getStatSettings(Stat.valueOf(name)).renderAsGraph = true;
+        lists.clear();
+        lists.add(list);
     }
 
     public void removeList(int id) {

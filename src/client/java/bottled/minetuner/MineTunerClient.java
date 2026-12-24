@@ -5,6 +5,7 @@ import bottled.minetuner.command.MineTunerCommand;
 import bottled.minetuner.config.MineTunerConfig;
 import bottled.minetuner.gui.BenchmarkGuiScreen;
 import bottled.minetuner.gui.MineTunerGuiScreen;
+import bottled.minetuner.gui.PresetScreen;
 import bottled.minetuner.hud.MineTunerRenderer;
 import bottled.minetuner.sample.HardwareSensorPoller;
 import bottled.minetuner.sample.SamplingDriver;
@@ -155,6 +156,10 @@ public class MineTunerClient implements ClientModInitializer {
             // Sampling is driven by ticks, not rendering, so histories, CPU and percentile
             // lows keep updating while the overlay is hidden, F3 is open or a screen is up.
             SamplingDriver.instance().sampleTick();
+            // Offered once in a world, where the preview has real numbers to show.
+            if (MineTunerConfig.getInstance().presetPending && client.player != null && client.gui.screen() == null) {
+                client.gui.setScreen(new PresetScreen());
+            }
             while (OPEN_GUI_KEY.consumeClick()) {
                 if (client.gui.screen() == null) {
                     client.gui.setScreen(new MineTunerGuiScreen());

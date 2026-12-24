@@ -83,7 +83,8 @@ public class MineTunerRenderer {
         long started = TIMING ? System.nanoTime() : 0L;
         Minecraft mc = Minecraft.getInstance();
         if (!MineTunerConfig.getInstance().overlayEnabled || mc.getDebugOverlay().showDebugScreen()
-                || mc.getConnection() == null || mc.gui.screen() instanceof bottled.minetuner.gui.MineTunerGuiScreen)
+                || mc.getConnection() == null || mc.gui.screen() instanceof bottled.minetuner.gui.MineTunerGuiScreen
+                || mc.gui.screen() instanceof bottled.minetuner.gui.PresetScreen)
             return;
 
         LineCache.tickCache();
