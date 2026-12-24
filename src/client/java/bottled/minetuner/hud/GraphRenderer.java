@@ -5,8 +5,6 @@ import bottled.minetuner.hud.LineCache.GraphEntry;
 import bottled.minetuner.stat.StatRegistry;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 
-import java.util.Arrays;
-
 
 final class GraphRenderer {
 
@@ -21,14 +19,8 @@ final class GraphRenderer {
      * Horizontal gridline positions (fractions of the plot height).
      */
     private static final float[] GRIDLINES = {0.25f, 0.5f, 0.75f};
-    /** Longest frame MineTuner records; a frame covers the time before its sample. */
-    private static final long FRAME_GAP_NANOS = 10_000_000_000L;
-    /** Longer than any sampling interval; a real hole in the data stays empty. */
-    private static final long SAMPLE_GAP_NANOS = 1_500_000_000L;
 
-    // Scratch columns, grown as needed and reused across graphs (render thread only).
-    private static float[] colMin = new float[0];
-    private static float[] colMax = new float[0];
+    // Scratch rows, grown as needed and reused across graphs (render thread only).
     private static int[] yTop = new int[0];
     private static int[] yBottom = new int[0];
     private static int[] colColor = new int[0];
@@ -65,25 +57,10 @@ final class GraphRenderer {
             }
         }
 
-        loadColumns(entry, plotW);
-        int peakMin = -1, peakMax = -1;
-        for (int i = 0; i < plotW; i++) {
-            if (Float.isNaN(colMax[i])) continue;
-            if (peakMin < 0 || colMin[i] < colMin[peakMin]) peakMin = i;
-            if (peakMax < 0 || colMax[i] > colMax[peakMax]) peakMax = i;
-        }
-
+        GraphData data = GraphData.load(entry, plotW);
+        int peakMin = data.peakMin, peakMax = data.peakMax;
         if (peakMax >= 0) {
-            float low = colMin[peakMin], high = colMax[peakMax];
-            float scaleMin = style.fixedMin, scaleMax = style.fixedMax;
-            if (style.autoScale) {
-                // 10% headroom so the line doesn't touch the plot edges.
-                float pad = high - low > 1e-4f ? (high - low) * 0.10f : 1f;
-                scaleMin = low - pad;
-                scaleMax = high + pad;
-            }
-            if (scaleMax - scaleMin < 1e-4f) scaleMax = scaleMin + 1f;
-            drawPlot(graphics, entry, plotX, plotY, plotW, plotH, scaleMin, scaleMax);
+            drawPlot(graphics, entry, data, plotX, plotY, plotW, plotH);
 
             if (style.showPeakMarkers && plotW >= 10) {
                 drawPeakMarker(graphics, plotX + peakMax, yTop[peakMax], plotX, plotY, plotW, plotH, 0xFFFFFFFF);
@@ -99,58 +76,37 @@ final class GraphRenderer {
         }
         if (style.valueDisplay == MineTunerConfig.GraphValueDisplay.MIN_CURRENT_MAX && peakMax >= 0) {
             var def = StatRegistry.get(entry.stat());
-            String minLabel = def.formatAxisValue(colMin[peakMin]);
-            String maxLabel = def.formatAxisValue(colMax[peakMax]);
+            String minLabel = def.formatAxisValue(data.min[peakMin]);
+            String maxLabel = def.formatAxisValue(data.max[peakMax]);
             int axisY = y + h - font.lineHeight;
             graphics.text(font, minLabel, x + 2, axisY, 0xB0CCCCCC, false);
             graphics.text(font, maxLabel, x + w - font.width(maxLabel) - 2, axisY, 0xB0CCCCCC, false);
         }
     }
 
-    /** Fills the scratch arrays with one min and max per pixel column of the graph window. */
-    private static void loadColumns(GraphEntry entry, int plotW) {
-        if (colMin.length < plotW) {
-            colMin = new float[plotW];
-            colMax = new float[plotW];
+    private static void drawPlot(GuiGraphicsExtractor graphics, GraphEntry entry, GraphData data,
+                                 int plotX, int plotY, int plotW, int plotH) {
+        MineTunerConfig.GraphStyle style = entry.style();
+        if (yTop.length < plotW) {
             yTop = new int[plotW];
             yBottom = new int[plotW];
             colColor = new int[plotW];
         }
-        boolean perFrame = entry.stat() == MineTunerConfig.Stat.FRAMETIME;
-        // Frames end the frametime graph at the newest frame, so its right edge never blinks
-        // empty while the current frame is still unsampled.
-        long now = perFrame ? entry.series().latestNanos() : System.nanoTime();
-        entry.series().columns(now, entry.style().window.nanos(), plotW,
-                perFrame ? FRAME_GAP_NANOS : SAMPLE_GAP_NANOS, perFrame, colMin, colMax);
-        int smoothing = entry.style().smoothing;
-        if (smoothing > 1) {
-            float[] min = LineBuilder.applySmoothing(Arrays.copyOf(colMin, plotW), smoothing);
-            float[] max = LineBuilder.applySmoothing(Arrays.copyOf(colMax, plotW), smoothing);
-            System.arraycopy(min, 0, colMin, 0, plotW);
-            System.arraycopy(max, 0, colMax, 0, plotW);
-        }
-    }
-
-    private static void drawPlot(GuiGraphicsExtractor graphics, GraphEntry entry,
-                                 int plotX, int plotY, int plotW, int plotH,
-                                 float scaleMin, float scaleMax) {
-        MineTunerConfig.GraphStyle style = entry.style();
         // Per-segment and gradient colouring follow each column's worst value.
         // (MSPT has no threshold of its own and keeps the default direction, so check both.)
         var def = StatRegistry.get(entry.stat());
         boolean higherIsBetter = def.supportsThreshold() && def.higherIsBetter();
-        float range = scaleMax - scaleMin;
         int baseY = plotY + plotH; // exclusive bottom, shared by every column.
 
         for (int col = 0; col < plotW; col++) {
-            if (Float.isNaN(colMax[col])) {
+            if (Float.isNaN(data.max[col])) {
                 yTop[col] = -1;
                 continue;
             }
-            yTop[col] = toY(colMax[col], scaleMin, range, baseY, plotH);
-            yBottom[col] = toY(colMin[col], scaleMin, range, baseY, plotH);
-            colColor[col] = colorFor(entry, style, higherIsBetter ? colMin[col] : colMax[col],
-                    scaleMin, scaleMax);
+            yTop[col] = toY(data, data.max[col], baseY, plotH);
+            yBottom[col] = toY(data, data.min[col], baseY, plotH);
+            colColor[col] = colorFor(entry, style, higherIsBetter ? data.min[col] : data.max[col],
+                    data.scaleMin, data.scaleMax);
         }
 
         // Adjacent columns with the same top and colour share one fill() call.
@@ -196,9 +152,8 @@ final class GraphRenderer {
         }
     }
 
-    private static int toY(float value, float scaleMin, float range, int baseY, int plotH) {
-        float norm = Math.max(0f, Math.min(1f, (value - scaleMin) / range));
-        return baseY - Math.max(1, Math.round(norm * (plotH - 1)));
+    private static int toY(GraphData data, float value, int baseY, int plotH) {
+        return baseY - Math.max(1, Math.round(data.normalize(value) * (plotH - 1)));
     }
 
     /** A 3x3 dot centred on the line, kept inside the plot. */
@@ -218,7 +173,7 @@ final class GraphRenderer {
         };
     }
 
-    private static int gradientColorForValue(float value, float scaleMin, float scaleMax) {
+    static int gradientColorForValue(float value, float scaleMin, float scaleMax) {
         float range = scaleMax - scaleMin;
         float t = range > 1e-4f ? (value - scaleMin) / range : 0.5f;
         t = Math.max(0f, Math.min(1f, t));

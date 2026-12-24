@@ -2,9 +2,9 @@ package bottled.minetuner.gui.render;
 
 import bottled.minetuner.config.MineTunerConfig;
 import bottled.minetuner.hud.HudPanelChrome;
+import bottled.minetuner.hud.HudStyle;
 import bottled.minetuner.hud.LineCache;
 import bottled.minetuner.hud.ListPositioner;
-import bottled.minetuner.hud.MineTunerRenderer;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.resources.language.I18n;
 
@@ -27,7 +27,6 @@ public final class ListPreviewRenderer {
     public static int[] computeBoxSize(net.minecraft.client.gui.Font font, MineTunerConfig.StatListConfig lc) {
         LineCache cache = LineCache.getCachedLines(lc);
         int lineH = font.lineHeight + 1;
-        float scale = lc.textScale <= 0f ? 1f : lc.textScale;
         int boxW, boxH;
         if (cache.rowKinds().isEmpty()) {
             String placeholder = I18n.get("gui.minetuner.no_stats");
@@ -36,8 +35,7 @@ public final class ListPreviewRenderer {
             boxW = font.width(placeholder) + px * 2;
             boxH = lineH + py * 2;
         } else {
-            boxW = Math.round(cache.boxW(font, lc.paddingX) * scale);
-            boxH = Math.round(cache.boxH(font, lc.paddingY) * scale);
+            return HudStyle.of(lc).size(font, cache, lc);
         }
         return new int[]{boxW, boxH};
     }
@@ -66,34 +64,22 @@ public final class ListPreviewRenderer {
             wy = pos[1];
         }
 
-        if (lc.showBackground || empty) {
+        if (empty) {
             // Empty-list placeholders also use the list's theme colors so Minimal
             // can genuinely have a fully transparent surface/outline in the editor.
             HudPanelChrome.drawPanel(g, wx, wy, boxW, boxH,
                     lc.showBackground ? lc.overrideFillColor : 0x00000000,
                     lc.showBackground ? lc.overrideOutlineColor : 0x00000000);
+            g.text(font, "§7" + I18n.get("gui.minetuner.no_stats"),
+                    wx + HudPanelChrome.paddingX(lc.paddingX), wy + HudPanelChrome.paddingY(lc.paddingY),
+                    0xFFAAAAAA, lc.textShadow);
+        } else {
+            HudStyle.of(lc).draw(g, font, cache, lc, wx, wy, false);
         }
         if (PanelChrome.isHoveringBox(mx, my, wx, wy, boxW, boxH) || isBeingDragged) {
             g.outline(wx, wy, boxW, boxH, 0xFFFFAA00);
         }
 
-        boolean shadow = lc.textShadow;
-        float scale = lc.textScale <= 0f ? 1f : lc.textScale;
-        if (empty) {
-            g.text(font, "§7" + I18n.get("gui.minetuner.no_stats"),
-                    wx + HudPanelChrome.paddingX(lc.paddingX), wy + HudPanelChrome.paddingY(lc.paddingY),
-                    0xFFAAAAAA, shadow);
-        } else if (scale == 1f) {
-            MineTunerRenderer.drawRows(g, font, cache, wx, wy, shadow, -1, false, lc.paddingX, lc.paddingY);
-        } else {
-            // Same local panel coordinate system as the live overlay.
-            var matrices = g.pose();
-            matrices.pushMatrix();
-            matrices.translate(wx, wy);
-            matrices.scale(scale, scale);
-            MineTunerRenderer.drawRows(g, font, cache, 0, 0, shadow, -1, false, lc.paddingX, lc.paddingY);
-            matrices.popMatrix();
-        }
     }
 
     /**

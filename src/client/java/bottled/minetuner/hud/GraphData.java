@@ -1,0 +1,81 @@
+package bottled.minetuner.hud;
+
+import bottled.minetuner.config.MineTunerConfig;
+
+import java.util.Arrays;
+
+/**
+ * One graph's columns and scale for this frame, shared by both styles. A single reused
+ * instance: read it before loading the next graph (render thread only).
+ */
+final class GraphData {
+
+    /** Longest frame MineTuner records; a frame covers the time before its sample. */
+    private static final long FRAME_GAP_NANOS = 10_000_000_000L;
+    /** Longer than any sampling interval; a real hole in the data stays empty. */
+    private static final long SAMPLE_GAP_NANOS = 1_500_000_000L;
+
+    private static final GraphData INSTANCE = new GraphData();
+
+    /** Min and max per column, {@code NaN} where there is no data. */
+    float[] min = new float[0];
+    float[] max = new float[0];
+    /** Columns holding the lowest and highest visible value, or -1 with no data. */
+    int peakMin;
+    int peakMax;
+    float scaleMin;
+    float scaleMax;
+
+    private GraphData() {
+    }
+
+    static GraphData load(LineCache.GraphEntry entry, int columns) {
+        GraphData data = INSTANCE;
+        data.fill(entry, columns);
+        return data;
+    }
+
+    private void fill(LineCache.GraphEntry entry, int columns) {
+        if (min.length < columns) {
+            min = new float[columns];
+            max = new float[columns];
+        }
+        MineTunerConfig.GraphStyle style = entry.style();
+        boolean perFrame = entry.stat() == MineTunerConfig.Stat.FRAMETIME;
+        // Frames end the frametime graph at the newest frame, so its right edge never
+        // blinks empty while the current frame is still unsampled.
+        long now = perFrame ? entry.series().latestNanos() : System.nanoTime();
+        entry.series().columns(now, style.window.nanos(), columns,
+                perFrame ? FRAME_GAP_NANOS : SAMPLE_GAP_NANOS, perFrame, min, max);
+        if (style.smoothing > 1) {
+            float[] smoothMin = LineBuilder.applySmoothing(Arrays.copyOf(min, columns), style.smoothing);
+            float[] smoothMax = LineBuilder.applySmoothing(Arrays.copyOf(max, columns), style.smoothing);
+            System.arraycopy(smoothMin, 0, min, 0, columns);
+            System.arraycopy(smoothMax, 0, max, 0, columns);
+        }
+
+        peakMin = -1;
+        peakMax = -1;
+        for (int i = 0; i < columns; i++) {
+            if (Float.isNaN(max[i])) continue;
+            if (peakMin < 0 || min[i] < min[peakMin]) peakMin = i;
+            if (peakMax < 0 || max[i] > max[peakMax]) peakMax = i;
+        }
+
+        scaleMin = style.fixedMin;
+        scaleMax = style.fixedMax;
+        if (style.autoScale && peakMax >= 0) {
+            // 10% headroom so the line doesn't touch the plot edges.
+            float low = min[peakMin], high = max[peakMax];
+            float pad = high - low > 1e-4f ? (high - low) * 0.10f : 1f;
+            scaleMin = low - pad;
+            scaleMax = high + pad;
+        }
+        if (scaleMax - scaleMin < 1e-4f) scaleMax = scaleMin + 1f;
+    }
+
+    /** 0 at the bottom of the scale, 1 at the top, clamped. */
+    float normalize(float value) {
+        return Math.max(0f, Math.min(1f, (value - scaleMin) / (scaleMax - scaleMin)));
+    }
+}

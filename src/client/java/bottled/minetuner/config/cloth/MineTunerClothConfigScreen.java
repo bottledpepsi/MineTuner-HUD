@@ -64,6 +64,14 @@ public final class MineTunerClothConfigScreen {
                 .setSaveConsumer(v -> cfg.overlayEnabled = v)
                 .build());
 
+        general.addEntry(eb.startIntSlider(Component.translatable("gui.minetuner.cloth.hud_size"),
+                        Math.round(cfg.hudScale * 4), 3, 8)
+                .setDefaultValue(4)
+                .setTextGetter(v -> Component.literal(v * 25 + "%"))
+                .setTooltip(Component.translatable("gui.minetuner.cloth.hud_size.tooltip"))
+                .setSaveConsumer(v -> cfg.hudScale = v / 4f)
+                .build());
+
         // "Default List Theme": which theme (by name) a brand-new list gets on
         // creation — see MineTunerConfig.createList()/resolveDefaultTheme(). No
         // other Cloth Config field in this screen is a free-form-but-closed-set
@@ -212,6 +220,12 @@ public final class MineTunerClothConfigScreen {
      */
     private static SubCategoryBuilder buildListCategory(ConfigEntryBuilder eb, MineTunerConfig cfg, MineTunerConfig.StatListConfig lc) {
         SubCategoryBuilder cat = eb.startSubCategory(Component.literal(lc.name != null ? lc.name : ("List " + lc.id)));
+
+        cat.add(eb.startEnumSelector(Component.translatable("gui.minetuner.cloth.style"), MineTunerConfig.ListStyle.class, lc.style)
+                .setDefaultValue(MineTunerConfig.ListStyle.MODERN)
+                .setEnumNameProvider(v -> Component.translatable(LangKeys.enumValue("gui.minetuner.style.", v)))
+                .setSaveConsumer(v -> lc.style = v)
+                .build());
 
         cat.add(eb.startEnumSelector(Component.translatable("gui.minetuner.cloth.anchor_corner"), MineTunerConfig.Corner.class, lc.anchorCorner)
                 .setDefaultValue(MineTunerConfig.Corner.TOP_LEFT)

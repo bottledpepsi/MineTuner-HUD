@@ -1,5 +1,9 @@
 ## Unreleased
 
+### Added
+- Modern style: a rounded dark card with Inter text (SIL OFL 1.1), white values with orange or red only for problems, and smooth graphs. It is laid out in screen pixels, with its own HUD size setting.
+- Style setting per list. New lists are Modern; existing lists stay on Legacy.
+
 ### Changed
 - The frametime graph plots every frame instead of the 500 ms average. All graphs draw each column's min and max, so short spikes stay visible, with peak dots on the line.
 - Graphs cover a fixed time window (10, 30 or 60 seconds, default 30) and scroll continuously.

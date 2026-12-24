@@ -1,5 +1,6 @@
 package bottled.minetuner.hud;
 
+import bottled.minetuner.MineTunerMod;
 import bottled.minetuner.config.MineTunerConfig;
 import bottled.minetuner.hud.LineCache.GraphEntry;
 import bottled.minetuner.hud.LineCache.RowKind;
@@ -16,6 +17,11 @@ import java.util.List;
  * this overlay is visible.
  */
 public class MineTunerRenderer {
+
+    /** Enable with -Dminetuner.hudTiming=true. */
+    private static final boolean TIMING = Boolean.getBoolean("minetuner.hudTiming");
+    private static long timedNanos;
+    private static int timedFrames;
 
     public static void drawRows(GuiGraphicsExtractor graphics, Font font,
                                 LineCache cache, int baseX, int baseY, boolean shadow) {
@@ -74,6 +80,7 @@ public class MineTunerRenderer {
     }
 
     public void render(GuiGraphicsExtractor graphics) {
+        long started = TIMING ? System.nanoTime() : 0L;
         Minecraft mc = Minecraft.getInstance();
         if (!MineTunerConfig.getInstance().overlayEnabled || mc.getDebugOverlay().showDebugScreen()
                 || mc.getConnection() == null || mc.gui.screen() instanceof bottled.minetuner.gui.MineTunerGuiScreen)
@@ -87,28 +94,22 @@ public class MineTunerRenderer {
             LineCache cache = LineCache.getCachedLines(listCfg);
             if (cache.rowKinds().isEmpty()) continue;
 
-            float scale = listCfg.textScale <= 0f ? 1f : listCfg.textScale;
-            int boxW = Math.round(cache.boxW(font, listCfg.paddingX) * scale);
-            int boxH = Math.round(cache.boxH(font, listCfg.paddingY) * scale);
-            int[] pos = ListPositioner.getPosition(listCfg, graphics.guiWidth(), graphics.guiHeight(), boxW, boxH);
-            int x = pos[0];
-            int y = pos[1];
+            HudStyle style = HudStyle.of(listCfg);
+            int[] size = style.size(font, cache, listCfg);
+            int[] pos = ListPositioner.getPosition(listCfg, graphics.guiWidth(), graphics.guiHeight(), size[0], size[1]);
+            style.draw(graphics, font, cache, listCfg, pos[0], pos[1], true);
+        }
+        if (TIMING) recordTiming(System.nanoTime() - started);
+    }
 
-            if (listCfg.showBackground) {
-                HudPanelChrome.drawPanel(graphics, x, y, boxW, boxH,
-                        listCfg.overrideFillColor, listCfg.overrideOutlineColor);
-            }
-
-            if (scale == 1f) {
-                drawRows(graphics, font, cache, x, y, listCfg.textShadow, listCfg.id, true, listCfg.paddingX, listCfg.paddingY);
-            } else {
-                var matrices = graphics.pose();
-                matrices.pushMatrix();
-                matrices.translate(x, y);
-                matrices.scale(scale, scale);
-                drawRows(graphics, font, cache, 0, 0, listCfg.textShadow, listCfg.id, true, listCfg.paddingX, listCfg.paddingY);
-                matrices.popMatrix();
-            }
+    /** CPU time only; GPU cost has to be read from frametimes with the HUD on and off. */
+    private static void recordTiming(long nanos) {
+        timedNanos += nanos;
+        if (++timedFrames == 600) {
+            MineTunerMod.LOGGER.info("HUD CPU cost: {} us per frame (average of {})",
+                    timedNanos / timedFrames / 1000, timedFrames);
+            timedNanos = 0;
+            timedFrames = 0;
         }
     }
 }

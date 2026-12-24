@@ -70,6 +70,9 @@ public class MineTunerConfig {
     public String defaultThemeName = BUILTIN_DEFAULT_THEME;
 
     public boolean hardwareSensorsEnabled = false;
+
+    /** Size of Modern lists, 0.75 to 2; snaps to quarter steps. */
+    public float hudScale = 1.0f;
     public String hardwareSensorBaseUrl = "http://localhost:8085";
     /**
      * Volatile: read from HardwareSensorPoller's background thread while written
@@ -343,6 +346,7 @@ public class MineTunerConfig {
      * value can't produce a broken layout or a runaway polling loop.
      */
     public void clampGuiTuning() {
+        hudScale = Sanitize.clamp(hudScale, 0.75f, 2.0f, 1.0f);
         reorderPanelMaxVisibleRows = Math.max(3, reorderPanelMaxVisibleRows);
         panelRowHeight = Math.max(6, panelRowHeight);
         panelWidth = Math.max(60, panelWidth);
@@ -616,6 +620,8 @@ public class MineTunerConfig {
     /**
      * How much of the graph's current/min/max value readout is drawn.
      */
+    public enum ListStyle {LEGACY, MODERN}
+
     public enum GraphWindow {
         SECONDS_10(10), SECONDS_30(30), SECONDS_60(60);
 
@@ -834,6 +840,11 @@ public class MineTunerConfig {
         public Integer anchorDy = null;
 
         // Appearance.
+        /**
+         * Null only between loading a 1.x config and {@link #normalize}, which makes it
+         * LEGACY. Lists created by this version are MODERN (see the id constructor).
+         */
+        public ListStyle style;
         public boolean showBackground = true;
         public boolean textShadow = false;
         /**
@@ -879,6 +890,7 @@ public class MineTunerConfig {
         public StatListConfig(int id) {
             this.id = id;
             this.name = "List " + id;
+            this.style = ListStyle.MODERN;
         }
 
         /**
@@ -1019,6 +1031,7 @@ public class MineTunerConfig {
             if (anchorCorner == null) anchorCorner = Corner.TOP_LEFT;
             if (snapX == null) snapX = SnapX.NONE;
             if (snapY == null) snapY = SnapY.NONE;
+            if (style == null) style = ListStyle.LEGACY;
             textScale = Sanitize.clamp(textScale, textScaleMin, textScaleMax, 1.0f);
             paddingX = Math.max(0, paddingX);
             paddingY = Math.max(0, paddingY);

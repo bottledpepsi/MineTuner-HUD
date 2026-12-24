@@ -36,3 +36,5 @@ Everything else lives in the **[docs](https://bottledpepsi.github.io/MineTuner-H
 ## License
 
 [GNU General Public License v3.0](LICENSE)
+
+The bundled Inter font is licensed under the [SIL Open Font License 1.1](src/main/resources/assets/minetuner/font/LICENSE-Inter.txt).

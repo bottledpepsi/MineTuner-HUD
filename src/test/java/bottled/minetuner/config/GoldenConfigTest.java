@@ -48,6 +48,14 @@ class GoldenConfigTest {
             MineTunerConfig.StatListConfig second = cfg.lists.get(1);
             assertTrue(second.statSettings.get("MEMORY").renderAsGraph);
             assertEquals(100, second.statSettings.get("MEMORY").graphStyle.width);
+            // Lists saved by 1.x keep their look; lists created from now on are Modern.
+            assertTrue(cfg.lists.stream().allMatch(l -> l.style == MineTunerConfig.ListStyle.LEGACY));
+            MineTunerConfig.StatListConfig created = cfg.createList();
+            assertEquals(MineTunerConfig.ListStyle.MODERN, created.style);
+            assertEquals(MineTunerConfig.ListStyle.MODERN, cfg.duplicateList(created.id).style);
+            assertEquals(MineTunerConfig.ListStyle.LEGACY, cfg.duplicateList(cfg.lists.get(0).id).style);
+            cfg.lists.subList(cfg.lists.size() - 3, cfg.lists.size()).clear();
+            assertEquals(1.0f, cfg.hudScale);
             // A 1.x graph has no window setting; it must pick up the default.
             assertEquals(MineTunerConfig.GraphWindow.SECONDS_30, second.statSettings.get("MEMORY").graphStyle.window);
             assertNotNull(second.anchorCorner);

@@ -62,6 +62,11 @@ public final class TimedSeries {
         return count == 0 ? 0f : latest;
     }
 
+    /** Time of the newest sample, to slot precision; 0 when empty. */
+    public long latestNanos() {
+        return count == 0 ? 0L : slot[index(count - 1)] * SLOT_NANOS;
+    }
+
     /** Per-slot maxima, oldest to newest. */
     public float[] snapshot() {
         float[] out = new float[count];
@@ -92,11 +97,17 @@ public final class TimedSeries {
         long nextTime = 0L;
         int nextCol = 0;
         float nextMin = 0f, nextMax = 0f;
-        for (int i = count - 1; i >= 0; i--) {
-            int k = index(i);
+        // Divide only when a sample leaves the current column, not once per sample.
+        long colStart = Long.MAX_VALUE;
+        int col = n - 1;
+        int k = index(count - 1);
+        for (int i = count - 1; i >= 0; i--, k = k == 0 ? CAPACITY - 1 : k - 1) {
             long time = slot[k] * SLOT_NANOS;
-            long colL = Math.floorDiv(time, colNanos) - firstCol;
-            int col = (int) Math.max(-1L, Math.min(n - 1L, colL));
+            if (time < colStart) {
+                long absolute = Math.floorDiv(time, colNanos);
+                colStart = absolute * colNanos;
+                col = (int) Math.max(-1L, Math.min(n - 1L, absolute - firstCol));
+            }
 
             if (i == count - 1) {
                 // A gauge holds its last reading up to "now".
