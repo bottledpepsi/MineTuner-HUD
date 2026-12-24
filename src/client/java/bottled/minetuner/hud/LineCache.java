@@ -1,6 +1,7 @@
 package bottled.minetuner.hud;
 
 import bottled.minetuner.config.MineTunerConfig;
+import bottled.minetuner.core.TimedSeries;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -9,7 +10,7 @@ import java.util.Map;
 
 
 public record LineCache(List<String> lines, List<Integer> colors, List<List<TemplateEngine.ColoredRun>> runs,
-                        List<LineCache.GraphEntry> graphEntries, List<LineCache.RowKind> rowKinds) {
+                        List<LineCache.GraphEntry> graphEntries, List<LineCache.RowKind> rowKinds, int listId) {
 
     // `lines`/`colors` stay the flat single-color view every existing reader
     // (width measurement, drag-preview rendering, getListBounds sizing) was
@@ -43,7 +44,7 @@ public record LineCache(List<String> lines, List<Integer> colors, List<List<Temp
             List<GraphEntry> graphEntries = new ArrayList<>();
             List<RowKind> rowKinds = new ArrayList<>();
             LineBuilder.buildLines(cfg, lines, colors, runs, graphEntries, rowKinds);
-            return new LineCache(lines, colors, runs, graphEntries, rowKinds);
+            return new LineCache(lines, colors, runs, graphEntries, rowKinds, cfg.id);
         });
     }
 
@@ -54,16 +55,34 @@ public record LineCache(List<String> lines, List<Integer> colors, List<List<Temp
     public int boxW(net.minecraft.client.gui.Font font, int paddingX) {
         // Plain loops — the stream versions allocated a pipeline + lambdas twice per
         // frame per list (boxW is called for both measurement and drawing).
+        long now = System.nanoTime();
         int textW = 0;
-        for (String line : lines) {
-            textW = Math.max(textW, font.width(line));
+        for (int row = 0; row < runs.size(); row++) {
+            int rowW = 0;
+            for (int i = 0; i < runs.get(row).size(); i++) {
+                rowW += slotWidth(font, row, i, now);
+            }
+            textW = Math.max(textW, rowW);
+        }
+        // The empty-list placeholder has a line but no runs.
+        if (runs.isEmpty()) {
+            for (String line : lines) textW = Math.max(textW, font.width(line));
         }
         int graphW = 0;
-        for (GraphEntry e : graphEntries) {
-            graphW = Math.max(graphW, Math.max(e.style().width, font.width(e.label()) + 4));
+        for (int i = 0; i < graphEntries.size(); i++) {
+            GraphEntry e = graphEntries.get(i);
+            int labelW = HudMotion.reservedWidth(listId, -1, i, font.width(e.label()) + 4, now);
+            graphW = Math.max(graphW, Math.max(e.style().width, labelW));
         }
         int px = HudPanelChrome.paddingX(paddingX);
         return Math.max(textW, graphW) + px * 2;
+    }
+
+    /** Width taken by one run; values keep the width of their widest recent text. */
+    int slotWidth(net.minecraft.client.gui.Font font, int row, int run, long now) {
+        TemplateEngine.ColoredRun r = runs.get(row).get(run);
+        int width = font.width(r.text());
+        return r.value() ? HudMotion.reservedWidth(listId, row, run, width, now) : width;
     }
 
     public int boxH(net.minecraft.client.gui.Font font) {
@@ -96,9 +115,7 @@ public record LineCache(List<String> lines, List<Integer> colors, List<List<Temp
      */
     public enum RowKind {TEXT, GRAPH}
 
-    public record GraphEntry(MineTunerConfig.Stat stat, float[] rawHistory, float[] displayHistory,
-                             int color, String label, String minValueLabel, String maxValueLabel,
-                             float scaleMin, float scaleMax, int peakMinIdx, int peakMaxIdx,
+    public record GraphEntry(MineTunerConfig.Stat stat, TimedSeries series, int color, String label,
                              MineTunerConfig.GraphStyle style, MineTunerConfig.ThresholdSettings threshold) {
     }
 }

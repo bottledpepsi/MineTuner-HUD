@@ -1,3 +1,13 @@
+## Unreleased
+
+### Changed
+- The frametime graph plots every frame instead of the 500 ms average. All graphs draw each column's min and max, so short spikes stay visible, with peak dots on the line.
+- Graphs cover a fixed time window (10, 30 or 60 seconds, default 30) and scroll continuously.
+- Values keep their widest recent width for 30 seconds, so panels no longer resize as digits change.
+- Values pulse only when they cross a threshold, not on every change.
+
+## 1.5.0
+
 ### Changed
 - Updated to Minecraft **26.4.1** (`minecraft_version=26.4.1`).
 - Updated build/dependency versions in `gradle.properties`:

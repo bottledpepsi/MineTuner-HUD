@@ -48,6 +48,8 @@ class GoldenConfigTest {
             MineTunerConfig.StatListConfig second = cfg.lists.get(1);
             assertTrue(second.statSettings.get("MEMORY").renderAsGraph);
             assertEquals(100, second.statSettings.get("MEMORY").graphStyle.width);
+            // A 1.x graph has no window setting; it must pick up the default.
+            assertEquals(MineTunerConfig.GraphWindow.SECONDS_30, second.statSettings.get("MEMORY").graphStyle.window);
             assertNotNull(second.anchorCorner);
         } finally {
             MineTunerConfig.setConfigPathSupplier(() -> {

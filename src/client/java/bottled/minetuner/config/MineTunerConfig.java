@@ -485,6 +485,7 @@ public class MineTunerConfig {
      * Rapid interactions (holding a +/- stepper, dragging) coalesce into one write.
      */
     public void requestSave() {
+        bottled.minetuner.hud.HudMotion.resetWidths();
         savePending = true;
         if (saveRequestedAtMs == 0L) saveRequestedAtMs = System.currentTimeMillis();
     }
@@ -518,6 +519,7 @@ public class MineTunerConfig {
      * Writes the config atomically.
      */
     public void save() {
+        bottled.minetuner.hud.HudMotion.resetWidths();
         clampGuiTuning();
         Path tmp = configPath().resolveSibling(configPath().getFileName() + ".tmp");
         try {
@@ -614,6 +616,20 @@ public class MineTunerConfig {
     /**
      * How much of the graph's current/min/max value readout is drawn.
      */
+    public enum GraphWindow {
+        SECONDS_10(10), SECONDS_30(30), SECONDS_60(60);
+
+        private final int seconds;
+
+        GraphWindow(int seconds) {
+            this.seconds = seconds;
+        }
+
+        public long nanos() {
+            return seconds * 1_000_000_000L;
+        }
+    }
+
     public enum GraphValueDisplay {
         NONE, CURRENT, MIN_CURRENT_MAX
     }
@@ -691,6 +707,7 @@ public class MineTunerConfig {
         public float fixedMax = 100f;
         public int width = 80;   // px.
         public int height = 28;  // px.
+        public GraphWindow window = GraphWindow.SECONDS_30;
         public GraphColorMode colorMode = GraphColorMode.CURRENT_THRESHOLD; // CURRENT_THRESHOLD, PER_SEGMENT_THRESHOLD, FIXED_ACCENT, GRADIENT.
         public int accentColor = 0xFF55FF55; // used when colorMode == FIXED_ACCENT.
 
@@ -702,6 +719,7 @@ public class MineTunerConfig {
          */
         void normalize() {
             if (valueDisplay == null) valueDisplay = GraphValueDisplay.CURRENT;
+            if (window == null) window = GraphWindow.SECONDS_30;
             if (colorMode == null) colorMode = GraphColorMode.CURRENT_THRESHOLD;
             width = Sanitize.clamp(width, 20, 400);
             height = Sanitize.clamp(height, 10, 200);
@@ -725,6 +743,7 @@ public class MineTunerConfig {
             c.fixedMax = fixedMax;
             c.width = width;
             c.height = height;
+            c.window = window;
             c.colorMode = colorMode;
             c.accentColor = accentColor;
             return c;

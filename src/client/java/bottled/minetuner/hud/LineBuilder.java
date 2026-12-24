@@ -2,54 +2,18 @@ package bottled.minetuner.hud;
 
 import bottled.minetuner.MineTunerDataHolder;
 import bottled.minetuner.config.MineTunerConfig;
+import bottled.minetuner.core.TimedSeries;
 import bottled.minetuner.hud.LineCache.GraphEntry;
 import bottled.minetuner.hud.LineCache.RowKind;
 import bottled.minetuner.stat.StatDefinition;
 import bottled.minetuner.stat.StatRegistry;
 
 import java.util.List;
-import java.util.Map;
 
 
 final class LineBuilder {
 
-    /**
-     * Per-(stat, smoothing) cache of graph series. Replaces the old behavior of
-     * copying up to 2000 floats + allocating a same-size smoothing array for
-     * every graph row every frame: a push only happens once per tick (or rarer),
-     * so at 60fps the same version is hit dozens of frames in a row and the
-     * arrays are reused read-only. Version -1 (stat without a versioned buffer)
-     * never caches. Render-thread only.
-     */
-    private static final Map<MineTunerConfig.Stat, Map<Integer, CachedGraph>> GRAPH_HISTORY_CACHE =
-            new java.util.EnumMap<>(MineTunerConfig.Stat.class);
-
     private LineBuilder() {
-    }
-
-    /**
-     * Snapshot + smoothing, cached on (stat, smoothing, buffer version). Returns
-     * null when the stat has no history yet. The returned arrays are shared and
-     * MUST NOT be mutated by callers (the renderer only reads them).
-     */
-    private static CachedGraph graphSeries(StatDefinition def, MineTunerConfig.Stat stat, int smoothing) {
-        long version = MineTunerDataHolder.historyVersion(stat);
-        Map<Integer, CachedGraph> perStat = version >= 0 ? GRAPH_HISTORY_CACHE.get(stat) : null;
-        CachedGraph cached = perStat != null ? perStat.get(smoothing) : null;
-        if (cached != null && cached.version() == version) return cached;
-
-        float[] raw = def.history();
-        if (raw.length == 0) return null;
-        float[] smoothed = applySmoothing(raw, smoothing);
-        CachedGraph entry = new CachedGraph(version, raw, smoothed);
-        if (version >= 0) {
-            if (perStat == null) {
-                perStat = new java.util.HashMap<>();
-                GRAPH_HISTORY_CACHE.put(stat, perStat);
-            }
-            perStat.put(smoothing, entry);
-        }
-        return entry;
     }
 
     public static void buildLines(MineTunerConfig.StatListConfig cfg,
@@ -81,7 +45,7 @@ final class LineBuilder {
                 rowKinds.add(RowKind.GRAPH);
                 continue;
             }
-            List<TemplateEngine.ColoredRun> lineRuns = TemplateEngine.renderRuns(tokens, color);
+            List<TemplateEngine.ColoredRun> lineRuns = TemplateEngine.renderRuns(tokens, color, cfg::getThreshold);
             lines.add(joinRunText(lineRuns)); // same values as drawn, formatted once.
             colors.add(color);
             runs.add(lineRuns);
@@ -129,6 +93,8 @@ final class LineBuilder {
             String text = def.format(decimals);
             int color = def.color(cfg.getThreshold(stat));
             if (text == null || text.isEmpty()) continue;
+            // Before any colour override, so crossings are still detected.
+            int band = def.supportsThreshold() ? color : 0;
             // Strip the "Label: " prefix when the user has turned it off — via the
             // stat's declared label when it has one (translation-order independent),
             // falling back to the legacy ": " match otherwise.
@@ -148,9 +114,9 @@ final class LineBuilder {
                 String value = text.substring(separator + 2);
                 runs.add(List.of(
                         new TemplateEngine.ColoredRun(label, ColorMath.withAlpha(color, 0xB8)),
-                        new TemplateEngine.ColoredRun(value, color)));
+                        new TemplateEngine.ColoredRun(value, color, true, band)));
             } else {
-                runs.add(List.of(new TemplateEngine.ColoredRun(text, color)));
+                runs.add(List.of(new TemplateEngine.ColoredRun(text, color, true, band)));
             }
             rowKinds.add(RowKind.TEXT);
         }
@@ -166,13 +132,8 @@ final class LineBuilder {
         int decimals = statSettings.decimals;
         MineTunerConfig.GraphStyle style = statSettings.graphStyle;
 
-        // Snapshot + smoothing come from the version-keyed cache when the buffer
-        // hasn't changed since the last frame; neither array is ever mutated,
-        // since GraphEntry only reads them (as does the renderer).
-        CachedGraph series = graphSeries(def, stat, style.smoothing);
-        if (series == null) return null;
-        float[] rawHistory = series.raw();
-        float[] displayHistory = series.smoothed();
+        TimedSeries series = MineTunerDataHolder.series(stat);
+        if (series == null || series.size() == 0) return null;
 
         // Current-value color, also used for CURRENT_THRESHOLD mode and the label color.
         // Stats with no threshold of their own (MSPT/Speed) ignore the custom argument
@@ -193,46 +154,14 @@ final class LineBuilder {
         // value (via formatAxisValue, the same helper used for minValueLabel/maxValueLabel
         // below) avoids showing a blank label instead of printing the raw float, so the
         // fallback still respects the stat's normal decimal formatting.
-        if (label.isEmpty()) label = def.formatAxisValue(rawHistory[rawHistory.length - 1]);
-
-        // Scale bounds computed once per frame here, not per pixel-column in drawGraph.
-        float scaleMin, scaleMax;
-        if (style.autoScale) {
-            float rawMin = Float.MAX_VALUE, rawMax = -Float.MAX_VALUE;
-            for (float v : displayHistory) {
-                if (v < rawMin) rawMin = v;
-                if (v > rawMax) rawMax = v;
-            }
-            float range = rawMax - rawMin;
-            // 10% headroom so the line doesn't touch the plot edges.
-            float pad = range > 1e-4f ? range * 0.10f : 1f;
-            scaleMin = rawMin - pad;
-            scaleMax = rawMax + pad;
-        } else {
-            // Fixed mode.
-            scaleMin = style.fixedMin;
-            scaleMax = style.fixedMax;
-        }
-        if (scaleMax - scaleMin < 1e-4f) scaleMax = scaleMin + 1f; // guard divide-by-zero below.
-
-        // Highest/lowest visible sample, computed on the smoothed series so
-        // the marker matches what's drawn.
-        int peakMinIdx = 0, peakMaxIdx = 0;
-        for (int i = 1; i < displayHistory.length; i++) {
-            if (displayHistory[i] < displayHistory[peakMinIdx]) peakMinIdx = i;
-            if (displayHistory[i] > displayHistory[peakMaxIdx]) peakMaxIdx = i;
-        }
-
-        String minValueLabel = rawHistory.length >= 2 ? def.formatAxisValue(displayHistory[peakMinIdx]) : "";
-        String maxValueLabel = rawHistory.length >= 2 ? def.formatAxisValue(displayHistory[peakMaxIdx]) : "";
+        if (label.isEmpty()) label = def.formatAxisValue(series.latest());
 
         // Same threshold as currentColor above, carried onto the entry so
         // PER_SEGMENT_THRESHOLD coloring uses the same cutoffs for every sample.
         MineTunerConfig.ThresholdSettings entryThreshold = def.supportsThreshold()
                 ? cfg.getThreshold(stat) : null;
 
-        return new GraphEntry(stat, rawHistory, displayHistory, currentColor, label,
-                minValueLabel, maxValueLabel, scaleMin, scaleMax, peakMinIdx, peakMaxIdx, style, entryThreshold);
+        return new GraphEntry(stat, series, currentColor, label, style, entryThreshold);
     }
 
     /**
@@ -253,29 +182,24 @@ final class LineBuilder {
     }
 
     /**
-     * Moving average over the last {@code window} samples, into a new array (input is
-     * never mutated). The window ramps up from size 1 at the first sample to full size
-     * once enough samples exist, rather than padding with zeros, so early points aren't
-     * pulled artificially low. {@code window <= 1} is a no-op that returns {@code raw} itself.
+     * Moving average over the last {@code window} values, into a new array (input is
+     * never mutated). {@code NaN} entries (empty graph columns) stay empty and are not
+     * averaged in. {@code window <= 1} returns {@code raw} itself.
      * Package-private for LineBuilderSmoothingTest.
      */
     static float[] applySmoothing(float[] raw, int window) {
         if (window <= 1 || raw.length < 2) return raw;
         float[] out = new float[raw.length];
-        float sum = 0f;
         for (int i = 0; i < raw.length; i++) {
-            sum += raw[i];
-            if (i >= window) sum -= raw[i - window];
-            int count = Math.min(i + 1, window);
-            out[i] = sum / count;
+            float sum = 0f;
+            int count = 0;
+            for (int j = Math.max(0, i - window + 1); j <= i; j++) {
+                if (Float.isNaN(raw[j])) continue;
+                sum += raw[j];
+                count++;
+            }
+            out[i] = Float.isNaN(raw[i]) ? Float.NaN : sum / count;
         }
         return out;
-    }
-
-    /**
-     * One (snapshot + smoothed series) pair, valid while the stat's ring buffer
-     * version is unchanged.
-     */
-    private record CachedGraph(long version, float[] raw, float[] smoothed) {
     }
 }

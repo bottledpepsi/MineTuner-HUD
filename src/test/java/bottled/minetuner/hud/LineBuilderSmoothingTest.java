@@ -52,6 +52,12 @@ class LineBuilderSmoothingTest {
     }
 
     @Test
+    void emptyGraphColumnsStayEmptyAndAreNotAveragedIn() {
+        float[] out = LineBuilder.applySmoothing(new float[]{Float.NaN, 4, Float.NaN, 8}, 3);
+        assertArrayEquals(new float[]{Float.NaN, 4, Float.NaN, 6}, out, 1e-6f);
+    }
+
+    @Test
     void outputLengthMatchesInput() {
         float[] raw = new float[37];
         for (int i = 0; i < raw.length; i++) raw[i] = i;

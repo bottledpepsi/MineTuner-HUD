@@ -372,6 +372,12 @@ public final class MineTunerClothConfigScreen {
                 .setSaveConsumer(v -> lc.getStatSettings(stat).graphStyle.valueDisplay = v)
                 .build());
 
+        graphCat.add(eb.startEnumSelector(Component.translatable("gui.minetuner.cloth.graph_window"), MineTunerConfig.GraphWindow.class, style.window)
+                .setDefaultValue(MineTunerConfig.GraphWindow.SECONDS_30)
+                .setEnumNameProvider(v -> Component.translatable(LangKeys.enumValue("gui.minetuner.graph_window.", v)))
+                .setSaveConsumer(v -> lc.getStatSettings(stat).graphStyle.window = v)
+                .build());
+
         graphCat.add(eb.startIntSlider(Component.translatable("gui.minetuner.cloth.graph_smoothing"), style.smoothing, 0, 4)
                 .setDefaultValue(0)
                 .setTooltip(Component.translatable("gui.minetuner.cloth.graph_smoothing.tooltip"))

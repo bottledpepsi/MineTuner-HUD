@@ -6,6 +6,7 @@ import bottled.minetuner.config.MineTunerConfig.Stat;
 import bottled.minetuner.stat.StatDefinition;
 import bottled.minetuner.stat.StatRegistry;
 
+import java.util.function.Function;
 import java.util.*;
 
 /**
@@ -236,35 +237,30 @@ public final class TemplateEngine {
      * Renders a parsed token list to a sequence of colored runs.
      */
     public static List<ColoredRun> renderRuns(List<Token> tokens, int baseColor) {
-        List<ColoredRun> runs = new ArrayList<>();
-        StringBuilder pending = new StringBuilder();
-        int pendingColor = baseColor;
+        return renderRuns(tokens, baseColor, stat -> null);
+    }
 
+    /**
+     * As above, one run per token, so that every value can reserve its own width and
+     * pulse on its own threshold crossings.
+     */
+    static List<ColoredRun> renderRuns(List<Token> tokens, int baseColor,
+                                       Function<Stat, MineTunerConfig.ThresholdSettings> thresholds) {
+        List<ColoredRun> runs = new ArrayList<>();
         for (Token t : tokens) {
-            String text;
-            int color;
             switch (t) {
                 case LiteralToken lit -> {
-                    text = lit.text();
-                    color = baseColor;
+                    if (!lit.text().isEmpty()) runs.add(new ColoredRun(lit.text(), baseColor));
                 }
                 case StatToken st -> {
-                    text = renderStat(st);
-                    color = st.color() != null ? st.color() : baseColor;
+                    String text = renderStat(st);
+                    if (text.isEmpty()) continue;
+                    StatDefinition def = StatRegistry.get(st.stat());
+                    int band = def.supportsThreshold() ? def.color(thresholds.apply(st.stat())) : 0;
+                    runs.add(new ColoredRun(text, st.color() != null ? st.color() : baseColor, true, band));
                 }
             }
-            if (text.isEmpty()) continue;
-
-            if (color == pendingColor) {
-                pending.append(text);
-            } else {
-                if (!pending.isEmpty()) runs.add(new ColoredRun(pending.toString(), pendingColor));
-                pending.setLength(0);
-                pending.append(text);
-                pendingColor = color;
-            }
         }
-        if (!pending.isEmpty()) runs.add(new ColoredRun(pending.toString(), pendingColor));
         return runs;
     }
 
@@ -289,11 +285,14 @@ public final class TemplateEngine {
     }
 
     /**
-     * One contiguously-colored run of rendered text, e.g. the literal text and a
-     * stat's value end up as separate runs whenever a {@code color=} modifier gives
-     * the stat a different color than the surrounding literal text.
+     * One run of rendered text. {@code value} marks a stat's value; {@code band} is the
+     * colour of the threshold band it is in (0 if the stat has no threshold), which is
+     * tracked even when the run is drawn in another colour.
      */
-    public record ColoredRun(String text, int color) {
+    public record ColoredRun(String text, int color, boolean value, int band) {
+        public ColoredRun(String text, int color) {
+            this(text, color, false, 0);
+        }
     }
 
     /**

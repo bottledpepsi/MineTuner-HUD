@@ -4,6 +4,7 @@ import bottled.minetuner.config.MineTunerConfig;
 import bottled.minetuner.config.MineTunerConfig.ThresholdSettings;
 import bottled.minetuner.core.RingBuffer;
 import bottled.minetuner.core.TickMath;
+import bottled.minetuner.core.TimedSeries;
 
 import java.lang.management.*;
 import java.util.ArrayDeque;
@@ -16,29 +17,27 @@ public final class MineTunerDataHolder {
     public static final int FPS_01LOW_MIN_SAMPLES = 2000;
     // --- Graph history ring buffers ---
     private static final int HISTORY_SIZE = 2000;
-    private static final RingBuffer tpsHistory = new RingBuffer(HISTORY_SIZE);
-    private static final RingBuffer msptHistory = new RingBuffer(HISTORY_SIZE);
-    private static final RingBuffer fpsHistory = new RingBuffer(HISTORY_SIZE);
-    private static final RingBuffer frametimeHistory = new RingBuffer(HISTORY_SIZE);
-    private static final RingBuffer cpuHistory = new RingBuffer(HISTORY_SIZE);
-    private static final RingBuffer pingHistory = new RingBuffer(HISTORY_SIZE);
-    private static final RingBuffer memHistory = new RingBuffer(HISTORY_SIZE);
-    private static final RingBuffer speedHistory = new RingBuffer(HISTORY_SIZE);
-    private static final RingBuffer healthHistory = new RingBuffer(HISTORY_SIZE);
-    private static final RingBuffer hungerHistory = new RingBuffer(HISTORY_SIZE);
-    private static final RingBuffer armorHistory = new RingBuffer(HISTORY_SIZE);
-    private static final RingBuffer gpuTempHistory = new RingBuffer(HISTORY_SIZE);
-    private static final RingBuffer gpuClockHistory = new RingBuffer(HISTORY_SIZE);
-    private static final RingBuffer gpuUsageHistory = new RingBuffer(HISTORY_SIZE);
-    private static final RingBuffer vramUsedHistory = new RingBuffer(HISTORY_SIZE);
+    private static final TimedSeries tpsHistory = new TimedSeries();
+    private static final TimedSeries msptHistory = new TimedSeries();
+    private static final TimedSeries fpsHistory = new TimedSeries();
+    private static final TimedSeries frametimeHistory = new TimedSeries();
+    private static final TimedSeries cpuHistory = new TimedSeries();
+    private static final TimedSeries pingHistory = new TimedSeries();
+    private static final TimedSeries memHistory = new TimedSeries();
+    private static final TimedSeries speedHistory = new TimedSeries();
+    private static final TimedSeries healthHistory = new TimedSeries();
+    private static final TimedSeries hungerHistory = new TimedSeries();
+    private static final TimedSeries armorHistory = new TimedSeries();
+    private static final TimedSeries gpuTempHistory = new TimedSeries();
+    private static final TimedSeries gpuClockHistory = new TimedSeries();
+    private static final TimedSeries gpuUsageHistory = new TimedSeries();
+    private static final TimedSeries vramUsedHistory = new TimedSeries();
     // --- Percentile-low FPS (1%/0.1%) ---
-    // Deliberately NOT reusing frametimeHistory above: frametimeHistory stores frametimeMs,
-    // which is FRAMETIME's own 500ms-smoothed rolling average (see recordFrametime()'s
-    // smoothWindow), not the true instantaneous per-frame delta.
+    // Separate from frametimeHistory above: the lows are computed over the last N frames,
+    // while the graph series is bounded by time.
     private static final RingBuffer rawFrametimeHistory = new RingBuffer(HISTORY_SIZE);
-    private static final int LOW_FPS_GRAPH_HISTORY_SIZE = 240;
-    private static final RingBuffer fps1LowGraphHistory = new RingBuffer(LOW_FPS_GRAPH_HISTORY_SIZE);
-    private static final RingBuffer fps01LowGraphHistory = new RingBuffer(LOW_FPS_GRAPH_HISTORY_SIZE);
+    private static final TimedSeries fps1LowGraphHistory = new TimedSeries();
+    private static final TimedSeries fps01LowGraphHistory = new TimedSeries();
     // --- JVM/OS metric sources ---
     private static final MemoryMXBean MEM_BEAN = ManagementFactory.getMemoryMXBean();
     private static final OperatingSystemMXBean OS_BEAN = ManagementFactory.getOperatingSystemMXBean();
@@ -170,6 +169,8 @@ public final class MineTunerDataHolder {
 
     public static void resetPercentileLowFps() {
         rawFrametimeHistory.clear();
+        frametimeHistory.clear();
+        lastFrameNanos = 0L; // don't graph the loading gap as one long frame
         fps1LowGraphHistory.clear();
         fps01LowGraphHistory.clear();
         fps1LowValue = Float.NaN;
@@ -232,7 +233,7 @@ public final class MineTunerDataHolder {
                 frametimeMs = sampleCount > 0
                         ? smoothWindowSum / sampleCount
                         : deltaMs;
-                frametimeHistory.push(frametimeMs);
+                frametimeHistory.push(deltaMs, nowNanos); // graph the frame, not the average
 
                 smoothedFps = sampleCount > 0
                         ? 1000f * sampleCount / smoothWindowSum
@@ -392,32 +393,37 @@ public final class MineTunerDataHolder {
     }
 
     /**
-     * Monotonic change counter for a graphable stat's history buffer — lets the
-     * HUD cache history snapshots/smoothing keyed on it instead of re-copying up
-     * to 2000 floats per graph per frame. Returns -1 for stats without a versioned
-     * buffer (callers must treat -1 as "never cache").
+     * The time-stamped history behind a graphable stat, or null for stats without one.
+     */
+    public static TimedSeries series(MineTunerConfig.Stat stat) {
+        return switch (stat) {
+            case TPS -> tpsHistory;
+            case MSPT -> msptHistory;
+            case FPS -> fpsHistory;
+            case FRAMETIME -> frametimeHistory;
+            case CPU -> cpuHistory;
+            case MEMORY -> memHistory;
+            case PING -> pingHistory;
+            case HEALTH -> healthHistory;
+            case HUNGER -> hungerHistory;
+            case ARMOR -> armorHistory;
+            case SPEED -> speedHistory;
+            case GPU_TEMP -> gpuTempHistory;
+            case GPU_CLOCK -> gpuClockHistory;
+            case GPU_USAGE -> gpuUsageHistory;
+            case VRAM_USED -> vramUsedHistory;
+            case FPS_1PCT_LOW -> fps1LowGraphHistory;
+            case FPS_01PCT_LOW -> fps01LowGraphHistory;
+            default -> null;
+        };
+    }
+
+    /**
+     * Change counter of a graphable stat's history, or -1 for stats without one.
      */
     public static long historyVersion(MineTunerConfig.Stat stat) {
-        return switch (stat) {
-            case TPS -> tpsHistory.version();
-            case MSPT -> msptHistory.version();
-            case FPS -> fpsHistory.version();
-            case FRAMETIME -> frametimeHistory.version();
-            case CPU -> cpuHistory.version();
-            case MEMORY -> memHistory.version();
-            case PING -> pingHistory.version();
-            case HEALTH -> healthHistory.version();
-            case HUNGER -> hungerHistory.version();
-            case ARMOR -> armorHistory.version();
-            case SPEED -> speedHistory.version();
-            case GPU_TEMP -> gpuTempHistory.version();
-            case GPU_CLOCK -> gpuClockHistory.version();
-            case GPU_USAGE -> gpuUsageHistory.version();
-            case VRAM_USED -> vramUsedHistory.version();
-            case FPS_1PCT_LOW -> fps1LowGraphHistory.version();
-            case FPS_01PCT_LOW -> fps01LowGraphHistory.version();
-            default -> -1L;
-        };
+        TimedSeries series = series(stat);
+        return series == null ? -1L : series.version();
     }
 
     public static float getTps() {

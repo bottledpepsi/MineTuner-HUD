@@ -38,14 +38,11 @@ public class MineTunerRenderer {
         int textIdx = 0;
         int graphIdx = 0;
         int cursorY = baseY + py;
-        long now = animate ? System.nanoTime() : 0L;
+        long now = System.nanoTime();
 
         for (RowKind kind : cache.rowKinds()) {
             if (kind == RowKind.TEXT) {
-                List<TemplateEngine.ColoredRun> runs = cache.runs().get(textIdx);
-                float pulse = animate ? HudMotion.pulseFor(listId, textIdx, runs, now) : 0f;
-//                int settleY = cursorY - Math.round(pulse);
-                drawColoredRuns(graphics, font, runs, contentX, cursorY, shadow, pulse);
+                drawColoredRuns(graphics, font, cache, textIdx, contentX, cursorY, shadow, animate, now);
                 textIdx++;
                 cursorY += lineH;
             } else {
@@ -56,14 +53,23 @@ public class MineTunerRenderer {
         }
     }
 
-    private static void drawColoredRuns(GuiGraphicsExtractor graphics, Font font,
-                                        List<TemplateEngine.ColoredRun> runs, int x, int y,
-                                        boolean shadow, float pulse) {
+    private static void drawColoredRuns(GuiGraphicsExtractor graphics, Font font, LineCache cache,
+                                        int row, int x, int y, boolean shadow, boolean animate, long now) {
+        List<TemplateEngine.ColoredRun> runs = cache.runs().get(row);
         int cursorX = x;
-        for (TemplateEngine.ColoredRun run : runs) {
-            int color = ColorMath.blend(run.color(), 0xFFFFFFFF, pulse * 0.18f);
+        for (int i = 0; i < runs.size(); i++) {
+            TemplateEngine.ColoredRun run = runs.get(i);
+            int color = run.color();
+            if (animate && run.band() != 0) {
+                float pulse = HudMotion.pulse(cache.listId(), row, i, run.band(), now);
+                if (pulse > 0f) {
+                    // Flash the new band's colour; if already drawn in it, flash towards white.
+                    int target = color == run.band() ? 0xFFFFFFFF : run.band();
+                    color = ColorMath.blend(color, target, pulse * 0.6f);
+                }
+            }
             graphics.text(font, run.text(), cursorX, y, color, shadow);
-            cursorX += font.width(run.text());
+            cursorX += cache.slotWidth(font, row, i, now);
         }
     }
 
