@@ -23,6 +23,7 @@ import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
 import net.minecraft.client.KeyMapping;
+import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 
@@ -112,7 +113,11 @@ public class MineTunerClient implements ClientModInitializer {
         );
 
         // Frametime is sampled here
-        LevelRenderEvents.START_MAIN.register(context -> MineTunerDataHolder.recordFrametime(System.nanoTime()));
+        LevelRenderEvents.START_MAIN.register(context -> {
+            StutterMonitor.frameContext(MineTunerConfig.getInstance().stutterDetector,
+                    Minecraft.getInstance().gui.screen() != null);
+            MineTunerDataHolder.recordFrametime(System.nanoTime());
+        });
 
         ClientChunkEvents.CHUNK_LOAD.register((level, chunk) -> StutterMonitor.chunkLoaded());
 

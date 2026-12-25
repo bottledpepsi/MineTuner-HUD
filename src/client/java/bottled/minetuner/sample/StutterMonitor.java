@@ -1,8 +1,6 @@
 package bottled.minetuner.sample;
 
-import bottled.minetuner.config.MineTunerConfig;
 import bottled.minetuner.core.StutterDetector;
-import net.minecraft.client.Minecraft;
 
 import java.lang.management.GarbageCollectorMXBean;
 import java.lang.management.ManagementFactory;
@@ -28,6 +26,8 @@ public final class StutterMonitor {
 
     private static long pauses, pauseMs, cycles;
     private static int chunks;
+    private static boolean enabled = true;
+    private static boolean menuOpen;
 
     static {
         for (int i = 0; i < BACKGROUND.length; i++) {
@@ -44,9 +44,15 @@ public final class StutterMonitor {
         chunks++;
     }
 
+    /** The client passes these in each frame, so recording needs neither the game nor the config. */
+    public static void frameContext(boolean detectorEnabled, boolean isMenuOpen) {
+        enabled = detectorEnabled;
+        menuOpen = isMenuOpen;
+    }
+
     /** Called at the end of every frame. */
     public static void onFrame(float frameMs, long nanos) {
-        if (!MineTunerConfig.getInstance().stutterDetector) return;
+        if (!enabled) return;
 
         long newPauses = 0, newPauseMs = 0, newCycles = 0;
         for (int i = 0; i < BACKGROUND.length; i++) {
@@ -60,7 +66,7 @@ public final class StutterMonitor {
         }
 
         // Menus hitch for their own reasons, and aren't what the player is asking about.
-        if (Minecraft.getInstance().gui.screen() == null && DETECTOR.isHitch(frameMs)) {
+        if (!menuOpen && DETECTOR.isHitch(frameMs)) {
             RECENT.addFirst(new Stutter(nanos, frameMs,
                     newPauses - pauses, newPauseMs - pauseMs, newCycles - cycles, chunks));
             if (RECENT.size() > KEPT) RECENT.removeLast();
