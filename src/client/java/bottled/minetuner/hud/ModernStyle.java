@@ -38,12 +38,32 @@ final class ModernStyle implements HudStyle {
         return Component.literal(content).withStyle(style);
     }
 
+    private static boolean vanilla() {
+        return MineTunerConfig.getInstance().vanillaFont;
+    }
+
     private static Component value(ModernLayout layout, String content) {
-        return text("inter_semibold", layout.valuePx, content);
+        return vanilla() ? Component.literal(content) : text("inter_semibold", layout.valuePx, content);
     }
 
     private static Component label(ModernLayout layout, String content) {
-        return text("inter_regular", layout.labelPx, content);
+        return vanilla() ? Component.literal(content) : text("inter_regular", layout.labelPx, content);
+    }
+
+    /** Extra scale on the text: Inter has a font per size, Minecraft's font is enlarged. */
+    private static int zoom(ModernLayout layout, boolean value) {
+        return vanilla() ? layout.vanillaScale(value) : 1;
+    }
+
+    /** Draws with the baseline at {@code baseline}; Minecraft's text origin is 7 px above it. */
+    private static void put(GuiGraphicsExtractor graphics, Font font, Component content, int x, int baseline,
+                            int zoom, int color, boolean shadow) {
+        var pose = graphics.pose();
+        pose.pushMatrix();
+        pose.translate(x, baseline - 7 * zoom);
+        pose.scale(zoom, zoom);
+        graphics.text(font, content, 0, 0, color, shadow);
+        pose.popMatrix();
     }
 
     /** Real pixels per GUI pixel. */
@@ -73,7 +93,18 @@ final class ModernStyle implements HudStyle {
         for (LineCache.RowKind kind : cache.rowKinds()) {
             if (kind == LineCache.RowKind.GRAPH) {
                 MineTunerConfig.GraphStyle style = cache.graphEntries().get(graphIndex++).style();
-                rows.add(ModernLayout.Row.graph(layout.px(style.width * 2f),
+                int graph = graphIndex - 1;
+                int width = layout.px(style.width * 2f);
+                if (headerHeight(layout, style) > 0) {
+                    // The text above the plot must fit inside the card too.
+                    Header header = Header.of(cache.graphEntries().get(graph).label());
+                    int valueWidth = HudMotion.reservedWidth(cache.listId(), -1, graph,
+                            font.width(value(layout, header.value())) * zoom(layout, true), now);
+                    int nameWidth = header.name().isEmpty() ? 0
+                            : font.width(label(layout, header.name())) * zoom(layout, false) + layout.px(16);
+                    width = Math.max(width, nameWidth + valueWidth);
+                }
+                rows.add(ModernLayout.Row.graph(width,
                         layout.px(style.height * 2f) + headerHeight(layout, style)));
                 continue;
             }
@@ -83,7 +114,8 @@ final class ModernStyle implements HudStyle {
             for (int i = 0; i < widths.length; i++) {
                 TemplateEngine.ColoredRun run = runs.get(i);
                 String shown = display(run, columns);
-                widths[i] = font.width(run.value() ? value(layout, shown) : label(layout, shown));
+                widths[i] = font.width(run.value() ? value(layout, shown) : label(layout, shown))
+                        * zoom(layout, run.value());
                 if (run.value()) {
                     widths[i] = HudMotion.reservedWidth(cache.listId(), textIndex, i, widths[i], now);
                 }
@@ -135,8 +167,9 @@ final class ModernStyle implements HudStyle {
             }
             List<TemplateEngine.ColoredRun> runs = cache.runs().get(textIndex);
             boolean columns = isColumns(runs, cfg);
-            // Minecraft's text origin is 7 px above the baseline.
-            int textY = layout.baseline(top, card.rowHeight()[row]) - 7;
+            int baseline = vanilla()
+                    ? top + (card.rowHeight()[row] + 7 * zoom(layout, true)) / 2
+                    : layout.baseline(top, card.rowHeight()[row]);
             for (int i = 0; i < runs.size(); i++) {
                 TemplateEngine.ColoredRun run = runs.get(i);
                 Component shown = run.value()
@@ -144,7 +177,12 @@ final class ModernStyle implements HudStyle {
                         : label(layout, display(run, columns));
                 int color = run.value() ? valueColor(cfg, cache, run, textIndex, i, animate, now)
                         : ModernPalette.LABEL;
-                graphics.text(font, shown, card.runX()[row][i], textY, color, shadow);
+                int zoom = zoom(layout, run.value());
+                // A value's slot can be wider than its text (held widths): keep it on the right edge.
+                int textX = columns && i == runs.size() - 1
+                        ? layout.padding + card.contentWidth() - font.width(shown) * zoom
+                        : card.runX()[row][i];
+                put(graphics, font, shown, textX, baseline, zoom, color, shadow);
             }
             textIndex++;
         }
@@ -179,7 +217,17 @@ final class ModernStyle implements HudStyle {
 
     /** Room above the plot for the current value and range, so text never covers the line. */
     private static int headerHeight(ModernLayout layout, MineTunerConfig.GraphStyle style) {
-        return style.valueDisplay == MineTunerConfig.GraphValueDisplay.NONE ? 0 : layout.px(24);
+        if (style.valueDisplay == MineTunerConfig.GraphValueDisplay.NONE) return 0;
+        return layout.px(vanilla() ? 28 : 24);
+    }
+
+    /** A graph's "Name: value" text, split so it reads like the other rows. */
+    private record Header(String name, String value) {
+        static Header of(String text) {
+            int split = text.indexOf(": ");
+            return split < 0 ? new Header("", text)
+                    : new Header(text.substring(0, split), text.substring(split + 2));
+        }
     }
 
     private static void drawGraph(GuiGraphicsExtractor graphics, Font font, ModernLayout layout,
@@ -251,23 +299,39 @@ final class ModernStyle implements HudStyle {
         ShapeElement.submit(graphics, mesh);
 
         if (header == 0) return;
-        // Both texts share the current value's baseline.
-        int textY = headerY + Math.round(layout.valuePx * 0.727f) - 7;
-        int currentWidth = 0;
-        if (!entry.label().isEmpty()) {
-            Component current = value(layout, entry.label());
-            currentWidth = font.width(current);
-            graphics.text(font, current, x, textY, ModernPalette.VALUE, shadow);
+        drawHeader(graphics, font, layout, entry, data, x, headerY, w, shadow);
+    }
+
+    /** Name on the left, current value on the right, and the range between them if asked for. */
+    private static void drawHeader(GuiGraphicsExtractor graphics, Font font, ModernLayout layout,
+                                   LineCache.GraphEntry entry, GraphData data, int x, int y, int w,
+                                   boolean shadow) {
+        int valueZoom = zoom(layout, true);
+        int labelZoom = zoom(layout, false);
+        int baseline = y + (vanilla() ? 7 * valueZoom : Math.round(layout.valuePx * 0.727f));
+        Header header = Header.of(entry.label());
+        Component current = value(layout, header.value());
+        int currentWidth = font.width(current) * valueZoom;
+        // Without a name the value leads, and the range goes on the right.
+        boolean named = !header.name().isEmpty();
+        put(graphics, font, current, named ? x + w - currentWidth : x, baseline, valueZoom,
+                ModernPalette.VALUE, shadow);
+        int nameWidth = 0;
+        if (named) {
+            Component name = label(layout, header.name());
+            nameWidth = font.width(name) * labelZoom;
+            put(graphics, font, name, x, baseline, labelZoom, ModernPalette.LABEL, shadow);
         }
-        if (style.valueDisplay == MineTunerConfig.GraphValueDisplay.MIN_CURRENT_MAX && data.peakMax >= 0) {
-            var def = StatRegistry.get(entry.stat());
-            Component range = label(layout, def.formatAxisValue(data.min[data.peakMin])
-                    + " \u2013 " + def.formatAxisValue(data.max[data.peakMax]));
-            int rangeWidth = font.width(range);
-            if (currentWidth + layout.px(8) + rangeWidth <= w) {
-                graphics.text(font, range, x + w - rangeWidth, textY, ModernPalette.LABEL, shadow);
-            }
-        }
+        if (entry.style().valueDisplay != MineTunerConfig.GraphValueDisplay.MIN_CURRENT_MAX
+                || data.peakMax < 0) return;
+        var def = StatRegistry.get(entry.stat());
+        Component range = label(layout, def.formatAxisValue(data.min[data.peakMin])
+                + " \u2013 " + def.formatAxisValue(data.max[data.peakMax]));
+        int rangeWidth = font.width(range) * labelZoom;
+        int gap = layout.px(8);
+        if (currentWidth + nameWidth + rangeWidth + gap * 2 > w) return;
+        put(graphics, font, range, named ? x + nameWidth + gap : x + w - rangeWidth, baseline, labelZoom,
+                ModernPalette.LABEL, shadow);
     }
 
     private static void marker(ShapeMesh mesh, float cx, float cy, float size, int color) {

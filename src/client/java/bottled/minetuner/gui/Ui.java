@@ -4,6 +4,7 @@ import bottled.minetuner.config.MineTunerConfig;
 import bottled.minetuner.core.Controls;
 import bottled.minetuner.core.ModernPalette;
 import bottled.minetuner.hud.HudShapes;
+import bottled.minetuner.hud.HudText;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 
@@ -41,7 +42,7 @@ final class Ui {
     static void button(GuiGraphicsExtractor g, Font font, String label, int x, int y, int w, int h,
                        boolean hovered) {
         surface(g, x, y, w, h, false, hovered);
-        g.centeredText(font, fit(font, label, w - 4), x + w / 2, y + (h - 8) / 2, ModernPalette.VALUE);
+        centered(g, font, label, x + w / 2, y + (h - 8) / 2, w - 4, ModernPalette.VALUE);
     }
 
     /** {@code progress} is how far the knob has travelled towards its current state. */
@@ -61,7 +62,7 @@ final class Ui {
             int left = x + w * i / n;
             int right = x + w * (i + 1) / n;
             if (i == selected) surface(g, left, y, right - left, CONTROL_H, true, false);
-            g.centeredText(font, fit(font, labels.get(i), right - left - 2), (left + right) / 2, y + 4,
+            centered(g, font, labels.get(i), (left + right) / 2, y + 4, right - left - 2,
                     i == selected ? ModernPalette.VALUE : ModernPalette.LABEL);
         }
     }
@@ -73,11 +74,21 @@ final class Ui {
         HudShapes.roundedRect(g, x + filled - 4, y + 4, 8, 8, 4, ModernPalette.VALUE);
     }
 
-    /** {@code text}, shortened with an ellipsis if wider than {@code max}. */
-    static String fit(Font font, String text, int max) {
-        if (font.width(text) <= max) return text;
+    /** {@code text} from the left, shortened with an ellipsis if wider than {@code max}. */
+    static void text(GuiGraphicsExtractor g, Font font, String text, int x, int y, int max, int color) {
+        HudText.draw(g, font, fit(font, text, max), x, y, color);
+    }
+
+    static void centered(GuiGraphicsExtractor g, Font font, String text, int centerX, int y, int max,
+                         int color) {
+        String shown = fit(font, text, max);
+        HudText.draw(g, font, shown, centerX - HudText.width(font, shown) / 2, y, color);
+    }
+
+    private static String fit(Font font, String text, int max) {
+        if (HudText.width(font, text) <= max) return text;
         int end = text.length();
-        while (end > 0 && font.width(text.substring(0, end) + "…") > max) end--;
+        while (end > 0 && HudText.width(font, text.substring(0, end) + "…") > max) end--;
         return text.substring(0, end) + "…";
     }
 

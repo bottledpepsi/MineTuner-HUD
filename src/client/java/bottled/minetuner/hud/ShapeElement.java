@@ -17,7 +17,8 @@ import net.minecraft.resources.Identifier;
 import org.joml.Matrix3x2f;
 
 /** A {@link ShapeMesh} submitted to Minecraft's GUI renderer. */
-record ShapeElement(Matrix3x2f matrix, ShapeMesh mesh, ScreenRectangle bounds) implements GuiElementRenderState {
+record ShapeElement(Matrix3x2f matrix, ShapeMesh mesh, ScreenRectangle bounds, ScreenRectangle scissorArea)
+        implements GuiElementRenderState {
 
     private static final GuiPipeline PIPELINE = GuiPipeline.of(ShapeElement::createPipeline);
 
@@ -38,6 +39,11 @@ record ShapeElement(Matrix3x2f matrix, ShapeMesh mesh, ScreenRectangle bounds) i
 
     /** Adds the mesh under the current pose. */
     static void submit(GuiGraphicsExtractor graphics, ShapeMesh mesh) {
+        submit(graphics, mesh, null);
+    }
+
+    /** As above, clipped to {@code scissor} (GUI pixels) if not null. */
+    static void submit(GuiGraphicsExtractor graphics, ShapeMesh mesh, ScreenRectangle scissor) {
         if (mesh.vertexCount() == 0) return;
         Matrix3x2f matrix = new Matrix3x2f(graphics.pose());
         int x = (int) Math.floor(mesh.minX());
@@ -45,7 +51,9 @@ record ShapeElement(Matrix3x2f matrix, ShapeMesh mesh, ScreenRectangle bounds) i
         ScreenRectangle bounds = new ScreenRectangle(x, y,
                 (int) Math.ceil(mesh.maxX()) - x, (int) Math.ceil(mesh.maxY()) - y)
                 .transformMaxBounds(matrix);
-        graphics.guiRenderState.addGuiElement(new ShapeElement(matrix, mesh, bounds));
+        if (scissor != null) bounds = scissor.intersection(bounds);
+        if (bounds == null) return; // entirely clipped away
+        graphics.guiRenderState.addGuiElement(new ShapeElement(matrix, mesh, bounds, scissor));
     }
 
     @Override
@@ -65,10 +73,5 @@ record ShapeElement(Matrix3x2f matrix, ShapeMesh mesh, ScreenRectangle bounds) i
     @Override
     public TextureSetup textureSetup() {
         return TextureSetup.noTexture();
-    }
-
-    @Override
-    public ScreenRectangle scissorArea() {
-        return null;
     }
 }

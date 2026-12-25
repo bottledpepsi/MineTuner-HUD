@@ -64,6 +64,12 @@ public final class ModernLayout {
     public record Card(int width, int height, int contentWidth, int[] rowTop, int[] rowHeight, int[][] runX) {
     }
 
+    /** Whole-number scale for Minecraft's own font (7 px capitals), so its pixels stay square. */
+    public int vanillaScale(boolean value) {
+        int label = Math.max(1, Math.round(labelPx * 0.727f / 7f));
+        return value ? Math.max(label + 1, Math.round(valuePx * 0.727f / 7f)) : label;
+    }
+
     public Card place(List<Row> rows) {
         int columnGap = px(16);
         int content = 0;

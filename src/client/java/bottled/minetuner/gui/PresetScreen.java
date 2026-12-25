@@ -4,7 +4,6 @@ import bottled.minetuner.config.MineTunerConfig;
 import bottled.minetuner.core.ModernPalette;
 import bottled.minetuner.core.Preset;
 import bottled.minetuner.gui.render.ListPreviewRenderer;
-import bottled.minetuner.hud.HudShapes;
 import bottled.minetuner.hud.LineCache;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -22,15 +21,14 @@ import java.util.Locale;
  */
 public class PresetScreen extends Screen {
 
-    // 4 px grid. Inner radius = outer radius - padding.
-    private static final int MARGIN = 8, PADDING = 8, GAP = 4;
-    private static final int RADIUS = 12, INNER_RADIUS = RADIUS - PADDING;
+    private static final int MARGIN = 8, PADDING = Ui.PADDING, GAP = 4;
     private static final int PANEL_W = 176, TITLE_H = 16, CARD_H = 28, BUTTON_H = 20;
 
     private static final Preset[] PRESETS = Preset.values();
     private static final int PANEL_H =
             PADDING * 2 + TITLE_H + PRESETS.length * (CARD_H + GAP) + GAP + BUTTON_H;
 
+    private final long shownAt = System.nanoTime();
     private Preset selected;
 
     public PresetScreen() {
@@ -82,26 +80,27 @@ public class PresetScreen extends Screen {
         int x = panelX();
         int innerX = x + PADDING;
         int innerW = PANEL_W - PADDING * 2;
-        HudShapes.roundedRect(g, x, panelY(), PANEL_W, PANEL_H, RADIUS, 0xF0101318);
-        g.text(font, I18n.get("gui.minetuner.preset.title"), innerX, panelY() + PADDING + 2,
-                ModernPalette.VALUE, false);
+        var pose = g.pose();
+        pose.pushMatrix();
+        pose.translate(24f * (1f - Ui.motion(shownAt)), 0f);
+        Ui.card(g, x, panelY(), PANEL_W, PANEL_H);
+        Ui.text(g, font, I18n.get("gui.minetuner.preset.title"), innerX, panelY() + PADDING + 2, innerW,
+                ModernPalette.VALUE);
 
         for (int i = 0; i < PRESETS.length; i++) {
             boolean active = PRESETS[i] == selected;
             String key = "gui.minetuner.preset." + PRESETS[i].name().toLowerCase(Locale.ROOT);
             int y = rowY(i);
-            HudShapes.roundedRect(g, innerX, y, innerW, CARD_H, INNER_RADIUS,
-                    active ? ModernPalette.ACCENT : isOver(mx, my, i) ? 0x30FFFFFF : 0x14FFFFFF);
-            g.text(font, I18n.get(key), innerX + 8, y + 5, ModernPalette.VALUE, false);
-            g.text(font, I18n.get(key + ".desc"), innerX + 8, y + 16,
-                    active ? ModernPalette.VALUE : ModernPalette.LABEL, false);
+            Ui.surface(g, innerX, y, innerW, CARD_H, active, isOver(mx, my, i));
+            Ui.text(g, font, I18n.get(key), innerX + 8, y + 5, innerW - 16, ModernPalette.VALUE);
+            Ui.text(g, font, I18n.get(key + ".desc"), innerX + 8, y + 16, innerW - 16,
+                    active ? ModernPalette.VALUE : ModernPalette.LABEL);
         }
 
         int done = PRESETS.length;
-        HudShapes.roundedRect(g, innerX, rowY(done), innerW, BUTTON_H, INNER_RADIUS,
-                isOver(mx, my, done) ? 0x40FFFFFF : 0x24FFFFFF);
-        g.centeredText(font, I18n.get("gui.minetuner.preset.done"), x + PANEL_W / 2, rowY(done) + 6,
-                ModernPalette.VALUE);
+        Ui.button(g, font, I18n.get("gui.minetuner.preset.done"), innerX, rowY(done), innerW, BUTTON_H,
+                isOver(mx, my, done));
+        pose.popMatrix();
         super.extractRenderState(g);
     }
 

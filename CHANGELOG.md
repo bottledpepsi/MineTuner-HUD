@@ -5,7 +5,14 @@
 - Modern style: a rounded dark card with Inter text (SIL OFL 1.1), white values with orange or red only for problems, and smooth graphs. It is laid out in screen pixels, with its own HUD size setting.
 - Style setting per list. New lists are Modern; existing lists stay on Legacy.
 
+### Fixed
+- Values in Modern lists stay on the right edge instead of drifting inward after being wider.
+- Text above a Modern graph no longer overhangs the card, and reads as name and value like other rows.
+- Selecting a list no longer clears its center snapping.
+
 ### Changed
+- The side panel uses Inter, groups stats into collapsible categories, scrolls smoothly to its bottom edge, has an inline graph button, and hides while a list is dragged.
+- Added a Minecraft font setting for Modern lists and menus.
 - The editor has a side panel with live preview, replacing the list, empty-space and delete popup menus. Click a list to edit it. New lists are made with the panel's New button.
 - Added a Reduce motion setting.
 - The frametime graph plots every frame instead of the 500 ms average. All graphs draw each column's min and max, so short spikes stay visible, with peak dots on the line.

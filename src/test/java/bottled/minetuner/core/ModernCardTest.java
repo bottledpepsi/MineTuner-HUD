@@ -77,6 +77,14 @@ class ModernCardTest {
     }
 
     @Test
+    void vanillaFontKeepsValuesLargerThanLabels() {
+        for (float scale : new float[]{0.75f, 1f, 1.25f, 1.5f, 1.75f, 2f}) {
+            ModernLayout layout = ModernLayout.of(scale);
+            assertTrue(layout.vanillaScale(true) > layout.vanillaScale(false), "scale " + scale);
+        }
+    }
+
+    @Test
     void onlyProblemsAreColored() {
         assertEquals(ModernPalette.VALUE, ModernPalette.value(0xFF55FF55, 0xFF55FF55));
         assertEquals(ModernPalette.WARN, ModernPalette.value(0xFFFFFF55, 0xFFFFFF55));
