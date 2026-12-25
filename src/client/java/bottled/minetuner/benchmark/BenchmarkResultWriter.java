@@ -58,9 +58,12 @@ final class BenchmarkResultWriter {
      * it. Returns the created folder's path on success, or null if anything went wrong
      * (already logged here, so callers don't need to log a second time).
      */
+    static Path root() {
+        return FabricLoader.getInstance().getGameDir().resolve("minetuner").resolve("benchmarks");
+    }
+
     static Path write(Result result) {
-        Path benchmarksRoot = FabricLoader.getInstance().getGameDir()
-                .resolve("minetuner").resolve("benchmarks");
+        Path benchmarksRoot = root();
 
         String folderName = LocalDateTime.now().format(FOLDER_NAME_FORMAT);
         Path runDir = benchmarksRoot.resolve(folderName);

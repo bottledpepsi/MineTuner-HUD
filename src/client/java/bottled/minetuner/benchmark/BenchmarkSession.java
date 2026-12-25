@@ -435,6 +435,11 @@ public final class BenchmarkSession {
      * modified after stop(), so the writer reads them directly; a later start() replaces
      * them with fresh arrays and cannot corrupt a write that is still running.
      */
+    /** Where saved runs live, one folder each. */
+    public static Path savedRunsDir() {
+        return BenchmarkResultWriter.root();
+    }
+
     public static void saveToFolderAsync() {
         if (state != State.STOPPED || saveState == SaveState.SAVING) return;
         final BenchmarkResultWriter.Result result = new BenchmarkResultWriter.Result(

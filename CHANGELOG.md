@@ -1,6 +1,7 @@
 ## Unreleased
 
 ### Added
+- Compare saved benchmark runs: the benchmark screen's Compare runs button shows two side by side with their frametimes overlaid.
 - Stutter detector: frames far slower than usual are listed in the side panel's Stutters tab and marked on Modern frametime graphs, with any garbage collection or chunk loading seen in the same frame. These are coincidences, not causes.
 - First-run presets (Minimal, PvP, Builder, Performance), offered when you first enter a world. Existing configs are not offered one and keep their lists.
 - Modern style: a rounded dark card with Inter text (SIL OFL 1.1), white values with orange or red only for problems, and smooth graphs. It is laid out in screen pixels, with its own HUD size setting.

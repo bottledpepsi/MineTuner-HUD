@@ -1,0 +1,49 @@
+package bottled.minetuner.core;
+
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+import java.io.IOException;
+import java.io.Writer;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+class BenchmarkRunsTest {
+
+    @Test
+    void readsWhatTheReportWrites(@TempDir Path dir) throws IOException {
+        float[] frames = {8f, 16f, 100f};
+        float[] none = {-1f, -1f, -1f};
+        try (Writer w = Files.newBufferedWriter(dir.resolve("samples.csv"))) {
+            BenchmarkReport.writeCsv(w, frames, none, none, frames.length);
+        }
+        assertArrayEquals(frames, BenchmarkRuns.frametimes(dir), 0.05f);
+    }
+
+    @Test
+    void listsOnlyRunsNewestFirst(@TempDir Path root) throws IOException {
+        for (String name : new String[]{"2026-01-01_10-00-00", "2026-02-01_10-00-00"}) {
+            Files.createDirectory(root.resolve(name));
+            Files.writeString(root.resolve(name).resolve("samples.csv"), "junk\n1,2\n0,0,x\n");
+        }
+        Files.createDirectory(root.resolve("empty"));
+        List<Path> runs = BenchmarkRuns.list(root);
+        assertEquals(2, runs.size());
+        assertEquals("2026-02-01_10-00-00", runs.get(0).getFileName().toString());
+        assertEquals(0, BenchmarkRuns.frametimes(runs.get(0)).length);
+        assertTrue(BenchmarkRuns.list(root.resolve("missing")).isEmpty());
+    }
+
+    @Test
+    void columnsKeepSpikesAndStopWhenARunEnds() {
+        float[] c = BenchmarkRuns.columns(new float[]{10f, 30f, 10f}, 100, 10);
+        assertEquals(10f, c[0]);
+        assertEquals(30f, c[1]);
+        assertEquals(30f, c[3]);
+        assertEquals(10f, c[4]);
+        assertTrue(Float.isNaN(c[5]));
+    }
+}

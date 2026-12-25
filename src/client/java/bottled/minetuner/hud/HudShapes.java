@@ -24,6 +24,30 @@ public final class HudShapes {
         clip = null;
     }
 
+    /**
+     * A line graph of {@code values} from 0 to {@code top}, evenly spaced across the box.
+     * {@code NaN} leaves a gap.
+     */
+    public static void plot(GuiGraphicsExtractor graphics, float[] values, float top,
+                            int x, int y, int w, int h, int color) {
+        float scale = HudText.guiScale();
+        ShapeMesh mesh = new ShapeMesh();
+        float step = w * scale / Math.max(1, values.length);
+        float base = (y + h) * scale;
+        float lastY = Float.NaN;
+        for (int i = 0; i < values.length; i++) {
+            float py = base - Math.min(1f, values[i] / top) * h * scale;
+            float px = x * scale + (i + 0.5f) * step;
+            if (!Float.isNaN(py) && !Float.isNaN(lastY)) mesh.line(px - step, lastY, px, py, 2f, color);
+            lastY = py;
+        }
+        var pose = graphics.pose();
+        pose.pushMatrix();
+        pose.scale(1f / scale, 1f / scale);
+        ShapeElement.submit(graphics, mesh, clip);
+        pose.popMatrix();
+    }
+
     public static void roundedRect(GuiGraphicsExtractor graphics, int x, int y, int w, int h,
                                    int radius, int color) {
         float scale = HudText.guiScale();

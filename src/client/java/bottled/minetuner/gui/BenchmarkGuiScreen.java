@@ -144,8 +144,12 @@ public class BenchmarkGuiScreen extends Screen {
 
     // --- Small drawing helpers ---
 
+    private static final int COMPARE_W = 96;
+
     private int drawHeader(GuiGraphicsExtractor g, int x, int y, int w) {
         g.text(font, "§e§l" + I18n.get("gui.minetuner.benchmark.title"), x, y, COL_TEXT, false);
+        drawButton(g, g.mouseX(), g.mouseY(), x + w - COMPARE_W, y - 4, COMPARE_W, 16,
+                I18n.get("gui.minetuner.compare.open"), true);
         return y + HEADER_H;
     }
 
@@ -514,6 +518,12 @@ public class BenchmarkGuiScreen extends Screen {
         if (event.button() != InputConstants.MOUSE_BUTTON_LEFT) return super.mouseClicked(event, doubleClick);
         int mx = (int) event.x();
         int my = (int) event.y();
+
+        // Same place drawHeader puts it.
+        if (isInside(mx, my, MARGIN + Math.max(120, width - MARGIN * 2) - COMPARE_W, MARGIN - 4, COMPARE_W, 16)) {
+            net.minecraft.client.Minecraft.getInstance().gui.setScreen(new CompareScreen());
+            return true;
+        }
 
         if (isInside(mx, my, startBtnX, startBtnY, startBtnW, startBtnH)) {
             // Always actionable — see drawStateAndControls's comment on why Start/Reset
