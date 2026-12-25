@@ -63,6 +63,8 @@ public class MineTunerConfig {
     public boolean presetPending = false;
     /** Skips menu animation and value pulses. */
     public boolean reduceMotion = false;
+    /** Records hitches for the side panel and the frametime graph. */
+    public boolean stutterDetector = true;
     /** Modern lists and menus use Minecraft's font instead of Inter. */
     public boolean vanillaFont = false;
     /**

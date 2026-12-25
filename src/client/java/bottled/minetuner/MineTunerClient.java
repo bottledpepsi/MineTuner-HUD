@@ -9,11 +9,13 @@ import bottled.minetuner.gui.PresetScreen;
 import bottled.minetuner.hud.MineTunerRenderer;
 import bottled.minetuner.sample.HardwareSensorPoller;
 import bottled.minetuner.sample.SamplingDriver;
+import bottled.minetuner.sample.StutterMonitor;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientChunkEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
@@ -112,12 +114,15 @@ public class MineTunerClient implements ClientModInitializer {
         // Frametime is sampled here
         LevelRenderEvents.START_MAIN.register(context -> MineTunerDataHolder.recordFrametime(System.nanoTime()));
 
+        ClientChunkEvents.CHUNK_LOAD.register((level, chunk) -> StutterMonitor.chunkLoaded());
+
         // Session Avg/Min/Max FPS aggregates reset on every world join/disconnect, so a HUD
         // reading like "Min FPS: 12" from one world/server doesn't silently carry over into a
         // completely different one you've since joined. Both fire for both singleplayer world
         // entry/exit and multiplayer server connect/disconnect — there's no separate "world"
         // vs "server" distinction to make here.
         ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> {
+            StutterMonitor.reset();
             MineTunerDataHolder.resetSessionFpsStats();
             MineTunerDataHolder.resetPercentileLowFps();
         });

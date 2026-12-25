@@ -75,6 +75,15 @@ public final class TimedSeries {
     }
 
     /**
+     * The column {@link #columns} would put {@code time} in, or -1 if it has scrolled off.
+     */
+    public static int columnOf(long time, long now, long windowNanos, int n) {
+        long colNanos = Math.max(1L, windowNanos / Math.max(1, n));
+        long col = Math.floorDiv(time, colNanos) - (Math.floorDiv(now, colNanos) - n + 1);
+        return col < 0 ? -1 : (int) Math.min(n - 1L, col);
+    }
+
+    /**
      * Splits the window ending at {@code now} into {@code n} columns and writes each
      * column's min and max ({@code NaN} where there is no data). Column edges are fixed in
      * absolute time, so a sample never moves between columns as the graph scrolls.

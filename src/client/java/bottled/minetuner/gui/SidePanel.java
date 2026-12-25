@@ -5,6 +5,7 @@ import bottled.minetuner.core.Controls;
 import bottled.minetuner.core.LangKeys;
 import bottled.minetuner.core.ModernPalette;
 import bottled.minetuner.hud.HudShapes;
+import bottled.minetuner.sample.StutterMonitor;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.resources.language.I18n;
@@ -59,13 +60,19 @@ final class SidePanel {
     private record Action(Runnable press) implements Control {
     }
 
+    /** A line of text; {@code strong} is white, otherwise muted. */
+    private record Info(boolean strong) implements Control {
+    }
+
+    private static final int STATS = 0, LOOK = 1, STUTTERS = 2;
+
     private record Row(String id, String label, Control control) {
     }
 
     private final Host host;
     private final Map<String, Long> flippedAt = new HashMap<>();
     private int selectedId = -1;
-    private boolean lookTab;
+    private int tab = STATS;
     /** Scroll position in pixels: where the wheel put it, and what is on screen on its way there. */
     private int scrollTarget;
     private float scrollShown;
@@ -173,7 +180,40 @@ final class SidePanel {
     // --- Rows ---
 
     private List<Row> rows(MineTunerConfig.StatListConfig list) {
-        return lookTab ? lookRows(list) : statRows(list);
+        return switch (tab) {
+            case LOOK -> lookRows(list);
+            case STUTTERS -> stutterRows();
+            default -> statRows(list);
+        };
+    }
+
+    private static List<Row> stutterRows() {
+        MineTunerConfig config = MineTunerConfig.getInstance();
+        List<Row> rows = new ArrayList<>();
+        rows.add(new Row("detect", I18n.get("gui.minetuner.stutter.detect"),
+                new Toggle(config.stutterDetector, () -> config.stutterDetector = !config.stutterDetector)));
+        rows.add(info("note", I18n.get("gui.minetuner.stutter.note"), false));
+        long now = System.nanoTime();
+        int i = 0;
+        for (StutterMonitor.Stutter s : StutterMonitor.recent()) {
+            rows.add(info("hitch" + i, I18n.get("gui.minetuner.stutter.title",
+                    Math.round(s.frameMs()), Math.max(0, (now - s.nanos()) / 1_000_000_000L)), true));
+            rows.add(info("with" + i++, coincidences(s), false));
+        }
+        if (i == 0) rows.add(info("none", I18n.get("gui.minetuner.stutter.none"), false));
+        return rows;
+    }
+
+    private static String coincidences(StutterMonitor.Stutter s) {
+        List<String> seen = new ArrayList<>();
+        if (s.pauses() > 0) seen.add(I18n.get("gui.minetuner.stutter.pause", s.pauseMs()));
+        if (s.cycles() > 0) seen.add(I18n.get("gui.minetuner.stutter.cycle"));
+        if (s.chunks() > 0) seen.add(I18n.get("gui.minetuner.stutter.chunks", s.chunks()));
+        return seen.isEmpty() ? I18n.get("gui.minetuner.stutter.nothing") : String.join(", ", seen);
+    }
+
+    private static Row info(String id, String text, boolean strong) {
+        return new Row(id, text, new Info(strong));
     }
 
     private List<Row> statRows(MineTunerConfig.StatListConfig list) {
@@ -296,8 +336,8 @@ final class SidePanel {
             Ui.button(g, font, I18n.get("gui.minetuner.panel." + actions[i]), ax, actionsY(), actionW(),
                     Ui.CONTROL_H, Ui.isOver(mx, my, ax, actionsY(), actionW(), Ui.CONTROL_H));
         }
-        Ui.segmented(g, font, List.of(I18n.get("gui.minetuner.panel.stats"), I18n.get("gui.minetuner.panel.look")),
-                lookTab ? 1 : 0, x, tabsY(), innerW());
+        Ui.segmented(g, font, List.of(I18n.get("gui.minetuner.panel.stats"), I18n.get("gui.minetuner.panel.look"),
+                I18n.get("gui.minetuner.panel.stutters")), tab, x, tabsY(), innerW());
     }
 
     private void renderBody(GuiGraphicsExtractor g, Font font, int mx, int my,
@@ -339,6 +379,9 @@ final class SidePanel {
         } else if (row.control() instanceof Category category) {
             Ui.header(g, font, row.label(), category.open(), x, y, innerW(),
                     Ui.isOver(mx, my, x, y, innerW(), Ui.CONTROL_H));
+        } else if (row.control() instanceof Info info) {
+            Ui.text(g, font, row.label(), x, y + 4, innerW(),
+                    info.strong() ? ModernPalette.VALUE : ModernPalette.LABEL);
         } else if (row.control() instanceof Toggle toggle) {
             boolean chip = toggle.graph() != null;
             Ui.text(g, font, row.label(), x, y + 4,
@@ -385,7 +428,7 @@ final class SidePanel {
         } else if (my >= actionsY() && my < actionsY() + Ui.CONTROL_H) {
             clickAction(mx, config, list);
         } else if (my >= tabsY() && my < tabsY() + Ui.CONTROL_H) {
-            lookTab = Controls.segmentAt(mx, innerX(), innerW(), 2) == 1;
+            tab = Controls.segmentAt(mx, innerX(), innerW(), 3);
             resetScroll();
         } else {
             clickRow(mx, my, list);

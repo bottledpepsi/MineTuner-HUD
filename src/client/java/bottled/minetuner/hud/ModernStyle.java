@@ -4,6 +4,8 @@ import bottled.minetuner.config.MineTunerConfig;
 import bottled.minetuner.core.ModernLayout;
 import bottled.minetuner.core.ModernPalette;
 import bottled.minetuner.core.ShapeMesh;
+import bottled.minetuner.core.TimedSeries;
+import bottled.minetuner.sample.StutterMonitor;
 import bottled.minetuner.stat.StatRegistry;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -216,6 +218,18 @@ final class ModernStyle implements HudStyle {
     }
 
     /** Room above the plot for the current value and range, so text never covers the line. */
+    /** A faint vertical line where the stutter detector recorded a hitch. */
+    private static void markStutters(ShapeMesh mesh, LineCache.GraphEntry entry, int columns,
+                                     int plotX, int plotY, int plotH, float step, float width) {
+        long now = entry.series().latestNanos();
+        for (StutterMonitor.Stutter stutter : StutterMonitor.recent()) {
+            int column = TimedSeries.columnOf(stutter.nanos(), now, entry.style().window.nanos(), columns);
+            if (column < 0) continue;
+            float x = plotX + (column + 0.5f) * step;
+            mesh.line(x, plotY, x, plotY + plotH, width, 0x90FFFFFF);
+        }
+    }
+
     private static int headerHeight(ModernLayout layout, MineTunerConfig.GraphStyle style) {
         if (style.valueDisplay == MineTunerConfig.GraphValueDisplay.NONE) return 0;
         return layout.px(vanilla() ? 28 : 24);
@@ -287,6 +301,9 @@ final class ModernStyle implements HudStyle {
                 lastX = cx;
                 lastY = second;
                 joined = true;
+            }
+            if (entry.stat() == MineTunerConfig.Stat.FRAMETIME) {
+                markStutters(mesh, entry, columns, plotX, plotY, plotH, step, width);
             }
             if (style.showPeakMarkers) {
                 float dot = width * 3f;
