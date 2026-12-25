@@ -573,6 +573,16 @@ public class MineTunerGuiScreen extends Screen implements SidePanel.Host {
         openRename(lc.displayName());
     }
 
+    @Override
+    public String readClipboard() {
+        return minecraft.keyboardHandler.getClipboard();
+    }
+
+    @Override
+    public void writeClipboard(String text) {
+        setClipboard(text);
+    }
+
     private void openRename(String text) {
         menuKind = MenuKind.RENAME;
         renameFromAppearance = false;

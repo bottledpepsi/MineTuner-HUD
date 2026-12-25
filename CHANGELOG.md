@@ -1,6 +1,7 @@
 ## Unreleased
 
 ### Added
+- Share codes: copy one list or all of them as text from the side panel's Look tab, and paste a code to add its lists beside yours.
 - Compare saved benchmark runs: the benchmark screen's Compare runs button shows two side by side with their frametimes overlaid.
 - Stutter detector: frames far slower than usual are listed in the side panel's Stutters tab and marked on Modern frametime graphs, with any garbage collection or chunk loading seen in the same frame. These are coincidences, not causes.
 - First-run presets (Minimal, PvP, Builder, Performance), offered when you first enter a world. Existing configs are not offered one and keep their lists.

@@ -31,6 +31,10 @@ final class SidePanel {
         void editAppearance(MineTunerConfig.StatListConfig list);
 
         void rename(MineTunerConfig.StatListConfig list);
+
+        String readClipboard();
+
+        void writeClipboard(String text);
     }
 
     private static final int WIDTH = 176, MARGIN = 8, ROW_H = 20, GAP = 4, CONTROL_W = 84, CHIP_W = 32;
@@ -80,6 +84,9 @@ final class SidePanel {
     private final EnumSet<MineTunerConfig.StatCategory> closed = EnumSet.noneOf(MineTunerConfig.StatCategory.class);
     private long deleteArmedAt;
     private boolean deleteArmed;
+    private String messageRow = "";
+    private String message = "";
+    private long messageAt;
     private String draggingSlider;
     private long shownAt = System.nanoTime();
     private boolean onRight = true;
@@ -271,9 +278,42 @@ final class SidePanel {
                 new Toggle(config.vanillaFont, () -> config.vanillaFont = !config.vanillaFont)));
         rows.add(new Row("motion", I18n.get("gui.minetuner.panel.reduce_motion"),
                 new Toggle(config.reduceMotion, () -> config.reduceMotion = !config.reduceMotion)));
+        rows.add(new Row("share", shareLabel("share_one"),
+                new Action(() -> copy(config.shareCode(List.of(list)), "share_one"))));
+        rows.add(new Row("shareAll", shareLabel("share_all"),
+                new Action(() -> copy(config.shareCode(config.lists), "share_all"))));
+        rows.add(new Row("paste", shareLabel("paste"), new Action(this::paste)));
         rows.add(new Row("advanced", I18n.get("gui.minetuner.panel.advanced"),
                 new Action(() -> host.editAppearance(list))));
         return rows;
+    }
+
+    /** The button's name, or for a moment what pressing it did. */
+    private String shareLabel(String id) {
+        boolean recent = System.nanoTime() - messageAt < CONFIRM_NANOS;
+        return recent && id.equals(messageRow) ? message : I18n.get("gui.minetuner.share." + id);
+    }
+
+    private void say(String row, String text) {
+        messageRow = row;
+        message = text;
+        messageAt = System.nanoTime();
+    }
+
+    private void copy(String code, String row) {
+        host.writeClipboard(code);
+        say(row, I18n.get("gui.minetuner.share.copied"));
+    }
+
+    private void paste() {
+        MineTunerConfig config = MineTunerConfig.getInstance();
+        try {
+            int added = config.importLists(host.readClipboard());
+            config.save();
+            select(config.lists.get(config.lists.size() - added).id);
+        } catch (IllegalArgumentException e) {
+            say("paste", I18n.get("gui.minetuner.share.invalid"));
+        }
     }
 
     /** One window for all of the list's graphs; hidden while it has none. */

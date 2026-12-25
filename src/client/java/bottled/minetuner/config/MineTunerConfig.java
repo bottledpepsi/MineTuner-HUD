@@ -2,6 +2,7 @@ package bottled.minetuner.config;
 
 import bottled.minetuner.MineTunerMod;
 import bottled.minetuner.core.Preset;
+import bottled.minetuner.core.ShareCode;
 import bottled.minetuner.core.Sanitize;
 import bottled.minetuner.core.ThresholdBands;
 import bottled.minetuner.hud.TemplateEngine;
@@ -318,22 +319,66 @@ public class MineTunerConfig {
         for (ListTheme t : themes.values()) t.normalize(textScaleMin, textScaleMax);
         backFillThemes();
 
-        for (StatListConfig list : lists) {
-            if (list.statEnabled == null) list.statEnabled = new LinkedHashMap<>();
-            if (list.statOrder == null) list.statOrder = new ArrayList<>();
-            if (list.statSettings == null) list.statSettings = new LinkedHashMap<>();
-            // Null elements/values (explicit JSON nulls) are dropped; backFill() re-creates
-            // the ones a known stat needs.
-            list.statOrder.removeIf(Objects::isNull);
-            list.statSettings.values().removeIf(Objects::isNull);
-            if (list.statThresholds == null) list.statThresholds = new LinkedHashMap<>();
-            list.statThresholds.values().removeIf(Objects::isNull);
-            if (list.templateLines == null) list.templateLines = new ArrayList<>();
-            list.templateLines.removeIf(Objects::isNull);
-            list.backFill();
-            list.normalize(textScaleMin, textScaleMax);
-        }
+        for (StatListConfig list : lists) repair(list);
         assignUniqueListIds();
+    }
+
+    /** Turns every hole or out-of-range value in a parsed list back into a usable one. */
+    private void repair(StatListConfig list) {
+        if (list.statEnabled == null) list.statEnabled = new LinkedHashMap<>();
+        if (list.statOrder == null) list.statOrder = new ArrayList<>();
+        if (list.statSettings == null) list.statSettings = new LinkedHashMap<>();
+        // Null elements/values (explicit JSON nulls) are dropped; backFill() re-creates
+        // the ones a known stat needs.
+        list.statOrder.removeIf(Objects::isNull);
+        list.statSettings.values().removeIf(Objects::isNull);
+        if (list.statThresholds == null) list.statThresholds = new LinkedHashMap<>();
+        list.statThresholds.values().removeIf(Objects::isNull);
+        if (list.templateLines == null) list.templateLines = new ArrayList<>();
+        list.templateLines.removeIf(Objects::isNull);
+        list.backFill();
+        list.normalize(textScaleMin, textScaleMax);
+    }
+
+    private static final int MAX_SHARED_LISTS = 16;
+
+    /** What a share code holds: whole lists, each with its own look. */
+    private static final class Shared {
+        List<StatListConfig> lists;
+    }
+
+    public String shareCode(List<StatListConfig> shared) {
+        Shared s = new Shared();
+        s.lists = shared;
+        return ShareCode.encode(GSON.toJson(s));
+    }
+
+    /**
+     * Adds a share code's lists beside the existing ones and returns how many. Throws
+     * IllegalArgumentException, changing nothing, if the code isn't usable. The caller saves.
+     */
+    public int importLists(String code) {
+        List<StatListConfig> added = new ArrayList<>();
+        try {
+            Shared shared = GSON.fromJson(ShareCode.decode(code), Shared.class);
+            if (shared != null && shared.lists != null) {
+                for (StatListConfig list : shared.lists) {
+                    if (list == null || added.size() == MAX_SHARED_LISTS) continue;
+                    repair(list);
+                    added.add(list);
+                }
+            }
+        } catch (RuntimeException e) { // Gson's parse errors are unchecked
+            throw new IllegalArgumentException("unusable share code", e);
+        }
+        if (added.isEmpty()) throw new IllegalArgumentException("no lists in share code");
+        for (StatListConfig list : added) {
+            list.id = nextId++;
+            list.anchorDx = null;
+            list.anchorDy = null;
+        }
+        lists.addAll(added);
+        return added.size();
     }
 
     /**
