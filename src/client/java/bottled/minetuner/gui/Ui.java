@@ -45,6 +45,16 @@ final class Ui {
         centered(g, font, label, x + w / 2, y + (h - 8) / 2, w - 4, ModernPalette.VALUE);
     }
 
+    /** A category bar: solid, bold and marked in the accent, so it can't pass for a stat row. */
+    static void header(GuiGraphicsExtractor g, Font font, String label, boolean open, int x, int y, int w,
+                       boolean hovered) {
+        HudShapes.roundedRect(g, x, y, w, CONTROL_H, INNER_RADIUS, hovered ? 0x50FFFFFF : HOVER);
+        HudShapes.roundedRect(g, x + 4, y + 4, 2, CONTROL_H - 8, 1, ModernPalette.ACCENT);
+        HudText.draw(g, font, label, x + 12, y + 4, ModernPalette.VALUE, true);
+        // Plain signs: the bundled Inter has no triangle glyphs.
+        HudText.draw(g, font, open ? "\u2212" : "+", x + w - 12, y + 4, ModernPalette.VALUE, true);
+    }
+
     /** {@code progress} is how far the knob has travelled towards its current state. */
     static void toggle(GuiGraphicsExtractor g, int x, int y, boolean on, float progress) {
         int h = 12;
@@ -76,13 +86,13 @@ final class Ui {
 
     /** {@code text} from the left, shortened with an ellipsis if wider than {@code max}. */
     static void text(GuiGraphicsExtractor g, Font font, String text, int x, int y, int max, int color) {
-        HudText.draw(g, font, fit(font, text, max), x, y, color);
+        HudText.draw(g, font, fit(font, text, max), x, y, color, false);
     }
 
     static void centered(GuiGraphicsExtractor g, Font font, String text, int centerX, int y, int max,
                          int color) {
         String shown = fit(font, text, max);
-        HudText.draw(g, font, shown, centerX - HudText.width(font, shown) / 2, y, color);
+        HudText.draw(g, font, shown, centerX - HudText.width(font, shown) / 2, y, color, false);
     }
 
     private static String fit(Font font, String text, int max) {

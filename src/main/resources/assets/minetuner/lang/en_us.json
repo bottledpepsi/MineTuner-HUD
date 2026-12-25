@@ -8,7 +8,6 @@
   "key.minetuner.benchmark_stop": "Stop/Freeze Benchmark",
   "key.minetuner.open_benchmark_gui": "Open Benchmark",
   "gui.minetuner.title": "MineTuner HUD",
-  "gui.minetuner.hint": "Drag to move  •  Click a list to edit it  •  Esc to close",
   "gui.minetuner.panel.stat_details": "Order, colors, limits…",
   "gui.minetuner.panel.graph": "Graph",
   "gui.minetuner.panel.vanilla_font": "Minecraft font",

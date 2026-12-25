@@ -170,7 +170,8 @@ public final class ReorderPanel {
 
         PanelChrome.drawBackground(g, px, py, PANEL_W, panelH);
 
-        g.enableScissor(px, py, px + PANEL_W, py + panelH - 1);
+        // The nested list scissor is clipped to this one, so neither can leave a short screen.
+        g.enableScissor(px, py, Math.min(screenW, px + PANEL_W), Math.min(screenH, py + panelH - 1));
 
         // Title, with a paging hint so it's clear more rows exist off-screen. The
         // ◀/▶ glyphs mark the invisible left/right half-click paging zones.

@@ -149,9 +149,6 @@ public class MineTunerGuiScreen extends Screen implements SidePanel.Host {
                     width, height);
         }
 
-        g.centeredText(font, "§7" + I18n.get("gui.minetuner.hint"),
-                width / 2, height - 14, 0xFFAAAAAA);
-
         // Out of the way while a list is being moved; a click without movement keeps it.
         if (!(dragging && dragMoved)) sidePanel.render(g, font, mx, my, width, height);
 

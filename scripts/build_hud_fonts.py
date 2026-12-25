@@ -57,8 +57,7 @@ def main():
     # One definition per pixel size, so glyphs are rasterised 1:1 instead of being scaled.
     for name, sizes in (("inter_regular", (12, 16, 20, 24, 28, 32)),
                         ("inter_semibold", (17, 22, 28, 33, 39, 44))):
-        if name == "inter_regular":
-            sizes += tuple(range(9, 55, 9))  # menus: 9 px per GUI scale step
+        sizes += tuple(range(9, 55, 9))  # menus: 9 px per GUI scale step
         for size in sizes:
             definition = {"providers": [
                 {"type": "ttf", "file": f"minetuner:{name}.ttf", "size": size,

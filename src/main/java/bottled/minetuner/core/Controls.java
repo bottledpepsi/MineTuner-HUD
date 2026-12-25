@@ -16,6 +16,16 @@ public final class Controls {
         return (float) ((1 - (1 + k * t) * Math.exp(-k * t)) / end);
     }
 
+    /**
+     * The part of {@code start .. start + length} inside {@code 0 .. limit}, as
+     * {start, length}. The renderer crashes on a scissor that leaves the screen.
+     */
+    public static int[] onScreen(int start, int length, int limit) {
+        int from = Math.max(0, Math.min(start, limit));
+        int to = Math.max(from, Math.min(start + length, limit));
+        return new int[]{from, to - from};
+    }
+
     /** The slider value under {@code mouseX}, on a step from {@code min}. */
     public static float sliderValue(int mouseX, int x, int w, float min, float max, float step) {
         float fraction = Math.max(0f, Math.min(1f, (mouseX - x) / (float) Math.max(1, w)));

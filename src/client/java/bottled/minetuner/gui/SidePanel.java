@@ -76,6 +76,7 @@ final class SidePanel {
     private String draggingSlider;
     private long shownAt = System.nanoTime();
     private boolean onRight = true;
+    private int slide;
     private int screenW, screenH;
 
     SidePanel(Host host) {
@@ -264,7 +265,8 @@ final class SidePanel {
 
         var pose = g.pose();
         pose.pushMatrix();
-        pose.translate(slideOffset(), 0f);
+        slide = Math.round((onRight ? 24f : -24f) * (1f - Ui.motion(shownAt)));
+        pose.translate(slide, 0f);
         Ui.card(g, x(), MARGIN, WIDTH, screenH - MARGIN * 2);
         if (list == null) {
             Ui.button(g, font, I18n.get("gui.minetuner.panel.new"), innerX(), nameY(), innerW(), Ui.CONTROL_H,
@@ -308,9 +310,13 @@ final class SidePanel {
         // Nothing hovers outside the clipped area.
         int hoverY = my >= top && my < top + h ? my : -1;
 
-        g.enableScissor(x(), top, x() + WIDTH, top + h);
-        // Shapes don't see that scissor, so they're told separately, slide-in offset included.
-        HudShapes.clip(x() + slideOffset(), top, WIDTH, h);
+        // While sliding in, part of the panel is off screen; the clip area must not be.
+        int[] across = Controls.onScreen(x() + slide, WIDTH, screenW);
+        int[] down = Controls.onScreen(top, h, screenH);
+        // The text scissor is moved by the pose, so it's given without the slide offset.
+        g.enableScissor(across[0] - slide, down[0], across[0] - slide + across[1], down[0] + down[1]);
+        // Shapes don't see that scissor, so they're told separately, in screen position.
+        HudShapes.clip(across[0], down[0], across[1], down[1]);
         for (int i = offset / ROW_H; i < rows.size() && i * ROW_H - offset < h; i++) {
             renderRow(g, font, mx, hoverY, rows.get(i), top + i * ROW_H - offset);
         }
@@ -331,8 +337,8 @@ final class SidePanel {
             Ui.button(g, font, row.label(), x, y, innerW(), Ui.CONTROL_H,
                     Ui.isOver(mx, my, x, y, innerW(), Ui.CONTROL_H));
         } else if (row.control() instanceof Category category) {
-            Ui.text(g, font, (category.open() ? "▾ " : "▸ ") + row.label(), x, y + 6, innerW(),
-                    ModernPalette.VALUE);
+            Ui.header(g, font, row.label(), category.open(), x, y, innerW(),
+                    Ui.isOver(mx, my, x, y, innerW(), Ui.CONTROL_H));
         } else if (row.control() instanceof Toggle toggle) {
             boolean chip = toggle.graph() != null;
             Ui.text(g, font, row.label(), x, y + 4,
@@ -359,10 +365,6 @@ final class SidePanel {
 
     private int chipX() {
         return innerX() + innerW() - Ui.TOGGLE_W - GAP - CHIP_W;
-    }
-
-    private int slideOffset() {
-        return Math.round((onRight ? 24f : -24f) * (1f - Ui.motion(shownAt)));
     }
 
     // --- Input ---

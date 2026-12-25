@@ -6,6 +6,8 @@
 - Style setting per list. New lists are Modern; existing lists stay on Legacy.
 
 ### Fixed
+- Fixed a crash when the editor's side panel slid in from the left.
+- Category headers in the side panel are solid bars, and the editor's control hints are gone.
 - Values in Modern lists stay on the right edge instead of drifting inward after being wider.
 - Text above a Modern graph no longer overhangs the card, and reads as name and value like other rows.
 - Selecting a list no longer clears its center snapping.

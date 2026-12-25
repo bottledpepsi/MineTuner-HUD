@@ -31,8 +31,8 @@ public final class HudText {
         return Math.max(1, Math.round(window.getWidth() / (float) Math.max(1, window.getGuiScaledWidth())));
     }
 
-    private static Component inter(String content, int scale) {
-        String id = "inter_regular_" + 9 * scale;
+    private static Component inter(String content, boolean bold, int scale) {
+        String id = (bold ? "inter_semibold_" : "inter_regular_") + 9 * scale;
         Style style = FONTS.computeIfAbsent(id, key -> Style.EMPTY.withFont(
                 new FontDescription.Resource(Identifier.fromNamespaceAndPath("minetuner", key))));
         return Component.literal(content).withStyle(style);
@@ -41,20 +41,20 @@ public final class HudText {
     public static int width(Font font, String content) {
         if (MineTunerConfig.getInstance().vanillaFont) return font.width(content);
         int scale = Math.min(MAX_FONT_SCALE, guiScale());
-        return (font.width(inter(content, scale)) + scale - 1) / scale;
+        return (font.width(inter(content, false, scale)) + scale - 1) / scale;
     }
 
     public static void draw(GuiGraphicsExtractor graphics, Font font, String content, int x, int y,
-                            int color) {
+                            int color, boolean bold) {
         if (MineTunerConfig.getInstance().vanillaFont) {
-            graphics.text(font, content, x, y, color, false);
+            graphics.text(font, bold ? "§l" + content : content, x, y, color, false);
             return;
         }
         int scale = Math.min(MAX_FONT_SCALE, guiScale());
         var pose = graphics.pose();
         pose.pushMatrix();
         pose.scale(1f / scale, 1f / scale);
-        graphics.text(font, inter(content, scale), x * scale, (y + 7) * scale - 7, color, false);
+        graphics.text(font, inter(content, bold, scale), x * scale, (y + 7) * scale - 7, color, false);
         pose.popMatrix();
     }
 }
