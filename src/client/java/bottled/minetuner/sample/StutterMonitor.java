@@ -28,6 +28,8 @@ public final class StutterMonitor {
     private static int chunks;
     private static boolean enabled = true;
     private static boolean menuOpen;
+    /** False until a frame has been watched, so the counters have somewhere to count from. */
+    private static boolean counting;
 
     static {
         for (int i = 0; i < BACKGROUND.length; i++) {
@@ -52,7 +54,11 @@ public final class StutterMonitor {
 
     /** Called at the end of every frame. */
     public static void onFrame(float frameMs, long nanos) {
-        if (!enabled) return;
+        if (!enabled) {
+            counting = false;
+            chunks = 0;
+            return;
+        }
 
         long newPauses = 0, newPauseMs = 0, newCycles = 0;
         for (int i = 0; i < BACKGROUND.length; i++) {
@@ -66,7 +72,7 @@ public final class StutterMonitor {
         }
 
         // Menus hitch for their own reasons, and aren't what the player is asking about.
-        if (!menuOpen && DETECTOR.isHitch(frameMs)) {
+        if (!menuOpen && DETECTOR.isHitch(frameMs) && counting) {
             RECENT.addFirst(new Stutter(nanos, frameMs,
                     newPauses - pauses, newPauseMs - pauseMs, newCycles - cycles, chunks));
             if (RECENT.size() > KEPT) RECENT.removeLast();
@@ -75,6 +81,7 @@ public final class StutterMonitor {
         pauseMs = newPauseMs;
         cycles = newCycles;
         chunks = 0;
+        counting = true;
     }
 
     /** Newest first. */
@@ -86,5 +93,6 @@ public final class StutterMonitor {
         DETECTOR.reset();
         RECENT.clear();
         chunks = 0;
+        counting = false;
     }
 }

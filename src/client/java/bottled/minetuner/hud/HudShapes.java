@@ -8,8 +8,18 @@ import net.minecraft.client.gui.navigation.ScreenRectangle;
 public final class HudShapes {
 
     private static ScreenRectangle clip;
+    private static float opacity = 1f;
 
     private HudShapes() {
+    }
+
+    /** Fades later shapes and menu text, from 0 to 1. Set it back to 1 afterwards. */
+    public static void opacity(float value) {
+        opacity = Math.max(0f, Math.min(1f, value));
+    }
+
+    static int faded(int color) {
+        return (color & 0x00FFFFFF) | Math.round((color >>> 24) * opacity) << 24;
     }
 
     /**
@@ -52,7 +62,7 @@ public final class HudShapes {
                                    int radius, int color) {
         float scale = HudText.guiScale();
         ShapeMesh mesh = new ShapeMesh();
-        mesh.roundedRect(x * scale, y * scale, w * scale, h * scale, radius * scale, color);
+        mesh.roundedRect(x * scale, y * scale, w * scale, h * scale, radius * scale, faded(color));
         var pose = graphics.pose();
         pose.pushMatrix();
         pose.scale(1f / scale, 1f / scale);

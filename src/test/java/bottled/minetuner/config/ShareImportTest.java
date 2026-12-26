@@ -51,8 +51,8 @@ class ShareImportTest {
     @Test
     void hostileValuesAreRepaired() {
         MineTunerConfig cfg = MineTunerConfig.load();
-        String code = ShareCode.encode("{\"lists\":[null,{\"textScale\":1e9,\"statOrder\":null,"
-                + "\"statSettings\":{\"FPS\":null},\"anchorFracX\":50}]}");
+        String code = ShareCode.encode("[null,{\"textScale\":1e9,\"statOrder\":null,"
+                + "\"statSettings\":{\"FPS\":null},\"anchorFracX\":50}]");
         assertEquals(1, cfg.importLists(code));
         MineTunerConfig.StatListConfig added = cfg.lists.get(1);
         assertTrue(added.textScale <= cfg.textScaleMax);
@@ -68,5 +68,54 @@ class ShareImportTest {
             assertThrows(IllegalArgumentException.class, () -> cfg.importLists(bad), bad);
         }
         assertEquals(1, cfg.lists.size());
+    }
+    @Test
+    void aTypicalCodeIsShortAndRebuildsEverything() {
+        MineTunerConfig cfg = MineTunerConfig.load();
+        MineTunerConfig.StatListConfig list = cfg.createList();
+        list.name = "PvP HUD";
+        list.anchorCorner = MineTunerConfig.Corner.TOP_RIGHT;
+        list.anchorFracX = 0.00625;
+        list.anchorFracY = 0.0125;
+        for (var stat : List.of(MineTunerConfig.Stat.PING, MineTunerConfig.Stat.FPS_1PCT_LOW)) {
+            list.setEnabled(stat, true);
+        }
+        list.statOrder.remove("PING");
+        list.statOrder.add(0, "PING");
+        list.statOrder.remove("FPS_1PCT_LOW");
+        list.statOrder.add(3, "FPS_1PCT_LOW");
+        list.getStatSettings(MineTunerConfig.Stat.FPS).renderAsGraph = true;
+
+        String code = cfg.shareCode(List.of(list));
+
+        assertTrue(code.length() < 200, code.length() + " characters: " + code);
+        assertSameList(cfg, list, code);
+    }
+
+    @Test
+    void aHeavilyChangedListStillRebuildsExactly() {
+        MineTunerConfig cfg = MineTunerConfig.load();
+        MineTunerConfig.StatListConfig list = cfg.lists.get(0);
+        java.util.Collections.shuffle(list.statOrder, new java.util.Random(7));
+        list.style = MineTunerConfig.ListStyle.LEGACY;
+        list.textScale = 0.7f;
+        list.useTemplate = true;
+        list.templateLines.add("&a{fps} \u00fc");
+        list.getThreshold(MineTunerConfig.Stat.FPS).enabled = true;
+        list.getThreshold(MineTunerConfig.Stat.FPS).goodMin = 144.5f;
+        list.getStatSettings(MineTunerConfig.Stat.CPU).graphStyle.window = MineTunerConfig.GraphWindow.SECONDS_60;
+
+        assertSameList(cfg, list, cfg.shareCode(List.of(list)));
+    }
+
+    private static void assertSameList(MineTunerConfig cfg, MineTunerConfig.StatListConfig original, String code) {
+        original.backFill(); // defaults a fresh list fills in lazily
+        cfg.importLists(code);
+        var gson = new com.google.gson.Gson();
+        var expected = gson.toJsonTree(original).getAsJsonObject();
+        var actual = gson.toJsonTree(cfg.lists.get(cfg.lists.size() - 1)).getAsJsonObject();
+        expected.remove("id");
+        actual.remove("id");
+        assertEquals(expected, actual);
     }
 }

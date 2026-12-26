@@ -2,6 +2,7 @@ package bottled.minetuner.gui;
 
 import bottled.minetuner.config.MineTunerConfig;
 import bottled.minetuner.core.Controls;
+import bottled.minetuner.core.EditBuffer;
 import bottled.minetuner.core.ModernPalette;
 import bottled.minetuner.hud.HudShapes;
 import bottled.minetuner.hud.HudText;
@@ -82,6 +83,65 @@ final class Ui {
         HudShapes.roundedRect(g, x, y + 6, w, 4, 2, HOVER);
         HudShapes.roundedRect(g, x, y + 6, filled, 4, 2, ModernPalette.ACCENT);
         HudShapes.roundedRect(g, x + filled - 4, y + 4, 8, 8, 4, ModernPalette.VALUE);
+    }
+
+    private static final long CARET_BLINK_NANOS = 530_000_000L;
+
+    /** A one-line text field. Long text scrolls so the caret stays in view. */
+    static void field(GuiGraphicsExtractor g, Font font, EditBuffer buffer, boolean focused, String placeholder,
+                      int x, int y, int w) {
+        surface(g, x, y, w, CONTROL_H, false, focused);
+        int room = w - 8;
+        if (!focused && buffer.isEmpty()) {
+            text(g, font, placeholder, x + 4, y + 4, room, ModernPalette.LABEL);
+            return;
+        }
+        String left = buffer.textBeforeCursor(), right = buffer.textAfterCursor();
+        while (!left.isEmpty() && HudText.width(font, left) > room) {
+            left = left.substring(left.offsetByCodePoints(0, 1));
+        }
+        while (!right.isEmpty() && HudText.width(font, left + right) > room) {
+            right = right.substring(0, right.offsetByCodePoints(right.length(), -1));
+        }
+        if (focused && buffer.hasSelection()) {
+            int all = Math.min(room, HudText.width(font, left + right));
+            HudShapes.roundedRect(g, x + 3, y + 3, all + 2, CONTROL_H - 6, 2, 0x660A84FF);
+        }
+        HudText.draw(g, font, left + right, x + 4, y + 4, ModernPalette.VALUE, false);
+        if (focused && System.nanoTime() / CARET_BLINK_NANOS % 2 == 0) {
+            HudShapes.roundedRect(g, x + 4 + HudText.width(font, left), y + 3, 1, CONTROL_H - 6, 0,
+                    ModernPalette.VALUE);
+        }
+    }
+
+    /** A minus on the left, a plus on the right, the value between. */
+    static void stepper(GuiGraphicsExtractor g, Font font, String value, int x, int y, int w) {
+        surface(g, x, y, w, CONTROL_H, false, false);
+        centered(g, font, "\u2212", x + CONTROL_H / 2, y + 4, CONTROL_H, ModernPalette.VALUE);
+        centered(g, font, "+", x + w - CONTROL_H / 2, y + 4, CONTROL_H, ModernPalette.VALUE);
+        centered(g, font, value, x + w / 2, y + 4, w - CONTROL_H * 2, ModernPalette.VALUE);
+    }
+
+    /** A settings cog, drawn as a toothed ring so it needs no font glyph. */
+    static void cog(GuiGraphicsExtractor g, int x, int y, boolean active, boolean hovered) {
+        surface(g, x, y, CONTROL_H, CONTROL_H, active, hovered);
+        int cx = x + CONTROL_H / 2, cy = y + CONTROL_H / 2;
+        int color = ModernPalette.VALUE;
+        HudShapes.roundedRect(g, cx - 1, cy - 6, 2, 12, 1, color);
+        HudShapes.roundedRect(g, cx - 6, cy - 1, 12, 2, 1, color);
+        for (int dx = -1; dx <= 1; dx += 2) {
+            for (int dy = -1; dy <= 1; dy += 2) HudShapes.roundedRect(g, cx + dx * 3 - 1, cy + dy * 3 - 1, 2, 2, 1, color);
+        }
+        HudShapes.roundedRect(g, cx - 4, cy - 4, 8, 8, 4, color);
+        HudShapes.roundedRect(g, cx - 2, cy - 2, 4, 4, 2, active ? ModernPalette.ACCENT : CARD | 0xFF000000);
+    }
+
+    /** Three short lines: this can be picked up. */
+    static void grip(GuiGraphicsExtractor g, int x, int y, boolean hovered) {
+        for (int i = 0; i < 3; i++) {
+            HudShapes.roundedRect(g, x + 1, y + 4 + i * 3, 10, 1, 0,
+                    hovered ? ModernPalette.VALUE : ModernPalette.LABEL);
+        }
     }
 
     /** {@code text} from the left, shortened with an ellipsis if wider than {@code max}. */

@@ -9,6 +9,10 @@ import bottled.minetuner.hud.TemplateEngine;
 import bottled.minetuner.stat.StatDefinition;
 import bottled.minetuner.stat.StatRegistry;
 import com.google.gson.Gson;
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
 import com.google.gson.GsonBuilder;
 import net.fabricmc.loader.api.FabricLoader;
 
@@ -37,6 +41,7 @@ public class MineTunerConfig {
      * Also the permanent fallback for a dangling {@link #defaultThemeName}.
      */
     public static final String BUILTIN_DEFAULT_THEME = "Classic";
+    private static final Gson GSON_COMPACT = new Gson();
     private static final Gson GSON =
             new GsonBuilder().setPrettyPrinting().create();
     /**
@@ -99,30 +104,7 @@ public class MineTunerConfig {
      */
     public volatile int hardwareSensorRequestTimeoutMs = 300;
 
-    public int reorderPanelMaxVisibleRows = 16;
-    /**
-     * Height, in pixels, of one row in every editor panel (stat rows, menu rows, etc).
-     */
-    public int panelRowHeight = 13;
-    /**
-     * Width, in pixels, of the standard (narrow) editor panels.
-     */
-    public int panelWidth = 160;
-
-    // Previously hardcoded constants scattered across the editor's panel
-    // classes (ReorderPanel, PanelChrome, MineTunerGuiScreen). Centralized here so
-    // they're both a single source of truth for the panels and editable from
-    // the Cloth Config screen (bottled.minetuner.config.cloth). Defaults below
-    // exactly match the old hardcoded values, so existing configs behave
-    // identically until a user opts into changing them.
-    /**
-     * Width, in pixels, of the wider "Edit Stats" reorder panel.
-     */
-    public int widePanelWidth = 216;
-    /**
-     * Inner padding, in pixels, applied on all sides of every editor panel.
-     */
-    public int panelPadding = 4;
+    // Editor tuning, editable from the Cloth Config screen.
     /**
      * Distance, in pixels, within which a dragged list snaps to the screen's
      * edges/center lines (see {@link SnapX}/{@link SnapY}).
@@ -342,15 +324,25 @@ public class MineTunerConfig {
 
     private static final int MAX_SHARED_LISTS = 16;
 
-    /** What a share code holds: whole lists, each with its own look. */
-    private static final class Shared {
-        List<StatListConfig> lists;
+    /** Lists as text for a chat message: each list's differences from a new one. */
+    public String shareCode(List<StatListConfig> shared) {
+        JsonObject defaults = newListTree();
+        JsonArray out = new JsonArray();
+        for (StatListConfig list : shared) {
+            JsonObject tree = GSON.toJsonTree(list).getAsJsonObject();
+            tree.remove("id"); // the receiver assigns its own
+            out.add(ShareDiff.diff(defaults, tree));
+        }
+        return ShareCode.encode(GSON_COMPACT.toJson(out));
     }
 
-    public String shareCode(List<StatListConfig> shared) {
-        Shared s = new Shared();
-        s.lists = shared;
-        return ShareCode.encode(GSON.toJson(s));
+    /** What a code's lists are compared against: an untouched list. */
+    private static JsonObject newListTree() {
+        StatListConfig fresh = new StatListConfig(0);
+        fresh.backFill();
+        JsonObject tree = GSON.toJsonTree(fresh).getAsJsonObject();
+        tree.remove("id");
+        return tree;
     }
 
     /**
@@ -360,13 +352,13 @@ public class MineTunerConfig {
     public int importLists(String code) {
         List<StatListConfig> added = new ArrayList<>();
         try {
-            Shared shared = GSON.fromJson(ShareCode.decode(code), Shared.class);
-            if (shared != null && shared.lists != null) {
-                for (StatListConfig list : shared.lists) {
-                    if (list == null || added.size() == MAX_SHARED_LISTS) continue;
-                    repair(list);
-                    added.add(list);
-                }
+            JsonObject defaults = newListTree();
+            for (JsonElement patch : JsonParser.parseString(ShareCode.decode(code)).getAsJsonArray()) {
+                if (!patch.isJsonObject() || added.size() == MAX_SHARED_LISTS) continue;
+                StatListConfig list = GSON.fromJson(
+                        ShareDiff.apply(defaults, patch.getAsJsonObject()), StatListConfig.class);
+                repair(list);
+                added.add(list);
             }
         } catch (RuntimeException e) { // Gson's parse errors are unchecked
             throw new IllegalArgumentException("unusable share code", e);
@@ -400,25 +392,18 @@ public class MineTunerConfig {
 
     /**
      * Clamps every GUI/hardware-sensor tuning field to a sane floor (and, where it
-     * makes sense — e.g. widePanelWidth vs. panelWidth, textScaleMax vs. textScaleMin —
+     * makes sense — e.g. textScaleMax vs. textScaleMin —
      * to be no smaller than a related field), so a hand-edited or corrupted config
      * value can't produce a broken layout or a runaway polling loop.
      */
     public void clampGuiTuning() {
         hudScale = Sanitize.clamp(hudScale, 0.75f, 2.0f, 1.0f);
-        reorderPanelMaxVisibleRows = Math.max(3, reorderPanelMaxVisibleRows);
-        panelRowHeight = Math.max(6, panelRowHeight);
-        panelWidth = Math.max(60, panelWidth);
-        widePanelWidth = Math.max(panelWidth, widePanelWidth);
-        panelPadding = Math.max(0, panelPadding);
         dragSnapThresholdPx = Math.max(0, dragSnapThresholdPx);
         textScaleMin = Math.max(0.1f, textScaleMin);
         textScaleMax = Math.max(textScaleMin, textScaleMax);
         hardwareSensorPollIntervalMs = Math.max(100, hardwareSensorPollIntervalMs);
         hardwareSensorRequestTimeoutMs = Math.max(50, hardwareSensorRequestTimeoutMs);
 
-        bottled.minetuner.gui.render.PanelChrome.syncFromConfig(this);
-        bottled.minetuner.gui.panel.ReorderPanel.syncFromConfig(this);
     }
 
     /**
@@ -463,7 +448,6 @@ public class MineTunerConfig {
         lists.removeIf(l -> l.id == id);
         TemplateEngine.invalidate(id); // drop any cached template parse/warn state for the deleted list.
         bottled.minetuner.hud.HudMotion.clear(id); // evict pulse state — ids are never reused, so it would leak otherwise.
-        bottled.minetuner.gui.panel.TemplateListPanel.clear(id); // evict template-panel confirm/rollout state too.
     }
 
     /**
@@ -860,6 +844,18 @@ public class MineTunerConfig {
             this.enabled = enabled;
             this.goodMin = goodMin;
             this.warnMin = warnMin;
+        }
+
+        /** Moves one cutoff, pushing the other along if they would cross. */
+        public void step(boolean good, float by, boolean higherIsBetter) {
+            float next = Math.max(0f, Math.round(((good ? goodMin : warnMin) + by) * 10f) / 10f);
+            if (good) goodMin = next;
+            else warnMin = next;
+            if (higherIsBetter ? warnMin > goodMin : warnMin < goodMin) {
+                if (good) warnMin = goodMin;
+                else goodMin = warnMin;
+            }
+            normalize(higherIsBetter);
         }
 
         public ThresholdSettings copy() {

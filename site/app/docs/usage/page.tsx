@@ -31,30 +31,26 @@ export default function UsageDocsPage() {
         <DocsTable
           headers={['Action', 'Result']}
           rows={[
-            ['Left-drag a list', 'Move the list. It snaps near screen edges and center lines.'],
-            ['Right-click a list', 'Open the context menu for that list.'],
-            ['Right-click empty space', 'Add a new list at that position, or open the full config screen.'],
+            ['Click a list', 'Open the sidebar for it.'],
+            ['Left-drag a list', 'Move the list. It snaps to the screen center lines.'],
+            ['Click empty space', 'Close the sidebar.'],
+            ['Click the list name in the sidebar', 'Rename it. Enter or a click elsewhere saves, Escape cancels.'],
             ['Escape', 'Close the editor and save pending changes.'],
           ]}
         />
-        <p>Each list context menu has four actions:</p>
+        <p>
+          The bar above the hotbar applies to the whole mod: show or hide all lists, Minecraft font,
+          Reduce motion, New list, Stutters and Benchmarks.
+        </p>
+        <p>The sidebar has two tabs, with Copy and Delete above them:</p>
         <ul className="list-disc space-y-2 pl-5">
           <li>
-            <strong>Edit Stats.</strong> Opens a searchable panel grouped by performance, player,
-            world, and position. Toggle stats, reorder them, and set label prefixes, decimals, graph
-            mode, and custom thresholds. When Template Mode is active, this action opens Edit
-            Template Lines instead.
+            <strong>Stats.</strong> Search, toggle and drag stats into order. The cog on a stat sets
+            its label prefix, decimals, graph and custom limits.
           </li>
           <li>
-            <strong>Appearance.</strong> Controls rename, background, text shadow, custom text
-            color, text scale from 0.5 to 2.0, Theme selection, Template Mode toggle, and horizontal
-            or vertical snap.
-          </li>
-          <li>
-            <strong>Duplicate.</strong> Copies the list with its stats and settings.
-          </li>
-          <li>
-            <strong>Delete.</strong> Removes the list after confirmation.
+            <strong>Look.</strong> Style, background, text shadow, size, graph time, custom color,
+            themes, template mode with its lines, and share codes.
           </li>
         </ul>
       </DocsSection>
@@ -66,12 +62,12 @@ export default function UsageDocsPage() {
           stats, stat order, list name, or screen position. Applying a theme never moves a list or
           removes stats.
         </p>
-        <p>Open Appearance, then Theme, to manage themes:</p>
+        <p>Themes are in the sidebar&rsquo;s Look tab:</p>
         <ul className="list-disc space-y-2 pl-5">
           <li>Click any theme name to apply it to the selected list.</li>
           <li>
-            Click + Save as new theme, type a name, and press Enter. Reusing an existing user theme
-            name updates that theme in place.
+            Click Save as theme, type a name, and press Enter. Reusing an existing user theme name
+            updates that theme in place.
           </li>
           <li>
             Click the delete button next to a user theme to remove it. Built-in themes cannot be
@@ -95,16 +91,15 @@ export default function UsageDocsPage() {
       <DocsSection id="overlay" title="Toggling the overlay">
         <p>
           The Toggle Overlay keybind is unbound by default. Bind it in Controls settings to hide or
-          show the HUD without opening the editor. The editor still previews your lists when the
-          overlay is hidden.
+          show the HUD without opening the editor. Show lists in the editor&rsquo;s bottom bar does the
+          same; hidden lists are hidden in the editor too.
         </p>
       </DocsSection>
 
       <DocsSection id="config" title="Settings screen and config file">
         <p>
-          Open the Cloth Config screen with <DocsInlineCode>/minetuner config</DocsInlineCode>,
-          through ModMenu if installed, or by right-clicking empty space in the editor and choosing
-          Open Full Config.
+          Open the Cloth Config screen with <DocsInlineCode>/minetuner config</DocsInlineCode> or
+          through ModMenu if installed.
         </p>
         <p>
           Settings save atomically to{' '}

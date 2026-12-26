@@ -41,7 +41,7 @@ public final class MineTunerClothConfigScreen {
         // via its save consumer, and this single runnable is what actually
         // persists all of them to disk together.
         builder.setSavingRunnable(() -> {
-            cfg.save(); // also re-clamps + re-syncs PanelChrome/ReorderPanel.
+            cfg.save(); // also re-clamps.
             HardwareSensorPoller.reconcileWithConfig(); // picks up enabled/baseUrl/timeout changes live, no restart.
         });
 
@@ -149,36 +149,6 @@ public final class MineTunerClothConfigScreen {
         ConfigCategory gui = builder.getOrCreateCategory(Component.translatable("gui.minetuner.cloth.category.gui_tuning"));
 
         gui.addEntry(eb.startTextDescription(Component.translatable("gui.minetuner.cloth.gui_tuning.description")).build());
-
-        gui.addEntry(eb.startIntSlider(Component.translatable("gui.minetuner.cloth.reorder_panel_max_visible_rows"), cfg.reorderPanelMaxVisibleRows, 3, 60)
-                .setDefaultValue(16)
-                .setTooltip(Component.translatable("gui.minetuner.cloth.reorder_panel_max_visible_rows.tooltip"))
-                .setSaveConsumer(v -> cfg.reorderPanelMaxVisibleRows = v)
-                .build());
-
-        gui.addEntry(eb.startIntSlider(Component.translatable("gui.minetuner.cloth.panel_row_height"), cfg.panelRowHeight, 6, 40)
-                .setDefaultValue(13)
-                .setTooltip(Component.translatable("gui.minetuner.cloth.panel_row_height.tooltip"))
-                .setSaveConsumer(v -> cfg.panelRowHeight = v)
-                .build());
-
-        gui.addEntry(eb.startIntSlider(Component.translatable("gui.minetuner.cloth.panel_width"), cfg.panelWidth, 60, 400)
-                .setDefaultValue(160)
-                .setTooltip(Component.translatable("gui.minetuner.cloth.panel_width.tooltip"))
-                .setSaveConsumer(v -> cfg.panelWidth = v)
-                .build());
-
-        gui.addEntry(eb.startIntSlider(Component.translatable("gui.minetuner.cloth.wide_panel_width"), cfg.widePanelWidth, 60, 500)
-                .setDefaultValue(216)
-                .setTooltip(Component.translatable("gui.minetuner.cloth.wide_panel_width.tooltip"))
-                .setSaveConsumer(v -> cfg.widePanelWidth = v)
-                .build());
-
-        gui.addEntry(eb.startIntSlider(Component.translatable("gui.minetuner.cloth.panel_padding"), cfg.panelPadding, 0, 20)
-                .setDefaultValue(4)
-                .setTooltip(Component.translatable("gui.minetuner.cloth.panel_padding.tooltip"))
-                .setSaveConsumer(v -> cfg.panelPadding = v)
-                .build());
 
         gui.addEntry(eb.startIntSlider(Component.translatable("gui.minetuner.cloth.drag_snap_threshold"), cfg.dragSnapThresholdPx, 0, 40)
                 .setDefaultValue(6)

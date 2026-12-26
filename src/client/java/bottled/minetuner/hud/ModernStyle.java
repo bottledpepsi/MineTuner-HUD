@@ -57,15 +57,23 @@ final class ModernStyle implements HudStyle {
         return vanilla() ? layout.vanillaScale(value) : 1;
     }
 
-    /** Draws with the baseline at {@code baseline}; Minecraft's text origin is 7 px above it. */
+    private static final int SHADOW = 0xC0000000;
+
+    /**
+     * Draws with the baseline at {@code baseline}; Minecraft's text origin is 7 px above it.
+     * {@code shadow} is its offset in screen pixels, 0 for none. Minecraft's own shadow is one
+     * pixel of a darkened text color, which can't be seen on the dark card.
+     */
     private static void put(GuiGraphicsExtractor graphics, Font font, Component content, int x, int baseline,
-                            int zoom, int color, boolean shadow) {
+                            int zoom, int color, int shadow) {
         var pose = graphics.pose();
-        pose.pushMatrix();
-        pose.translate(x, baseline - 7 * zoom);
-        pose.scale(zoom, zoom);
-        graphics.text(font, content, 0, 0, color, shadow);
-        pose.popMatrix();
+        for (int offset = shadow; offset >= 0; offset -= Math.max(1, shadow)) {
+            pose.pushMatrix();
+            pose.translate(x + offset, baseline - 7 * zoom + offset);
+            pose.scale(zoom, zoom);
+            graphics.text(font, content, 0, 0, offset > 0 ? SHADOW : color, false);
+            pose.popMatrix();
+        }
     }
 
     /** Real pixels per GUI pixel. */
@@ -86,8 +94,8 @@ final class ModernStyle implements HudStyle {
     }
 
     private static Measured measure(Font font, LineCache cache, MineTunerConfig.StatListConfig cfg) {
-        float textScale = cfg.textScale <= 0f ? 1f : cfg.textScale;
-        ModernLayout layout = ModernLayout.of(MineTunerConfig.getInstance().hudScale * textScale);
+        // HUD size only: a list's saved text size belongs to Legacy and has no control here.
+        ModernLayout layout = ModernLayout.of(MineTunerConfig.getInstance().hudScale);
         long now = System.nanoTime();
         List<ModernLayout.Row> rows = new ArrayList<>(cache.rowKinds().size());
         int textIndex = 0;
@@ -142,7 +150,7 @@ final class ModernStyle implements HudStyle {
         ModernLayout layout = measured.layout();
         ModernLayout.Card card = measured.card();
         // Without a card, a shadow keeps white text readable over snow and sky.
-        boolean shadow = !cfg.showBackground || cfg.textShadow;
+        int shadow = !cfg.showBackground || cfg.textShadow ? Math.max(1, layout.px(2)) : 0;
 
         var pose = graphics.pose();
         pose.pushMatrix();
@@ -246,7 +254,7 @@ final class ModernStyle implements HudStyle {
 
     private static void drawGraph(GuiGraphicsExtractor graphics, Font font, ModernLayout layout,
                                   LineCache.GraphEntry entry, int x, int y, int w, int h,
-                                  boolean shadow) {
+                                  int shadow) {
         MineTunerConfig.GraphStyle style = entry.style();
         ShapeMesh mesh = new ShapeMesh();
         int header = headerHeight(layout, style);
@@ -322,7 +330,7 @@ final class ModernStyle implements HudStyle {
     /** Name on the left, current value on the right, and the range between them if asked for. */
     private static void drawHeader(GuiGraphicsExtractor graphics, Font font, ModernLayout layout,
                                    LineCache.GraphEntry entry, GraphData data, int x, int y, int w,
-                                   boolean shadow) {
+                                   int shadow) {
         int valueZoom = zoom(layout, true);
         int labelZoom = zoom(layout, false);
         int baseline = y + (vanilla() ? 7 * valueZoom : Math.round(layout.valuePx * 0.727f));

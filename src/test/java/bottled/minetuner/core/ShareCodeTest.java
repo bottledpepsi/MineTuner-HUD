@@ -10,13 +10,13 @@ class ShareCodeTest {
     void roundTripsEvenWhenWrapped() {
         String json = "{\"name\":\"Ünïcode – list\"}";
         String code = ShareCode.encode(json);
-        assertTrue(code.startsWith("MT1:"));
+        assertTrue(code.startsWith("MT2:"));
         assertEquals(json, ShareCode.decode(code.substring(0, 10) + "\n " + code.substring(10)));
     }
 
     @Test
     void rejectsAnythingElse() {
-        for (String bad : new String[]{null, "", "hello", "MT1:!!!", "MT1:aGVsbG8"}) {
+        for (String bad : new String[]{null, "", "hello", "MT2:!!!", "MT2:aGVsbG8"}) {
             assertThrows(IllegalArgumentException.class, () -> ShareCode.decode(bad), String.valueOf(bad));
         }
         String bomb = ShareCode.encode("a".repeat(1_000_000));

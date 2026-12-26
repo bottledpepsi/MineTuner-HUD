@@ -1,14 +1,15 @@
 ## Unreleased
 
 ### Added
-- Share codes: copy one list or all of them as text from the side panel's Look tab, and paste a code to add its lists beside yours.
+- Share codes: copy one list or all of them as short text from the sidebar's Look tab, and paste a code to add its lists beside yours.
 - Compare saved benchmark runs: the benchmark screen's Compare runs button shows two side by side with their frametimes overlaid.
-- Stutter detector: frames far slower than usual are listed in the side panel's Stutters tab and marked on Modern frametime graphs, with any garbage collection or chunk loading seen in the same frame. These are coincidences, not causes.
+- Stutter detector: frames far slower than usual are listed on the Stutters screen and marked on Modern frametime graphs, with any garbage collection or chunk loading seen in the same frame. These are coincidences, not causes.
 - First-run presets (Minimal, PvP, Builder, Performance), offered when you first enter a world. Existing configs are not offered one and keep their lists.
 - Modern style: a rounded dark card with Inter text (SIL OFL 1.1), white values with orange or red only for problems, and smooth graphs. It is laid out in screen pixels, with its own HUD size setting.
 - Style setting per list. New lists are Modern; existing lists stay on Legacy.
 
 ### Fixed
+- Modern lists have a text shadow you can see, and no longer read the saved text size.
 - Fixed a crash when the editor's side panel slid in from the left.
 - Category headers in the side panel are solid bars, and the editor's control hints are gone.
 - Values in Modern lists stay on the right edge instead of drifting inward after being wider.
@@ -16,9 +17,13 @@
 - Selecting a list no longer clears its center snapping.
 
 ### Changed
-- The side panel uses Inter, groups stats into collapsible categories, scrolls smoothly to its bottom edge, has an inline graph button, and hides while a list is dragged.
+- The side panel uses Inter, lists stats in their own order with search, a settings cog, a toggle and a drag handle, scrolls smoothly, and fades out while a list is dragged.
 - Added a Minecraft font setting for Modern lists and menus.
-- The editor has a side panel with live preview, replacing the list, empty-space and delete popup menus. Click a list to edit it. New lists are made with the panel's New button.
+- The editor has a side panel with live preview, replacing the list, empty-space and delete popup menus. Click a list to edit it. Everything the old popup menus did is in the sidebar.
+- H opens the editor with nothing selected and a bar above the hotbar: show lists, Minecraft font, Reduce motion, new list, stutters and benchmarks.
+- Lists are renamed by typing over their name.
+- The benchmark and run comparison screens are rebuilt, with labelled graphs and explained numbers.
+- Removed the Cloth settings that only sized the old popup menus.
 - Added a Reduce motion setting.
 - The frametime graph plots every frame instead of the 500 ms average. All graphs draw each column's min and max, so short spikes stay visible, with peak dots on the line.
 - Graphs cover a fixed time window (10, 30 or 60 seconds, default 30) and scroll continuously.

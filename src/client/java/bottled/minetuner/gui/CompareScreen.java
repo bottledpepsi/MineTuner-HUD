@@ -8,6 +8,7 @@ import bottled.minetuner.core.FpsMath;
 import bottled.minetuner.core.ModernPalette;
 import bottled.minetuner.core.PercentileLowFps;
 import bottled.minetuner.hud.HudShapes;
+import bottled.minetuner.hud.HudText;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -20,15 +21,33 @@ import java.io.IOException;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 
-/** Two saved benchmark runs, their numbers side by side and their frametimes on one graph. */
+/**
+ * Two saved runs side by side: what they did in numbers, and their frametimes over the same
+ * time axis. The better of each pair is highlighted.
+ */
 public class CompareScreen extends Screen {
 
-    private static final int MARGIN = 8, PADDING = Ui.PADDING, MAX_W = 360, ROW_H = 20, LINE_H = 12;
-    private static final int[] COLORS = {ModernPalette.ACCENT, ModernPalette.VALUE};
-    private static final String[] STATS = {"avg_fps", "one_pct_low", "point_one_pct_low", "longest", "length"};
+    private static final int MARGIN = 8, PADDING = Ui.PADDING, MAX_W = 460, ROW_H = 18, LINE_H = 11, DONE_W = 80;
+    private static final int TABLE_W = 160, NAME_W = 70, BETTER = 0x6630D158;
+    private static final int[] COLORS = {ModernPalette.ACCENT, ModernPalette.WARN};
 
-    private record Run(float[] frames, double totalMs, String[] values) {
+    /** A row of the table; {@code better} is +1 if higher wins, -1 if lower does, 0 if neither. */
+    private record Stat(String key, int better, String unit) {
+    }
+
+    /** A heading and its rows. */
+    private record Group(String key, List<Stat> stats) {
+    }
+
+    private static final List<Group> GROUPS = List.of(
+            new Group("speed", List.of(new Stat("avg_fps", 1, ""), new Stat("one_pct_low", 1, ""),
+                    new Stat("point_one_pct_low", 1, ""))),
+            new Group("frametime", List.of(new Stat("average", -1, ""), new Stat("longest", -1, ""))),
+            new Group("run", List.of(new Stat("length", 0, " s"), new Stat("frames", 0, ""))));
+
+    private record Run(float[] frames, double totalMs, Map<String, Float> values) {
     }
 
     private List<Path> saved = List.of();
@@ -60,15 +79,21 @@ public class CompareScreen extends Screen {
         double total = BenchmarkRuns.totalMs(frames);
         var lows = PercentileLowFps.computeLows(frames,
                 MineTunerDataHolder.FPS_1LOW_MIN_SAMPLES, MineTunerDataHolder.FPS_01LOW_MIN_SAMPLES);
-        float longest = 0f;
+        float longest = frames.length == 0 ? Float.NaN : 0f;
         for (float ms : frames) longest = Math.max(longest, ms);
-        runs[slot] = new Run(frames, total, new String[]{number(FpsMath.averageFps(frames)),
-                number(lows.low1Pct()), number(lows.low01Pct()),
-                number(longest) + " ms", number((float) (total / 1000.0)) + " s"});
+        runs[slot] = new Run(frames, total, Map.of(
+                "avg_fps", FpsMath.averageFps(frames),
+                "one_pct_low", lows.low1Pct(),
+                "point_one_pct_low", lows.low01Pct(),
+                "average", frames.length == 0 ? Float.NaN : (float) (total / frames.length),
+                "longest", longest,
+                "length", (float) (total / 1000.0),
+                "frames", (float) frames.length));
     }
 
-    private static String number(float value) {
-        return Float.isNaN(value) ? "-" : String.format(Locale.ROOT, "%.1f", value);
+    private static String number(String key, float value) {
+        if (Float.isNaN(value)) return "-";
+        return String.format(Locale.ROOT, key.equals("frames") ? "%.0f" : "%.1f", value);
     }
 
     @Override
@@ -95,8 +120,13 @@ public class CompareScreen extends Screen {
         return cardW() - PADDING * 2;
     }
 
+    /** The legend's rows double as the pickers. */
     private static int pickerY(int slot) {
-        return MARGIN + PADDING + ROW_H + slot * ROW_H;
+        return MARGIN + PADDING + 22 + slot * ROW_H;
+    }
+
+    private int doneX() {
+        return (width - DONE_W) / 2;
     }
 
     private int doneY() {
@@ -111,64 +141,91 @@ public class CompareScreen extends Screen {
         Ui.card(g, innerX() - PADDING, MARGIN, cardW(), height - MARGIN * 2);
         int x = innerX();
         int w = innerW();
-        Ui.text(g, font, I18n.get("gui.minetuner.compare.title"), x, MARGIN + PADDING + 4, w, ModernPalette.VALUE);
-
+        Ui.text(g, font, text("title"), x, MARGIN + PADDING, w, ModernPalette.VALUE);
         if (saved.isEmpty()) {
-            Ui.centered(g, font, I18n.get("gui.minetuner.compare.none"), width / 2, height / 2 - 4, w,
-                    ModernPalette.LABEL);
+            Ui.centered(g, font, text("none"), width / 2, height / 2 - 4, w, ModernPalette.LABEL);
         } else {
+            Ui.text(g, font, text("hint"), x, MARGIN + PADDING + 11, w, ModernPalette.LABEL);
             for (int slot = 0; slot < 2; slot++) drawPicker(g, mx, my, slot);
-            int y = drawTable(g, pickerY(2) + 4);
-            drawGraph(g, x, y + 4, w, doneY() - y - 12);
+            int top = pickerY(2) + 2;
+            drawTable(g, x, top);
+            drawGraph(g, x + TABLE_W + 6, top, w - TABLE_W - 6, doneY() - top - 4);
         }
-        Ui.button(g, font, I18n.get("gui.minetuner.preset.done"), x, doneY(), w, Ui.CONTROL_H,
-                Ui.isOver(mx, my, x, doneY(), w, Ui.CONTROL_H));
+        Ui.button(g, font, I18n.get("gui.minetuner.preset.done"), doneX(), doneY(), DONE_W, Ui.CONTROL_H,
+                Ui.isOver(mx, my, doneX(), doneY(), DONE_W, Ui.CONTROL_H));
         super.extractRenderState(g);
+    }
+
+    private static String text(String key) {
+        return I18n.get("gui.minetuner.compare." + key);
     }
 
     private void drawPicker(GuiGraphicsExtractor g, int mx, int my, int slot) {
         int x = innerX();
         int y = pickerY(slot);
         int nextX = x + innerW() - Ui.CONTROL_H;
-        g.fill(x, y + 4, x + 8, y + 12, COLORS[slot]);
+        HudShapes.roundedRect(g, x, y + 4, 8, 8, 4, COLORS[slot]);
         Ui.button(g, font, "<", x + 12, y, Ui.CONTROL_H, Ui.CONTROL_H,
                 Ui.isOver(mx, my, x + 12, y, Ui.CONTROL_H, Ui.CONTROL_H));
         Ui.button(g, font, ">", nextX, y, Ui.CONTROL_H, Ui.CONTROL_H,
                 Ui.isOver(mx, my, nextX, y, Ui.CONTROL_H, Ui.CONTROL_H));
-        Ui.centered(g, font, saved.get(picked[slot]).getFileName().toString(), x + innerW() / 2, y + 4,
-                innerW() - 56, ModernPalette.VALUE);
+        String name = I18n.get("gui.minetuner.compare.run_" + (slot == 0 ? "a" : "b"),
+                BenchmarkRuns.label(saved.get(picked[slot])));
+        Ui.centered(g, font, name, x + innerW() / 2, y + 4, innerW() - 56, ModernPalette.VALUE);
     }
 
-    /** Returns the y below the table. */
-    private int drawTable(GuiGraphicsExtractor g, int y) {
-        int x = innerX();
-        int column = innerW() / 3;
-        for (int i = 0; i < STATS.length; i++, y += LINE_H) {
-            Ui.text(g, font, I18n.get("gui.minetuner.compare." + STATS[i]), x, y, column, ModernPalette.LABEL);
-            for (int slot = 0; slot < 2; slot++) {
-                Ui.text(g, font, runs[slot].values()[i], x + column * (slot + 1), y, column, COLORS[slot]);
+    private void drawTable(GuiGraphicsExtractor g, int x, int y) {
+        int column = (TABLE_W - NAME_W) / 2;
+        for (int slot = 0; slot < 2; slot++) {
+            Ui.text(g, font, slot == 0 ? "A" : "B", x + NAME_W + column * slot + 2, y, column, COLORS[slot]);
+        }
+        for (Group group : GROUPS) {
+            Ui.text(g, font, text("group." + group.key()), x, y, NAME_W + 2, ModernPalette.VALUE);
+            y += LINE_H;
+            for (Stat stat : group.stats()) {
+                drawStat(g, stat, x, y, column);
+                y += LINE_H;
             }
         }
-        return y;
+    }
+
+    private void drawStat(GuiGraphicsExtractor g, Stat stat, int x, int y, int column) {
+        float first = runs[0].values().get(stat.key()), second = runs[1].values().get(stat.key());
+        int winner = stat.better() == 0 ? -1 : BenchmarkRuns.better(first, second, stat.better() > 0);
+        Ui.text(g, font, text(stat.key()), x + 4, y, NAME_W - 4, ModernPalette.LABEL);
+        for (int slot = 0; slot < 2; slot++) {
+            int cx = x + NAME_W + column * slot;
+            if (slot == winner) HudShapes.roundedRect(g, cx, y - 2, column - 2, LINE_H, 3, BETTER);
+            Ui.text(g, font, number(stat.key(), slot == 0 ? first : second) + stat.unit(), cx + 2, y,
+                    column - 4, ModernPalette.VALUE);
+        }
     }
 
     private void drawGraph(GuiGraphicsExtractor g, int x, int y, int w, int h) {
-        if (h < 16) return; // no room on a very short window
+        if (h < 48 || w < 60) return; // no room on a very small window
         Ui.surface(g, x, y, w, h, false, false);
         double span = Math.max(runs[0].totalMs(), runs[1].totalMs());
-        int columns = w;
         float[][] data = new float[2][];
         float top = 1f;
         for (int slot = 0; slot < 2; slot++) {
-            data[slot] = BenchmarkRuns.columns(runs[slot].frames(), span, columns);
+            data[slot] = BenchmarkRuns.columns(runs[slot].frames(), span, w - 8);
             for (float v : data[slot]) {
                 if (v > top) top = v;
             }
         }
+        Ui.text(g, font, text("axis.frametime"), x + 4, y + 2, w - 8, ModernPalette.VALUE);
+        Ui.text(g, font, I18n.get("gui.minetuner.compare.axis.peak", number("", top)), x + 4, y + 12, w - 8,
+                ModernPalette.LABEL);
+        int plotY = y + 22, plotH = h - 34;
+        HudShapes.roundedRect(g, x + 4, plotY + plotH, w - 8, 1, 0, 0x40FFFFFF);
         for (int slot = 0; slot < 2; slot++) {
-            HudShapes.plot(g, data[slot], top, x + 4, y + 4, w - 8, h - 8, COLORS[slot]);
+            HudShapes.plot(g, data[slot], top, x + 4, plotY, w - 8, plotH, COLORS[slot]);
         }
-        Ui.text(g, font, number(top) + " ms", x + 4, y + 4, w - 8, ModernPalette.LABEL);
+        String end = I18n.get("gui.minetuner.compare.axis.end", number("", (float) (span / 1000.0)));
+        int endW = HudText.width(font, end);
+        Ui.text(g, font, "0 s", x + 4, y + h - 10, 30, ModernPalette.LABEL);
+        Ui.text(g, font, end, x + w - 4 - endW, y + h - 10, endW, ModernPalette.LABEL);
+        Ui.centered(g, font, text("axis.time"), x + w / 2, y + h - 10, w - 60, ModernPalette.LABEL);
     }
 
     @Override
@@ -176,7 +233,7 @@ public class CompareScreen extends Screen {
         if (event.button() == InputConstants.MOUSE_BUTTON_LEFT) {
             int mx = (int) event.x();
             int my = (int) event.y();
-            if (Ui.isOver(mx, my, innerX(), doneY(), innerW(), Ui.CONTROL_H)) {
+            if (Ui.isOver(mx, my, doneX(), doneY(), DONE_W, Ui.CONTROL_H)) {
                 onClose();
                 return true;
             }

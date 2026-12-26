@@ -4,6 +4,10 @@ import java.io.BufferedReader;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
+import java.time.format.DateTimeParseException;
+import java.util.Locale;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
@@ -51,6 +55,29 @@ public final class BenchmarkRuns {
         } catch (NumberFormatException e) {
             return 0f;
         }
+    }
+
+    private static final DateTimeFormatter FOLDER = DateTimeFormatter.ofPattern("yyyy-MM-dd_HH-mm-ss");
+    private static final DateTimeFormatter READABLE =
+            DateTimeFormatter.ofPattern("d MMM yyyy, HH:mm:ss", Locale.ENGLISH);
+
+    /** A run's folder name as a date and time; a name the mod didn't make is returned as it is. */
+    public static String label(Path run) {
+        String name = run.getFileName().toString();
+        try {
+            // Two saves in one second get a "-2" style suffix after the 19 characters of the time.
+            String suffix = name.length() > 19 ? " (" + name.substring(20) + ")" : "";
+            return LocalDateTime.parse(name.substring(0, Math.min(19, name.length())), FOLDER).format(READABLE)
+                    + suffix;
+        } catch (DateTimeParseException | IndexOutOfBoundsException e) {
+            return name;
+        }
+    }
+
+    /** Which of two values is better: 0 or 1, or -1 if they tie or either is missing. */
+    public static int better(float first, float second, boolean higherIsBetter) {
+        if (Float.isNaN(first) || Float.isNaN(second) || first == second) return -1;
+        return (first > second) == higherIsBetter ? 0 : 1;
     }
 
     public static double totalMs(float[] frametimes) {

@@ -37,4 +37,13 @@ class StutterMonitorTest {
         StutterMonitor.onFrame(300f, 2_000L);
         assertFalse(StutterMonitor.recent().iterator().hasNext());
     }
+    @Test
+    void theFirstFrameAfterTurningBackOnIsNotListed() {
+        warmUp();
+        StutterMonitor.frameContext(false, false);
+        StutterMonitor.onFrame(7f, 1L);
+        StutterMonitor.frameContext(true, false);
+        StutterMonitor.onFrame(300f, 2L);
+        assertFalse(StutterMonitor.recent().iterator().hasNext());
+    }
 }

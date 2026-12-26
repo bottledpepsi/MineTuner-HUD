@@ -1,0 +1,56 @@
+package bottled.minetuner.gui;
+
+import bottled.minetuner.config.MineTunerConfig;
+
+import java.util.List;
+import java.util.function.Consumer;
+import java.util.function.IntConsumer;
+
+/** One line of the side panel. {@code id} names it across frames, for animation and dragging. */
+record Row(String id, String label, Control control) {
+
+    interface Control {
+    }
+
+    record Toggle(boolean on, Runnable flip) implements Control {
+    }
+
+    record Segmented(List<String> labels, int selected, IntConsumer pick) implements Control {
+    }
+
+    record Slider(float value, float min, float max, float step, Consumer<Float> set) implements Control {
+    }
+
+    /** A minus and a plus around a value; {@code by} receives -1 or 1. */
+    record Stepper(String value, IntConsumer by) implements Control {
+    }
+
+    record Action(Runnable press) implements Control {
+    }
+
+    /** A line of text; {@code strong} is white, otherwise muted. */
+    record Info(boolean strong) implements Control {
+    }
+
+    /** A stat: name, settings cog, on/off and drag handle. */
+    record Item(MineTunerConfig.Stat stat, boolean on, boolean open, Runnable flip, Runnable settings)
+            implements Control {
+    }
+
+    /** A row of color dots; {@code pick} receives the index of the one clicked. */
+    record Swatches(int[] colors, int selected, IntConsumer pick) implements Control {
+    }
+
+    /** A full-width button with an optional delete beside it; {@code delete} is null without one. */
+    record Pick(Runnable press, Runnable delete) implements Control {
+    }
+
+    /** A text field; {@code delete} is null without one, and {@code armed} means it was pressed once. */
+    record Field(String value, String placeholder, int maxLength, Consumer<String> save, Runnable delete,
+                 boolean armed) implements Control {
+    }
+
+    static Row info(String id, String text, boolean strong) {
+        return new Row(id, text, new Info(strong));
+    }
+}

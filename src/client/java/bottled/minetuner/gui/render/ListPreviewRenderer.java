@@ -76,7 +76,8 @@ public final class ListPreviewRenderer {
         } else {
             HudStyle.of(lc).draw(g, font, cache, lc, wx, wy, false);
         }
-        if (PanelChrome.isHoveringBox(mx, my, wx, wy, boxW, boxH) || isBeingDragged) {
+        boolean hovered = mx >= wx && mx < wx + boxW && my >= wy && my < wy + boxH;
+        if (hovered || isBeingDragged) {
             g.outline(wx, wy, boxW, boxH, 0xFFFFAA00);
         }
 

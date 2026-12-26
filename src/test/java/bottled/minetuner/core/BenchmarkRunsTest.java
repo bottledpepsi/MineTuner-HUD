@@ -46,4 +46,15 @@ class BenchmarkRunsTest {
         assertEquals(10f, c[4]);
         assertTrue(Float.isNaN(c[5]));
     }
+    @Test
+    void labelsRunsByDateAndMarksTheBetterValue() {
+        assertEquals("26 Dec 2026, 14:03:05", BenchmarkRuns.label(java.nio.file.Path.of("2026-12-26_14-03-05")));
+        assertEquals("26 Dec 2026, 14:03:05 (2)",
+                BenchmarkRuns.label(java.nio.file.Path.of("2026-12-26_14-03-05-2")));
+        assertEquals("my run", BenchmarkRuns.label(java.nio.file.Path.of("my run")));
+        assertEquals(0, BenchmarkRuns.better(144f, 120f, true));
+        assertEquals(1, BenchmarkRuns.better(40f, 25f, false));
+        assertEquals(-1, BenchmarkRuns.better(Float.NaN, 25f, false));
+        assertEquals(-1, BenchmarkRuns.better(5f, 5f, true));
+    }
 }

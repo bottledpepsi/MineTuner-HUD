@@ -46,6 +46,8 @@ public final class HudText {
 
     public static void draw(GuiGraphicsExtractor graphics, Font font, String content, int x, int y,
                             int color, boolean bold) {
+        color = HudShapes.faded(color);
+        if (color >>> 24 < 8) return; // all but invisible
         if (MineTunerConfig.getInstance().vanillaFont) {
             graphics.text(font, bold ? "§l" + content : content, x, y, color, false);
             return;
