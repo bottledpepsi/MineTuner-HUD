@@ -1,8 +1,10 @@
 package bottled.minetuner.gui;
 
 import bottled.minetuner.config.MineTunerConfig;
+import bottled.minetuner.core.Ago;
 import bottled.minetuner.core.ModernPalette;
 import bottled.minetuner.hud.HudShapes;
+import bottled.minetuner.hud.HudText;
 import bottled.minetuner.sample.StutterMonitor;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.Minecraft;
@@ -12,8 +14,6 @@ import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.resources.language.I18n;
 import net.minecraft.network.chat.Component;
 
-import java.time.LocalTime;
-import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -24,7 +24,6 @@ import java.util.List;
 public class StutterScreen extends Screen {
 
     private static final int MARGIN = 8, PADDING = Ui.PADDING, MAX_W = 340, LINE = 10, GAP = 4, DONE_W = 80;
-    private static final DateTimeFormatter CLOCK = DateTimeFormatter.ofPattern("HH:mm:ss");
 
     private int scroll;
     private int contentH;
@@ -104,24 +103,24 @@ public class StutterScreen extends Screen {
     /** Draws one hitch and returns where it ends. */
     private int drawEntry(GuiGraphicsExtractor g, StutterMonitor.Stutter stutter, long now, int x, int y, int w) {
         long secondsAgo = Math.max(0, (now - stutter.nanos()) / 1_000_000_000L);
-        String when = I18n.get("gui.minetuner.stutter.when",
-                LocalTime.now().minusSeconds(secondsAgo).format(CLOCK), ago(secondsAgo));
         List<String> also = wrap(sameFrame(stutter), w - PADDING * 2);
-        int h = PADDING + LINE * (2 + also.size());
+        int h = PADDING + LINE * (1 + also.size());
         Ui.surface(g, x, y, w, h, false, false);
         int ty = y + PADDING / 2;
-        Ui.text(g, font, I18n.get("gui.minetuner.stutter.title", Math.round(stutter.frameMs())), x + PADDING, ty,
-                w - PADDING * 2, ModernPalette.VALUE);
-        Ui.text(g, font, when, x + PADDING, ty + LINE, w - PADDING * 2, ModernPalette.LABEL);
+        String title = I18n.get("gui.minetuner.stutter.title", Math.round(stutter.frameMs()));
+        Ui.text(g, font, title, x + PADDING, ty, w - PADDING * 2, ModernPalette.VALUE);
+        int after = HudText.width(font, title);
+        Ui.text(g, font, " \u00b7 " + ago(secondsAgo), x + PADDING + after, ty, w - PADDING * 2 - after,
+                ModernPalette.LABEL);
         for (int i = 0; i < also.size(); i++) {
-            Ui.text(g, font, also.get(i), x + PADDING, ty + LINE * (2 + i), w - PADDING * 2, ModernPalette.VALUE);
+            Ui.text(g, font, also.get(i), x + PADDING, ty + LINE * (1 + i), w - PADDING * 2, ModernPalette.VALUE);
         }
         return y + h;
     }
 
     private static String ago(long seconds) {
-        return seconds < 60 ? I18n.get("gui.minetuner.stutter.seconds_ago", seconds)
-                : I18n.get("gui.minetuner.stutter.minutes_ago", seconds / 60);
+        Ago ago = Ago.of(seconds);
+        return I18n.get("gui.minetuner.stutter.ago." + ago.unit(), ago.count());
     }
 
     private static String sameFrame(StutterMonitor.Stutter stutter) {
@@ -139,7 +138,7 @@ public class StutterScreen extends Screen {
         String line = "";
         for (String word : text.split(" ")) {
             String longer = line.isEmpty() ? word : line + " " + word;
-            if (!line.isEmpty() && bottled.minetuner.hud.HudText.width(font, longer) > max) {
+            if (!line.isEmpty() && HudText.width(font, longer) > max) {
                 lines.add(line);
                 line = word;
             } else {
