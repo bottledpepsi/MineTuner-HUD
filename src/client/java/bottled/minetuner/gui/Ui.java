@@ -165,12 +165,10 @@ final class Ui {
         HudShapes.roundedRect(g, cx - 2, cy - 2, 4, 4, 2, active ? ModernPalette.ACCENT : CARD | 0xFF000000);
     }
 
-    /** Three short lines: this can be picked up. */
+    /** One vertical line: this can be picked up. */
     static void grip(GuiGraphicsExtractor g, int x, int y, boolean hovered) {
-        for (int i = 0; i < 3; i++) {
-            HudShapes.roundedRect(g, x + 1, y + 4 + i * 3, 10, 1, 0,
-                    hovered ? ModernPalette.VALUE : ModernPalette.LABEL);
-        }
+        HudShapes.roundedRect(g, x + 5, y + 3, 2, CONTROL_H - 6, 1,
+                hovered ? ModernPalette.VALUE : ModernPalette.LABEL);
     }
 
     /** {@code text} from the left, shortened with an ellipsis if wider than {@code max}. */
