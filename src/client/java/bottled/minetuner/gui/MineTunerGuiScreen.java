@@ -15,7 +15,7 @@ import net.minecraft.network.chat.Component;
 import java.util.List;
 
 /**
- * The editor: every list, draggable, a bar for the whole mod above the hotbar, and a side
+ * The editor: every list, draggable, a bar at the bottom, and a side
  * panel once a list is clicked.
  */
 public class MineTunerGuiScreen extends Screen implements TextKeys.Clipboard {
@@ -24,7 +24,8 @@ public class MineTunerGuiScreen extends Screen implements TextKeys.Clipboard {
     private final BottomBar bar = new BottomBar(List.of(
             new BottomBar.Button("bar.new_list", this::createList),
             new BottomBar.Button("bar.stutters", () -> go(new StutterScreen())),
-            new BottomBar.Button("bar.benchmarks", () -> go(new BenchmarkGuiScreen()))));
+            new BottomBar.Button("bar.benchmarks", () -> go(new BenchmarkGuiScreen())),
+            new BottomBar.Button("bar.more", () -> go(new SettingsScreen(new MineTunerGuiScreen())))));
     private boolean dragging = false;
     private boolean dragMoved = false;
     private int draggingListId = -1;
