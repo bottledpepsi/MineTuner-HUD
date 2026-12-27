@@ -149,8 +149,7 @@ final class ModernStyle implements HudStyle {
         Measured measured = measure(font, cache, cfg);
         ModernLayout layout = measured.layout();
         ModernLayout.Card card = measured.card();
-        // Without a card, a shadow keeps white text readable over snow and sky.
-        int shadow = !cfg.showBackground || cfg.textShadow ? Math.max(1, layout.px(2)) : 0;
+        int shadow = cfg.textShadow ? Math.max(1, layout.px(2)) : 0;
 
         var pose = graphics.pose();
         pose.pushMatrix();

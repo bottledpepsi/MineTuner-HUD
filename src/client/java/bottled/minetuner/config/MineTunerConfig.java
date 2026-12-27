@@ -320,6 +320,7 @@ public class MineTunerConfig {
         list.templateLines.removeIf(Objects::isNull);
         list.backFill();
         list.normalize(textScaleMin, textScaleMax);
+        list.adoptShadowToggle();
     }
 
     private static final int MAX_SHARED_LISTS = 16;
@@ -922,6 +923,11 @@ public class MineTunerConfig {
         public boolean showBackground = true;
         public boolean textShadow = false;
         /**
+         * False only for lists saved while Modern forced a shadow on lists without a
+         * background; {@link #adoptShadowToggle} turns their toggle on to match.
+         */
+        public boolean shadowFollowsToggle;
+        /**
          * When true, overrideColor replaces each stat's normal/threshold color.
          */
         public boolean useCustomColor = false;
@@ -965,6 +971,13 @@ public class MineTunerConfig {
             this.id = id;
             this.name = "List " + id;
             this.style = ListStyle.MODERN;
+            this.shadowFollowsToggle = true;
+        }
+
+        /** Keeps an older Modern list looking the same, once. */
+        void adoptShadowToggle() {
+            if (!shadowFollowsToggle && style == ListStyle.MODERN && !showBackground) textShadow = true;
+            shadowFollowsToggle = true;
         }
 
         /**
