@@ -317,7 +317,6 @@
   "gui.minetuner.stutter.when": "At %s, %s",
   "gui.minetuner.stutter.seconds_ago": "%s s ago",
   "gui.minetuner.stutter.minutes_ago": "%s min ago",
-  "gui.minetuner.stutter.also": "Also in that frame: %s",
   "gui.minetuner.stutter.pause": "Java paused %s ms to free memory",
   "gui.minetuner.stutter.cycle": "Java was freeing memory in the background",
   "gui.minetuner.stutter.chunks": "chunks loaded: %s",

@@ -129,8 +129,9 @@ public class StutterScreen extends Screen {
         if (stutter.pauses() > 0) seen.add(I18n.get("gui.minetuner.stutter.pause", stutter.pauseMs()));
         if (stutter.cycles() > 0) seen.add(I18n.get("gui.minetuner.stutter.cycle"));
         if (stutter.chunks() > 0) seen.add(I18n.get("gui.minetuner.stutter.chunks", stutter.chunks()));
-        return seen.isEmpty() ? I18n.get("gui.minetuner.stutter.nothing")
-                : I18n.get("gui.minetuner.stutter.also", String.join(", ", seen));
+        if (seen.isEmpty()) return I18n.get("gui.minetuner.stutter.nothing");
+        String line = String.join(", ", seen);
+        return Character.toUpperCase(line.charAt(0)) + line.substring(1);
     }
 
     private List<String> wrap(String text, int max) {
