@@ -21,8 +21,11 @@ record Row(String id, String label, Control control) {
     record Slider(float value, float min, float max, float step, Consumer<Float> set) implements Control {
     }
 
-    /** A minus and a plus around a value; {@code by} receives -1 or 1. */
-    record Stepper(String value, IntConsumer by) implements Control {
+    /**
+     * A minus and a plus around a value; {@code by} receives -1 or 1. {@code type} takes a typed
+     * value, or is null if the number can't be typed.
+     */
+    record Stepper(String value, IntConsumer by, Consumer<String> type) implements Control {
     }
 
     record Action(Runnable press) implements Control {

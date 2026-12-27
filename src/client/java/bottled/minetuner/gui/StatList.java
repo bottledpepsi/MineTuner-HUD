@@ -8,6 +8,7 @@ import net.minecraft.client.resources.language.I18n;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.function.Consumer;
 
 /**
  * The Stats tab: every stat in the list's own order, one with its settings open at most.
@@ -90,7 +91,7 @@ final class StatList {
                 () -> settings.showPrefix = !settings.showPrefix)));
         if (definition.supportsDecimals()) {
             rows.add(sub("decimals", "decimals", new Row.Stepper(Integer.toString(settings.decimals),
-                    by -> settings.decimals = Math.max(0, Math.min(MAX_DECIMALS, settings.decimals + by)))));
+                    by -> settings.decimals = Math.max(0, Math.min(MAX_DECIMALS, settings.decimals + by)), null)));
         }
         if (definition.supportsGraph()) {
             rows.add(sub("graph", "graph", new Row.Toggle(settings.renderAsGraph,
@@ -103,9 +104,21 @@ final class StatList {
         rows.add(sub("limits", "custom_limits", new Row.Toggle(limits.enabled,
                 () -> limits.enabled = !limits.enabled)));
         rows.add(sub("good", "good", new Row.Stepper(number(limits.goodMin),
-                by -> limits.step(true, by * step, higher))));
+                by -> limits.step(true, by * step, higher),
+                typed -> parse(typed, value -> limits.step(true, value - limits.goodMin, higher)))));
         rows.add(sub("warn", "warn", new Row.Stepper(number(limits.warnMin),
-                by -> limits.step(false, by * step, higher))));
+                by -> limits.step(false, by * step, higher),
+                typed -> parse(typed, value -> limits.step(false, value - limits.warnMin, higher)))));
+    }
+
+    /** Hands a typed number on; anything that isn't one is dropped, keeping the old value. */
+    static void parse(String typed, Consumer<Float> then) {
+        try {
+            float value = Float.parseFloat(typed.trim().replace(',', '.'));
+            if (Float.isFinite(value)) then.accept(value);
+        } catch (NumberFormatException ignored) {
+            // not a number
+        }
     }
 
     private static Row sub(String id, String key, Row.Control control) {

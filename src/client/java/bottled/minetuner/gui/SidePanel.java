@@ -26,6 +26,7 @@ final class SidePanel {
 
     private static final int WIDTH = 176, MARGIN = 8, ROW_H = 20, GAP = 4, CONTROL_W = 84, CHIP_W = 32;
     private static final long CONFIRM_NANOS = 3_000_000_000L;
+    private static final int STEPPER_W = 60, NUMBER_MAX = 10;
 
     private static final int VALUE_W = 34, GRIP_W = 12, AUTO_SCROLL_EDGE = 16, AUTO_SCROLL_PER_SECOND = 200;
 
@@ -207,6 +208,11 @@ final class SidePanel {
 
     private int controlX() {
         return innerX() + innerW() - CONTROL_W;
+    }
+
+    /** Steppers sit against the right edge. */
+    private int stepperX() {
+        return innerX() + innerW() - STEPPER_W;
     }
 
     private static int sliderW() {
@@ -487,7 +493,10 @@ final class SidePanel {
         } else if (row.control() instanceof Row.Segmented s) {
             Ui.segmented(g, font, s.labels(), s.selected(), controlX(), y, CONTROL_W);
         } else if (row.control() instanceof Row.Stepper s) {
-            Ui.stepper(g, font, s.value(), controlX(), y, CONTROL_W);
+            Ui.stepper(g, font, s.value(), stepperX(), y, STEPPER_W);
+            if (row.id().equals(editId)) {
+                Ui.field(g, font, edit, true, "", stepperX() + Ui.CONTROL_H, y, STEPPER_W - Ui.CONTROL_H * 2);
+            }
         } else if (row.control() instanceof Row.Slider s) {
             Ui.slider(g, controlX() + 4, y, sliderW(),
                     (s.value() - s.min()) / Math.max(0.0001f, s.max() - s.min()));
@@ -589,8 +598,13 @@ final class SidePanel {
         if (editId == null) return false;
         if (NAME.equals(editId)) return onName(mx, my);
         int index = rowAt(mx, my);
-        return index >= 0 && rows(selected()).get(index).id().equals(editId)
-                && mx < innerX() + innerW() - Ui.CONTROL_H - GAP;
+        if (index < 0) return false;
+        Row row = rows(selected()).get(index);
+        if (!row.id().equals(editId)) return false;
+        if (row.control() instanceof Row.Stepper) {
+            return mx >= stepperX() + Ui.CONTROL_H && mx < stepperX() + STEPPER_W - Ui.CONTROL_H;
+        }
+        return mx < innerX() + innerW() - Ui.CONTROL_H - GAP;
     }
 
     private boolean onDelete(int mx) {
@@ -609,9 +623,10 @@ final class SidePanel {
             flippedAt.put(row.id(), System.nanoTime());
         } else if (row.control() instanceof Row.Segmented s && mx >= controlX()) {
             s.pick().accept(Controls.segmentAt(mx, controlX(), CONTROL_W, s.labels().size()));
-        } else if (row.control() instanceof Row.Stepper s && mx >= controlX()) {
-            if (mx < controlX() + Ui.CONTROL_H) s.by().accept(-1);
-            else if (mx >= controlX() + CONTROL_W - Ui.CONTROL_H) s.by().accept(1);
+        } else if (row.control() instanceof Row.Stepper s && mx >= stepperX()) {
+            if (mx < stepperX() + Ui.CONTROL_H) s.by().accept(-1);
+            else if (mx >= stepperX() + STEPPER_W - Ui.CONTROL_H) s.by().accept(1);
+            else if (s.type() != null) startEditing(row.id(), s.value(), NUMBER_MAX, s.type());
         } else if (row.control() instanceof Row.Slider s && mx >= controlX()) {
             draggingSlider = row.id();
             slide(s, mx);
