@@ -9,7 +9,9 @@ import bottled.minetuner.hud.HudText;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 /** The shared card, button, toggle, segmented control and slider, on a 4 px grid. */
 final class Ui {
@@ -69,13 +71,40 @@ final class Ui {
                           int x, int y, int w) {
         surface(g, x, y, w, CONTROL_H, false, false);
         int n = labels.size();
+        float at = slideTo(String.join("\n", labels), selected);
+        int thumb = x + Math.round(w * at / n);
+        surface(g, thumb, y, x + Math.round(w * (at + 1) / n) - thumb, CONTROL_H, true, false);
         for (int i = 0; i < n; i++) {
             int left = x + w * i / n;
             int right = x + w * (i + 1) / n;
-            if (i == selected) surface(g, left, y, right - left, CONTROL_H, true, false);
             centered(g, font, labels.get(i), (left + right) / 2, y + 4, right - left - 2,
                     i == selected ? ModernPalette.VALUE : ModernPalette.LABEL);
         }
+    }
+
+    /** Where each segmented control's highlight is coming from, keyed by its labels. */
+    private static final Map<String, Slide> SLIDES = new HashMap<>();
+
+    private static final class Slide {
+        float from;
+        int to;
+        long startedAt, drawnAt;
+    }
+
+    /** The highlight's position in segments, gliding from the last selection to {@code selected}. */
+    private static float slideTo(String key, int selected) {
+        long now = System.nanoTime();
+        Slide slide = SLIDES.computeIfAbsent(key, k -> new Slide());
+        // A control that was off screen appears already in place.
+        if (now - slide.drawnAt > 250_000_000L) {
+            slide.from = slide.to = selected;
+        } else if (slide.to != selected) {
+            slide.from += (slide.to - slide.from) * motion(slide.startedAt);
+            slide.to = selected;
+            slide.startedAt = now;
+        }
+        slide.drawnAt = now;
+        return slide.from + (slide.to - slide.from) * motion(slide.startedAt);
     }
 
     static void slider(GuiGraphicsExtractor g, int x, int y, int w, float fraction) {
