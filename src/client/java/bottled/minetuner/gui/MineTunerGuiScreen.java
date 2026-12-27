@@ -142,6 +142,16 @@ public class MineTunerGuiScreen extends Screen implements TextKeys.Clipboard {
         return false;
     }
 
+    /** Ids of the lists under the cursor, topmost first. */
+    private List<Integer> listsUnder(int mx, int my) {
+        List<Integer> under = new java.util.ArrayList<>();
+        for (MineTunerConfig.StatListConfig lc : visibleLists()) {
+            int[] b = getListBounds(lc);
+            if (Ui.isOver(mx, my, b[0], b[1], b[2], b[3])) under.add(0, lc.id);
+        }
+        return under;
+    }
+
     @Override
     public boolean mouseDragged(MouseButtonEvent event, double dx, double dy) {
         if (sidePanel.drag((int) event.x(), (int) event.y())) return true;
@@ -177,7 +187,10 @@ public class MineTunerGuiScreen extends Screen implements TextKeys.Clipboard {
         if (sidePanel.release()) return true;
         if (dragging && event.button() == InputConstants.MOUSE_BUTTON_LEFT) {
             MineTunerConfig.StatListConfig lc = getListById(draggingListId);
-            if (lc != null && !dragMoved) sidePanel.select(lc.id);
+            if (lc != null && !dragMoved) {
+                sidePanel.select(SelectionCycle.next(listsUnder((int) event.x(), (int) event.y()),
+                        sidePanel.selectedId(), lc.id));
+            }
             if (lc != null && dragMoved) { // a click that only selects must not re-snap the list
                 lc.snapX = dragSnapX;
                 lc.snapY = dragSnapY;

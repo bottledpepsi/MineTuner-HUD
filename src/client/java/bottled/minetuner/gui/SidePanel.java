@@ -76,6 +76,10 @@ final class SidePanel {
         this.host = host;
     }
 
+    int selectedId() {
+        return selectedId;
+    }
+
     /** Selects a list, or nothing with -1. */
     void select(int listId) {
         if (listId == selectedId) return;
@@ -124,8 +128,7 @@ final class SidePanel {
     }
 
     private boolean onName(int mx, int my) {
-        return Ui.isOver(mx, my, innerX() + Ui.CONTROL_H + GAP, nameY(), innerW() - (Ui.CONTROL_H + GAP) * 2,
-                Ui.CONTROL_H);
+        return Ui.isOver(mx, my, innerX(), nameY(), innerW(), Ui.CONTROL_H);
     }
 
     // --- Geometry, shared by drawing and hit testing ---
@@ -333,12 +336,7 @@ final class SidePanel {
     private void renderHeader(GuiGraphicsExtractor g, Font font, int mx, int my,
                               MineTunerConfig.StatListConfig list) {
         int x = innerX();
-        Ui.button(g, font, "<", x, nameY(), Ui.CONTROL_H, Ui.CONTROL_H,
-                Ui.isOver(mx, my, x, nameY(), Ui.CONTROL_H, Ui.CONTROL_H));
-        int nextX = x + innerW() - Ui.CONTROL_H;
-        Ui.button(g, font, ">", nextX, nameY(), Ui.CONTROL_H, Ui.CONTROL_H,
-                Ui.isOver(mx, my, nextX, nameY(), Ui.CONTROL_H, Ui.CONTROL_H));
-        int nameX = x + Ui.CONTROL_H + GAP, nameW = innerW() - (Ui.CONTROL_H + GAP) * 2;
+        int nameX = x, nameW = innerW();
         if (NAME.equals(editId)) {
             Ui.field(g, font, edit, true, "", nameX, nameY(), nameW);
         } else {
@@ -536,9 +534,7 @@ final class SidePanel {
         MineTunerConfig config = MineTunerConfig.getInstance();
         MineTunerConfig.StatListConfig list = selected();
         if (my >= nameY() && my < nameY() + Ui.CONTROL_H) {
-            if (mx >= innerX() && mx < innerX() + Ui.CONTROL_H) cycle(-1);
-            else if (mx >= innerX() + innerW() - Ui.CONTROL_H && mx < innerX() + innerW()) cycle(1);
-            else if (onName(mx, my)) {
+            if (onName(mx, my)) {
                 // An empty name keeps the old one.
                 startEditing(NAME, list.displayName(), NAME_MAX, typed -> {
                     if (!typed.isBlank()) list.name = typed.trim();
@@ -572,16 +568,6 @@ final class SidePanel {
             config.save();
             deleteArmed = false;
             select(-1);
-        }
-    }
-
-    private void cycle(int step) {
-        var lists = MineTunerConfig.getInstance().lists;
-        for (int i = 0; i < lists.size(); i++) {
-            if (lists.get(i).id == selectedId) {
-                select(lists.get(Math.floorMod(i + step, lists.size())).id);
-                return;
-            }
         }
     }
 
