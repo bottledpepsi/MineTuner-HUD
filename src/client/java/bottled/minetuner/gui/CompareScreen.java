@@ -29,7 +29,7 @@ import java.util.Map;
  */
 public class CompareScreen extends Screen {
 
-    private static final int MARGIN = 8, PADDING = Ui.PADDING, MAX_W = 460, ROW_H = 18, LINE_H = 11, DONE_W = 80;
+    private static final int MARGIN = 8, PADDING = Ui.PADDING, MAX_W = 460, ROW_H = 18, LINE_H = 11, DONE_W = 80, PICKER_W = 260;
     private static final int TABLE_W = 160, NAME_W = 70, BETTER = 0x6630D158;
     private static final int[] COLORS = {ModernPalette.ACCENT, ModernPalette.WARN};
 
@@ -125,6 +125,15 @@ public class CompareScreen extends Screen {
         return MARGIN + PADDING + 22 + slot * ROW_H;
     }
 
+    /** The pickers keep their arrows close to the name, in the middle of the card. */
+    private int pickerW() {
+        return Math.min(PICKER_W, innerW());
+    }
+
+    private int pickerX() {
+        return innerX() + (innerW() - pickerW()) / 2;
+    }
+
     private int doneX() {
         return (width - DONE_W) / 2;
     }
@@ -161,9 +170,9 @@ public class CompareScreen extends Screen {
     }
 
     private void drawPicker(GuiGraphicsExtractor g, int mx, int my, int slot) {
-        int x = innerX();
+        int x = pickerX();
         int y = pickerY(slot);
-        int nextX = x + innerW() - Ui.CONTROL_H;
+        int nextX = x + pickerW() - Ui.CONTROL_H;
         HudShapes.roundedRect(g, x, y + 4, 8, 8, 4, COLORS[slot]);
         Ui.button(g, font, "<", x + 12, y, Ui.CONTROL_H, Ui.CONTROL_H,
                 Ui.isOver(mx, my, x + 12, y, Ui.CONTROL_H, Ui.CONTROL_H));
@@ -171,7 +180,7 @@ public class CompareScreen extends Screen {
                 Ui.isOver(mx, my, nextX, y, Ui.CONTROL_H, Ui.CONTROL_H));
         String name = I18n.get("gui.minetuner.compare.run_" + (slot == 0 ? "a" : "b"),
                 BenchmarkRuns.label(saved.get(picked[slot])));
-        Ui.centered(g, font, name, x + innerW() / 2, y + 4, innerW() - 56, ModernPalette.VALUE);
+        Ui.centered(g, font, name, x + 12 + (pickerW() - 12) / 2, y + 4, pickerW() - 52, ModernPalette.VALUE);
     }
 
     private void drawTable(GuiGraphicsExtractor g, int x, int y) {
@@ -238,11 +247,11 @@ public class CompareScreen extends Screen {
                 return true;
             }
             for (int slot = 0; slot < 2 && !saved.isEmpty(); slot++) {
-                if (Ui.isOver(mx, my, innerX() + 12, pickerY(slot), Ui.CONTROL_H, Ui.CONTROL_H)) {
+                if (Ui.isOver(mx, my, pickerX() + 12, pickerY(slot), Ui.CONTROL_H, Ui.CONTROL_H)) {
                     load(slot, picked[slot] + 1); // left is older: the list runs newest first
                     return true;
                 }
-                if (Ui.isOver(mx, my, innerX() + innerW() - Ui.CONTROL_H, pickerY(slot),
+                if (Ui.isOver(mx, my, pickerX() + pickerW() - Ui.CONTROL_H, pickerY(slot),
                         Ui.CONTROL_H, Ui.CONTROL_H)) {
                     load(slot, picked[slot] - 1);
                     return true;
