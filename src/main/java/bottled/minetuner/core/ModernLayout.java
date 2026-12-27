@@ -20,23 +20,28 @@ public final class ModernLayout {
     public final int radius;
     public final int innerRadius;
 
-    private ModernLayout(int step) {
+    private ModernLayout(int step, boolean compact) {
         scale = STEPS[step];
         labelPx = LABEL_PX[step];
         valuePx = VALUE_PX[step];
-        padding = px(12);
-        radius = px(16);
-        innerRadius = radius - padding;
+        padding = px(compact ? 8 : 12);
+        radius = px(compact ? 6 : 16);
+        innerRadius = px(compact ? 3 : 4);
     }
 
     public static ModernLayout of(float requestedScale) {
+        return of(requestedScale, false);
+    }
+
+    /** {@code compact} is the Minimal theme: less padding and tighter corners. */
+    public static ModernLayout of(float requestedScale, boolean compact) {
         int best = 1;
         if (Float.isFinite(requestedScale)) {
             for (int i = 0; i < STEPS.length; i++) {
                 if (Math.abs(STEPS[i] - requestedScale) < Math.abs(STEPS[best] - requestedScale)) best = i;
             }
         }
-        return new ModernLayout(best);
+        return new ModernLayout(best, compact);
     }
 
     public int px(float atFullSize) {

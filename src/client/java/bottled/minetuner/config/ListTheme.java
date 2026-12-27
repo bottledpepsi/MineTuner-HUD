@@ -26,6 +26,8 @@ public class ListTheme {
     public int overrideFillColor = 0xB8141820;
     public int overrideOutlineColor = 0x5E9BA9BE;
     public float textScale = 1.0f;
+    /** How a Modern list looks with this theme. Built-ins are told apart by name, see {@link #modernTheme()}. */
+    public MineTunerConfig.ModernTheme modernTheme;
     /**
      * Horizontal and vertical content padding, in GUI pixels at 1x scale.
      */
@@ -50,6 +52,7 @@ public class ListTheme {
         ListTheme t = new ListTheme(themeName);
         t.builtin = false;
         t.showBackground = lc.showBackground;
+        t.modernTheme = lc.modernTheme;
         t.textShadow = lc.textShadow;
         t.useCustomColor = lc.useCustomColor;
         t.overrideColor = lc.overrideColor;
@@ -95,6 +98,7 @@ public class ListTheme {
         ListTheme copy = new ListTheme(name);
         copy.builtin = builtin;
         copy.showBackground = showBackground;
+        copy.modernTheme = modernTheme;
         copy.textShadow = textShadow;
         copy.useCustomColor = useCustomColor;
         copy.overrideColor = overrideColor;
@@ -115,6 +119,7 @@ public class ListTheme {
      */
     public void recaptureFrom(MineTunerConfig.StatListConfig lc) {
         showBackground = lc.showBackground;
+        modernTheme = lc.modernTheme;
         textShadow = lc.textShadow;
         useCustomColor = lc.useCustomColor;
         overrideColor = lc.overrideColor;
@@ -127,6 +132,16 @@ public class ListTheme {
     }
 
     /**
+     * Built-ins saved before Modern had themes carry no value, so their name decides.
+     */
+    private MineTunerConfig.ModernTheme modernTheme() {
+        if (!builtin) return modernTheme;
+        if ("Minimal".equals(name)) return MineTunerConfig.ModernTheme.MINIMAL;
+        if ("High Contrast".equals(name)) return MineTunerConfig.ModernTheme.HIGH_CONTRAST;
+        return null;
+    }
+
+    /**
      * Overwrites only {@code lc}'s appearance fields with this theme's, leaving
      * stats/order/name/position completely untouched. Any stat this theme has no
      * captured GraphStyle for (e.g. a stat added to MineTuner after this theme was
@@ -135,7 +150,10 @@ public class ListTheme {
     public void applyTo(MineTunerConfig.StatListConfig lc) {
         lc.showBackground = showBackground;
         lc.textShadow = textShadow;
-        lc.useCustomColor = useCustomColor;
+        lc.modernTheme = modernTheme();
+        // Legacy High Contrast is yellow text. Modern's is white and keeps the warning colors.
+        lc.useCustomColor = useCustomColor
+                && !(lc.style == MineTunerConfig.ListStyle.MODERN && builtin && "High Contrast".equals(name));
         lc.overrideColor = overrideColor;
         lc.overrideFillColor = overrideFillColor;
         lc.overrideOutlineColor = overrideOutlineColor;

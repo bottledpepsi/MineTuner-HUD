@@ -678,6 +678,8 @@ public class MineTunerConfig {
         PERFORMANCE, PLAYER, WORLD, POSITION
     }
 
+    public enum ModernTheme {CLASSIC, MINIMAL, HIGH_CONTRAST}
+
     /**
      * How much of the graph's current/min/max value readout is drawn.
      */
@@ -922,6 +924,8 @@ public class MineTunerConfig {
         public ListStyle style;
         public boolean showBackground = true;
         public boolean textShadow = false;
+        /** Modern's card style, set by picking a theme. Null is {@link ModernTheme#CLASSIC}. */
+        public ModernTheme modernTheme;
         /**
          * False only for lists saved while Modern forced a shadow on lists without a
          * background; {@link #adoptShadowToggle} turns their toggle on to match.
