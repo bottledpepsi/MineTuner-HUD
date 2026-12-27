@@ -30,7 +30,7 @@ import java.util.Map;
 public class CompareScreen extends Screen {
 
     private static final int MARGIN = 8, PADDING = Ui.PADDING, MAX_W = 460, ROW_H = 18, LINE_H = 11, DONE_W = 80, PICKER_W = 320;
-    private static final int TABLE_W = 160, NAME_W = 70, BETTER = 0x6630D158;
+    private static final int TABLE_W = 160, NAME_W = 70, BETTER = 0xFF30D158;
     private static final int[] COLORS = {ModernPalette.ACCENT, ModernPalette.WARN};
 
     /** A row of the table; {@code better} is +1 if higher wins, -1 if lower does, 0 if neither. */
@@ -207,9 +207,12 @@ public class CompareScreen extends Screen {
         Ui.text(g, font, text(stat.key()), x + 4, y, NAME_W - 4, ModernPalette.LABEL);
         for (int slot = 0; slot < 2; slot++) {
             int cx = x + NAME_W + column * slot;
-            if (slot == winner) HudShapes.roundedRect(g, cx, y - 2, column - 2, LINE_H, 3, BETTER);
-            Ui.text(g, font, number(stat.key(), slot == 0 ? first : second) + stat.unit(), cx + 2, y,
-                    column - 4, ModernPalette.VALUE);
+            String shown = number(stat.key(), slot == 0 ? first : second) + stat.unit();
+            Ui.text(g, font, shown, cx + 2, y, column - 4, ModernPalette.VALUE);
+            if (slot == winner) {
+                HudShapes.roundedRect(g, cx + 2, y + 9, Math.min(column - 4, HudText.width(font, shown)), 1, 0,
+                        BETTER);
+            }
         }
     }
 
