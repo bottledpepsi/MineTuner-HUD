@@ -32,7 +32,7 @@ final class LegacyStyle implements HudStyle {
         float scale = scaleOf(cfg);
         if (scale == 1f) {
             MineTunerRenderer.drawRows(graphics, font, cache, x, y, cfg.textShadow,
-                    cfg.id, animate, cfg.paddingX, cfg.paddingY);
+                    cfg.shadowColor, cfg.id, animate, cfg.paddingX, cfg.paddingY);
             return;
         }
         var matrices = graphics.pose();
@@ -40,7 +40,7 @@ final class LegacyStyle implements HudStyle {
         matrices.translate(x, y);
         matrices.scale(scale, scale);
         MineTunerRenderer.drawRows(graphics, font, cache, 0, 0, cfg.textShadow,
-                cfg.id, animate, cfg.paddingX, cfg.paddingY);
+                cfg.shadowColor, cfg.id, animate, cfg.paddingX, cfg.paddingY);
         matrices.popMatrix();
     }
 }

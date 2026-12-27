@@ -926,6 +926,10 @@ public class MineTunerConfig {
         public boolean textShadow = false;
         /** Modern's card style, set by picking a theme. Null is {@link ModernTheme#CLASSIC}. */
         public ModernTheme modernTheme;
+        /** Modern's card, outline and Modern or Legacy text shadow colors. Null keeps the look's own. */
+        public Integer cardColor;
+        public Integer edgeColor;
+        public Integer shadowColor;
         /**
          * False only for lists saved while Modern forced a shadow on lists without a
          * background; {@link #adoptShadowToggle} turns their toggle on to match.

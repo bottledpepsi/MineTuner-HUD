@@ -25,7 +25,7 @@ public class MineTunerRenderer {
 
     public static void drawRows(GuiGraphicsExtractor graphics, Font font,
                                 LineCache cache, int baseX, int baseY, boolean shadow) {
-        drawRows(graphics, font, cache, baseX, baseY, shadow, -1, false,
+        drawRows(graphics, font, cache, baseX, baseY, shadow, null, -1, false,
                 HudPanelChrome.PADDING_X, HudPanelChrome.PADDING_Y);
     }
 
@@ -34,7 +34,8 @@ public class MineTunerRenderer {
      * scaled panels have exactly the same composition as their 1x counterpart.
      */
     public static void drawRows(GuiGraphicsExtractor graphics, Font font, LineCache cache,
-                                int baseX, int baseY, boolean shadow, int listId, boolean animate,
+                                int baseX, int baseY, boolean shadow, Integer shadowColor, int listId,
+                                boolean animate,
                                 int paddingX, int paddingY) {
         int lineH = font.lineHeight + HudPanelChrome.ROW_GAP;
         int px = HudPanelChrome.paddingX(paddingX);
@@ -48,7 +49,7 @@ public class MineTunerRenderer {
 
         for (RowKind kind : cache.rowKinds()) {
             if (kind == RowKind.TEXT) {
-                drawColoredRuns(graphics, font, cache, textIdx, contentX, cursorY, shadow, animate, now);
+                drawColoredRuns(graphics, font, cache, textIdx, contentX, cursorY, shadow, shadowColor, animate, now);
                 textIdx++;
                 cursorY += lineH;
             } else {
@@ -60,7 +61,8 @@ public class MineTunerRenderer {
     }
 
     private static void drawColoredRuns(GuiGraphicsExtractor graphics, Font font, LineCache cache,
-                                        int row, int x, int y, boolean shadow, boolean animate, long now) {
+                                        int row, int x, int y, boolean shadow, Integer shadowColor,
+                                        boolean animate, long now) {
         List<TemplateEngine.ColoredRun> runs = cache.runs().get(row);
         int cursorX = x;
         for (int i = 0; i < runs.size(); i++) {
@@ -74,7 +76,13 @@ public class MineTunerRenderer {
                     color = ColorMath.blend(color, target, pulse * 0.6f);
                 }
             }
-            graphics.text(font, run.text(), cursorX, y, color, shadow);
+            if (shadow && shadowColor != null) {
+                // Minecraft picks its own shadow color, so a chosen one is drawn by hand.
+                graphics.text(font, run.text(), cursorX + 1, y + 1, shadowColor, false);
+                graphics.text(font, run.text(), cursorX, y, color, false);
+            } else {
+                graphics.text(font, run.text(), cursorX, y, color, shadow);
+            }
             cursorX += cache.slotWidth(font, row, i, now);
         }
     }

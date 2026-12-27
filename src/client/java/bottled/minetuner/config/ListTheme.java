@@ -28,6 +28,9 @@ public class ListTheme {
     public float textScale = 1.0f;
     /** How a Modern list looks with this theme. Built-ins are told apart by name, see {@link #modernTheme()}. */
     public MineTunerConfig.ModernTheme modernTheme;
+    public Integer cardColor;
+    public Integer edgeColor;
+    public Integer shadowColor;
     /**
      * Horizontal and vertical content padding, in GUI pixels at 1x scale.
      */
@@ -53,6 +56,9 @@ public class ListTheme {
         t.builtin = false;
         t.showBackground = lc.showBackground;
         t.modernTheme = lc.modernTheme;
+        t.cardColor = lc.cardColor;
+        t.edgeColor = lc.edgeColor;
+        t.shadowColor = lc.shadowColor;
         t.textShadow = lc.textShadow;
         t.useCustomColor = lc.useCustomColor;
         t.overrideColor = lc.overrideColor;
@@ -99,6 +105,9 @@ public class ListTheme {
         copy.builtin = builtin;
         copy.showBackground = showBackground;
         copy.modernTheme = modernTheme;
+        copy.cardColor = cardColor;
+        copy.edgeColor = edgeColor;
+        copy.shadowColor = shadowColor;
         copy.textShadow = textShadow;
         copy.useCustomColor = useCustomColor;
         copy.overrideColor = overrideColor;
@@ -120,6 +129,9 @@ public class ListTheme {
     public void recaptureFrom(MineTunerConfig.StatListConfig lc) {
         showBackground = lc.showBackground;
         modernTheme = lc.modernTheme;
+        cardColor = lc.cardColor;
+        edgeColor = lc.edgeColor;
+        shadowColor = lc.shadowColor;
         textShadow = lc.textShadow;
         useCustomColor = lc.useCustomColor;
         overrideColor = lc.overrideColor;
@@ -151,6 +163,9 @@ public class ListTheme {
         lc.showBackground = showBackground;
         lc.textShadow = textShadow;
         lc.modernTheme = modernTheme();
+        lc.cardColor = cardColor;
+        lc.edgeColor = edgeColor;
+        lc.shadowColor = shadowColor;
         // Legacy High Contrast is yellow text. Modern's is white and keeps the warning colors.
         lc.useCustomColor = useCustomColor
                 && !(lc.style == MineTunerConfig.ListStyle.MODERN && builtin && "High Contrast".equals(name));

@@ -28,6 +28,7 @@ final class SidePanel {
     private static final long CONFIRM_NANOS = 3_000_000_000L;
     private static final int STEPPER_W = 60, NUMBER_MAX = 10;
 
+    private static final int SAMPLE_W = 24;
     private static final int VALUE_W = 34, GRIP_W = 12, AUTO_SCROLL_EDGE = 16, AUTO_SCROLL_PER_SECOND = 200;
 
     private static final int STATS = 0, LOOK = 1;
@@ -410,19 +411,24 @@ final class SidePanel {
             int y = top + Math.round(at) - offset;
             int room = tops[i + 1] - tops[i];
             if (y <= top - ROW_H || y >= top + h || room <= 0) continue;
+            // An opening color picker fades in.
+            boolean picker = tab == LOOK && row.id().startsWith("sub.color.");
+            if (picker) HudShapes.opacity(progress() * look.pickerFade());
             if (room >= ROW_H) {
                 renderRow(g, font, mx, hoverY, row, y);
-                continue;
+            } else {
+                // A row part way out is cut off where the next one starts.
+                int[] slot = Controls.onScreen(Math.max(top, y),
+                        Math.max(0, Math.min(top + h, y + room) - Math.max(top, y)), screenH);
+                if (slot[1] > 0) {
+                    g.enableScissor(across[0] - slide, slot[0], across[0] - slide + across[1], slot[0] + slot[1]);
+                    HudShapes.clip(across[0], slot[0], across[1], slot[1]);
+                    renderRow(g, font, mx, -1, row, y);
+                    HudShapes.clip(across[0], down[0], across[1], down[1]);
+                    g.disableScissor();
+                }
             }
-            // A row part way out is cut off where the next one starts.
-            int[] slot = Controls.onScreen(Math.max(top, y), Math.max(0, Math.min(top + h, y + room) - Math.max(top, y)),
-                    screenH);
-            if (slot[1] == 0) continue;
-            g.enableScissor(across[0] - slide, slot[0], across[0] - slide + across[1], slot[0] + slot[1]);
-            HudShapes.clip(across[0], slot[0], across[1], slot[1]);
-            renderRow(g, font, mx, -1, row, y);
-            HudShapes.clip(across[0], down[0], across[1], down[1]);
-            g.disableScissor();
+            if (picker) HudShapes.opacity(progress());
         }
         if (held != null) {
             int y = Math.max(top, Math.min(dragY - dragGrab, top + h - Ui.CONTROL_H));
@@ -472,6 +478,13 @@ final class SidePanel {
             Ui.grip(g, gripX(), y, Ui.isOver(mx, my, gripX(), y, GRIP_W, Ui.CONTROL_H));
         } else if (row.control() instanceof Row.Swatches s) {
             renderSwatches(g, s, y);
+        } else if (row.control() instanceof Row.Color color) {
+            Ui.text(g, font, row.label(), x, y + 4, innerW() - SAMPLE_W - GAP, ModernPalette.LABEL);
+            int sx = x + innerW() - SAMPLE_W;
+            // A light edge and a grey backing keep black and see-through colors visible.
+            HudShapes.roundedRect(g, sx, y + 2, SAMPLE_W, 12, 4, 0x60FFFFFF);
+            HudShapes.roundedRect(g, sx + 1, y + 3, SAMPLE_W - 2, 10, 3, 0xFF777777);
+            HudShapes.roundedRect(g, sx + 1, y + 3, SAMPLE_W - 2, 10, 3, color.argb());
         } else if (row.control() instanceof Row.Pick pick) {
             int w = pick.delete() == null ? innerW() : innerW() - Ui.CONTROL_H - GAP;
             Ui.button(g, font, row.label(), x, y, w, Ui.CONTROL_H, Ui.isOver(mx, my, x, y, w, Ui.CONTROL_H));
@@ -534,7 +547,7 @@ final class SidePanel {
         } else if (row.control() instanceof Row.Slider s) {
             Ui.slider(g, controlX() + 4, y, sliderW(),
                     (s.value() - s.min()) / Math.max(0.0001f, s.max() - s.min()));
-            Ui.text(g, font, Math.round(s.value() * 100f) + "%", innerX() + innerW() - VALUE_W + 2, y + 4,
+            Ui.text(g, font, s.shown() != null ? s.shown() : Math.round(s.value() * 100f) + "%", innerX() + innerW() - VALUE_W + 2, y + 4,
                     VALUE_W - 2, ModernPalette.VALUE);
         }
     }
@@ -654,6 +667,8 @@ final class SidePanel {
             slide(s, mx);
         } else if (row.control() instanceof Row.Swatches s) {
             s.pick().accept(Controls.segmentAt(mx, innerX(), innerW(), s.colors().length));
+        } else if (row.control() instanceof Row.Color color) {
+            color.toggle().run();
         } else if (row.control() instanceof Row.Pick pick) {
             if (pick.delete() != null && onDelete(mx)) pick.delete().run();
             else pick.press().run();

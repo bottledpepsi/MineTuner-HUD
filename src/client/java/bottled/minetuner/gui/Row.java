@@ -18,7 +18,16 @@ record Row(String id, String label, Control control) {
     record Segmented(List<String> labels, int selected, IntConsumer pick) implements Control {
     }
 
-    record Slider(float value, float min, float max, float step, Consumer<Float> set) implements Control {
+    /** {@code shown} is the readout; null shows the value as a percentage. */
+    record Slider(float value, float min, float max, float step, Consumer<Float> set, String shown)
+            implements Control {
+        Slider(float value, float min, float max, float step, Consumer<Float> set) {
+            this(value, min, max, step, set, null);
+        }
+    }
+
+    /** A color's name and a sample of it; {@code toggle} opens or closes its picker. */
+    record Color(int argb, Runnable toggle) implements Control {
     }
 
     /**

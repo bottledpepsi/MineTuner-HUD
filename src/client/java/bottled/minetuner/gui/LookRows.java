@@ -2,19 +2,19 @@ package bottled.minetuner.gui;
 
 import bottled.minetuner.config.ListTheme;
 import bottled.minetuner.config.MineTunerConfig;
+import bottled.minetuner.core.ModernPalette;
 import bottled.minetuner.hud.TemplateEngine;
 import net.minecraft.client.resources.language.I18n;
 
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Locale;
 import java.util.function.Consumer;
 
 /** The Look tab: style, colors, themes and template lines. */
 final class LookRows {
 
-    private static final int[] SWATCHES = {0xFFFFFFFF, 0xFF55FF55, 0xFFFFFF55, 0xFFFF5555,
-            0xFF55FFFF, 0xFFFF55FF, 0xFF5555FF, 0xFFFFAA00};
     private static final int THEME_NAME_MAX = 32, LINE_MAX = 200;
     private static final long CONFIRM_NANOS = 3_000_000_000L;
 
@@ -22,7 +22,16 @@ final class LookRows {
     private int armedLine = -1;
     private long armedAt;
 
+    private enum Target {TEXT, BACKGROUND, OUTLINE, SHADOW}
+
+    private final ColorPicker picker = new ColorPicker();
+
+    float pickerFade() {
+        return picker.fade();
+    }
+
     void reset() {
+        picker.close();
         armedLine = -1;
     }
 
@@ -69,13 +78,50 @@ final class LookRows {
                 i -> graphs.forEach(style -> style.window = MineTunerConfig.GraphWindow.values()[i]))));
     }
 
-    private static void addColors(List<Row> rows, MineTunerConfig.StatListConfig list) {
+    private void addColors(List<Row> rows, MineTunerConfig.StatListConfig list) {
         rows.add(Row.info("colors", text("look.colors"), true));
-        rows.add(row("custom", "look.custom_color",
-                new Row.Toggle(list.useCustomColor, () -> list.useCustomColor = !list.useCustomColor)));
-        if (!list.useCustomColor) return;
-        rows.add(new Row("swatches", "", new Row.Swatches(SWATCHES, list.overrideColor,
-                i -> list.overrideColor = SWATCHES[i])));
+        for (Target target : Target.values()) {
+            String key = "look.color_" + target.name().toLowerCase(Locale.ROOT);
+            picker.add(rows, "color." + target, text(key), colorOf(list, target),
+                    argb -> setColor(list, target, argb));
+        }
+    }
+
+    /** What the list draws now, chosen or not. */
+    private static int colorOf(MineTunerConfig.StatListConfig list, Target target) {
+        boolean modern = list.style == MineTunerConfig.ListStyle.MODERN;
+        boolean contrast = list.modernTheme == MineTunerConfig.ModernTheme.HIGH_CONTRAST;
+        return switch (target) {
+            case TEXT -> list.useCustomColor ? list.overrideColor : ModernPalette.VALUE;
+            case BACKGROUND -> !modern ? list.overrideFillColor
+                    : list.cardColor != null ? list.cardColor
+                    : contrast ? 0xFF000000 : ModernPalette.CARD;
+            case OUTLINE -> !modern ? list.overrideOutlineColor
+                    : list.edgeColor != null ? list.edgeColor
+                    : contrast ? 0xFFFFFFFF
+                    : list.modernTheme == MineTunerConfig.ModernTheme.MINIMAL ? 0 : ModernPalette.CARD_EDGE;
+            case SHADOW -> list.shadowColor != null ? list.shadowColor : modern ? 0xC0000000 : 0xFF3F3F3F;
+        };
+    }
+
+    /** Null goes back to the look's own color. */
+    private static void setColor(MineTunerConfig.StatListConfig list, Target target, Integer argb) {
+        boolean modern = list.style == MineTunerConfig.ListStyle.MODERN;
+        switch (target) {
+            case TEXT -> {
+                list.useCustomColor = argb != null;
+                list.overrideColor = argb != null ? argb : ModernPalette.VALUE;
+            }
+            case BACKGROUND -> {
+                if (modern) list.cardColor = argb;
+                else list.overrideFillColor = argb != null ? argb : 0xB8141820;
+            }
+            case OUTLINE -> {
+                if (modern) list.edgeColor = argb;
+                else list.overrideOutlineColor = argb != null ? argb : 0x5E9BA9BE;
+            }
+            case SHADOW -> list.shadowColor = argb;
+        }
     }
 
     private static void addThemes(List<Row> rows, MineTunerConfig.StatListConfig list,

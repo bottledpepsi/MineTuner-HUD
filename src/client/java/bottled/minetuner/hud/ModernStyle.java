@@ -59,6 +59,8 @@ final class ModernStyle implements HudStyle {
     }
 
     private static final int SHADOW = 0xC0000000;
+    /** The shadow color of the card being drawn; all drawing is on the render thread. */
+    private static int shadowColor = SHADOW;
 
     /**
      * Draws with the baseline at {@code baseline}; Minecraft's text origin is 7 px above it.
@@ -72,7 +74,7 @@ final class ModernStyle implements HudStyle {
             pose.pushMatrix();
             pose.translate(x + offset, baseline - 7 * zoom + offset);
             pose.scale(zoom, zoom);
-            graphics.text(font, content, 0, 0, offset > 0 ? SHADOW : color, false);
+            graphics.text(font, content, 0, 0, offset > 0 ? shadowColor : color, false);
             pose.popMatrix();
         }
     }
@@ -157,6 +159,8 @@ final class ModernStyle implements HudStyle {
         ModernLayout.Card card = measured.card();
         int shadow = cfg.textShadow ? Math.max(1, layout.px(2)) : 0;
 
+        shadowColor = cfg.shadowColor != null ? cfg.shadowColor : SHADOW;
+
         var pose = graphics.pose();
         pose.pushMatrix();
         pose.translate(x, y);
@@ -174,6 +178,11 @@ final class ModernStyle implements HudStyle {
                 cardColor = 0xFF000000;
             } else if (cfg.modernTheme == MineTunerConfig.ModernTheme.MINIMAL) {
                 edge = 0;
+            }
+            if (cfg.cardColor != null) cardColor = cfg.cardColor;
+            if (cfg.edgeColor != null) {
+                edge = Math.max(1, edge);
+                edgeColor = cfg.edgeColor;
             }
             if (edge > 0) panel.roundedRect(0, 0, card.width(), card.height(), layout.radius, edgeColor);
             panel.roundedRect(edge, edge, card.width() - edge * 2, card.height() - edge * 2,
