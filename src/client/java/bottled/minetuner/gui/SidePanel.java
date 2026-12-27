@@ -44,6 +44,7 @@ final class SidePanel {
     private long movedAt;
     private int bottom;
     private int tab = STATS;
+    private long tabbedAt;
     /** Scroll position in pixels: where the wheel put it, and what is on screen on its way there. */
     private int scrollTarget;
     private float scrollShown;
@@ -323,6 +324,7 @@ final class SidePanel {
         HudShapes.opacity(p);
         Ui.card(g, x(), MARGIN, WIDTH, bottom - MARGIN);
         renderHeader(g, font, mx, my, shown);
+        HudShapes.opacity(p * Ui.motion(tabbedAt));
         renderBody(g, font, mx, my, shown);
         HudShapes.opacity(1f);
         pose.popMatrix();
@@ -598,6 +600,7 @@ final class SidePanel {
             clickAction(mx, config, list);
         } else if (my >= tabsY() && my < tabsY() + Ui.CONTROL_H) {
             tab = Controls.segmentAt(mx, innerX(), innerW(), 2);
+            tabbedAt = System.nanoTime();
             closeStats();
             resetScroll();
         } else if (hasSearch(list) && my >= searchY() && my < searchY() + Ui.CONTROL_H) {
