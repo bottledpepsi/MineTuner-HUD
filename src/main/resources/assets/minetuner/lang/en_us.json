@@ -40,6 +40,8 @@
   "gui.minetuner.preset.performance": "Performance",
   "gui.minetuner.preset.performance.desc": "Find what stutters",
   "gui.minetuner.no_stats": "(no stats enabled)",
+  "gui.minetuner.empty.stats": "No stats yet",
+  "gui.minetuner.empty.template": "No template lines",
   "gui.minetuner.menu.shadow": "Text Shadow",
   "gui.minetuner.menu.template_mode": "Template Mode",
   "gui.minetuner.menu.on": "[ON]",

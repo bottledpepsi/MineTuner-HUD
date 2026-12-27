@@ -28,7 +28,7 @@ public final class ListPreviewRenderer {
         LineCache cache = LineCache.getCachedLines(lc);
         int lineH = font.lineHeight + 1;
         int boxW, boxH;
-        if (cache.rowKinds().isEmpty()) {
+        if (cache.rowKinds().isEmpty() && lc.style != MineTunerConfig.ListStyle.MODERN) {
             String placeholder = I18n.get("gui.minetuner.no_stats");
             int px = HudPanelChrome.paddingX(lc.paddingX);
             int py = HudPanelChrome.paddingY(lc.paddingY);
@@ -48,7 +48,7 @@ public final class ListPreviewRenderer {
                                 boolean isBeingDragged, int dragLiveX, int dragLiveY,
                                 int screenW, int screenH) {
         LineCache cache = LineCache.getCachedLines(lc);
-        boolean empty = cache.rowKinds().isEmpty();
+        boolean empty = cache.rowKinds().isEmpty() && lc.style != MineTunerConfig.ListStyle.MODERN;
 
         int[] size = computeBoxSize(font, lc);
         int boxW = size[0];

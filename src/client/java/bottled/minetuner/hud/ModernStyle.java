@@ -10,6 +10,7 @@ import bottled.minetuner.stat.StatRegistry;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.resources.language.I18n;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.FontDescription;
 import net.minecraft.network.chat.Style;
@@ -100,6 +101,10 @@ final class ModernStyle implements HudStyle {
         List<ModernLayout.Row> rows = new ArrayList<>(cache.rowKinds().size());
         int textIndex = 0;
         int graphIndex = 0;
+        if (cache.rowKinds().isEmpty()) {
+            int width = font.width(label(layout, emptyText(cfg))) * zoom(layout, false);
+            rows.add(ModernLayout.Row.text(new int[]{width}, false));
+        }
         for (LineCache.RowKind kind : cache.rowKinds()) {
             if (kind == LineCache.RowKind.GRAPH) {
                 MineTunerConfig.GraphStyle style = cache.graphEntries().get(graphIndex++).style();
@@ -167,6 +172,13 @@ final class ModernStyle implements HudStyle {
         long now = System.nanoTime();
         int textIndex = 0;
         int graphIndex = 0;
+        if (cache.rowKinds().isEmpty()) {
+            int baseline = vanilla()
+                    ? card.rowTop()[0] + (card.rowHeight()[0] + 7 * zoom(layout, false)) / 2
+                    : layout.baseline(card.rowTop()[0], card.rowHeight()[0]);
+            put(graphics, font, label(layout, emptyText(cfg)), layout.padding, baseline,
+                    zoom(layout, false), ModernPalette.LABEL, shadow);
+        }
         for (int row = 0; row < cache.rowKinds().size(); row++) {
             int top = card.rowTop()[row];
             if (cache.rowKinds().get(row) == LineCache.RowKind.GRAPH) {
@@ -196,6 +208,10 @@ final class ModernStyle implements HudStyle {
             textIndex++;
         }
         pose.popMatrix();
+    }
+
+    private static String emptyText(MineTunerConfig.StatListConfig cfg) {
+        return I18n.get(cfg.useTemplate ? "gui.minetuner.empty.template" : "gui.minetuner.empty.stats");
     }
 
     private static int valueColor(MineTunerConfig.StatListConfig cfg, LineCache cache,
