@@ -177,10 +177,11 @@ public class BenchmarkGuiScreen extends Screen {
         double cpu = BenchmarkSession.finalAvgCpuPercent();
         int half = (w - GAP) / 2;
         drawTile(g, x, tilesY(), half, "avg_fps", fps(BenchmarkSession.finalAvgFps()));
-        drawTile(g, x + half + GAP, tilesY(), half, "one_pct_low", fps(BenchmarkSession.final1LowFps()));
-        drawTile(g, x, tilesY() + TILE_H + 2, half, "point_one_pct_low", fps(BenchmarkSession.final01LowFps()));
-        drawTile(g, x + half + GAP, tilesY() + TILE_H + 2, half, "avg_cpu",
+        drawTile(g, x + half + GAP, tilesY(), half, "avg_cpu",
                 cpu >= 0 ? String.format(Locale.ROOT, "%.1f%%", cpu) : na());
+        drawTile(g, x, tilesY() + TILE_H + 2, half, "one_pct_low", fps(BenchmarkSession.final1LowFps()));
+        drawTile(g, x + half + GAP, tilesY() + TILE_H + 2, half, "point_one_pct_low",
+                fps(BenchmarkSession.final01LowFps()));
         Ui.segmented(g, font, List.of(I18n.get("gui.minetuner.benchmark.graph.frametime"),
                 I18n.get("gui.minetuner.benchmark.graph.cpu"), I18n.get("gui.minetuner.benchmark.graph.gpu")),
                 graph, x, graphTabsY(), w);
