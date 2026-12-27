@@ -56,6 +56,10 @@ public class MineTunerConfig {
     private static Supplier<Path> configPathSupplier =
             () -> FabricLoader.getInstance().getConfigDir().resolve("minetuner.json");
     private static MineTunerConfig INSTANCE;
+    /** Settings for the whole mod, kept in minetuner-global.json; the rest stays with the lists. */
+    private static final List<String> GLOBAL_KEYS = List.of("overlayEnabled", "vanillaFont", "reduceMotion",
+            "stutterDetector", "hudScale", "defaultThemeName", "hardwareSensorsEnabled", "hardwareSensorBaseUrl",
+            "hardwareSensorPollIntervalMs", "hardwareSensorRequestTimeoutMs");
     public int nextId = 1;
     public List<StatListConfig> lists = new ArrayList<>();
     /**
@@ -186,15 +190,20 @@ public class MineTunerConfig {
     public static MineTunerConfig load() {
         Path path = configPath();
         boolean firstRun = !Files.exists(path);
+        JsonObject global = readGlobal();
         if (!firstRun) {
             try (Reader r = Files.newBufferedReader(path)) {
-                MineTunerConfig cfg = GSON.fromJson(r, MineTunerConfig.class);
-                if (cfg != null) {
+                JsonObject tree = GSON.fromJson(r, JsonObject.class);
+                if (tree != null) {
+                    // Until the first save with a global file, the settings are still in the old one.
+                    if (global != null) overlay(tree, global);
+                    MineTunerConfig cfg = GSON.fromJson(tree, MineTunerConfig.class);
                     // Gson only overwrites a field when its key is present, so keys missing
                     // from an old file keep their field-initializer defaults; but it leaves
                     // null for anything it could not map (unknown enum constants, explicit
                     // nulls). normalize() turns every such hole back into a usable value.
                     cfg.normalize();
+                    if (global == null) cfg.save(); // moves an existing player's settings across
                     return cfg;
                 }
             } catch (IOException | RuntimeException e) {
@@ -203,10 +212,11 @@ public class MineTunerConfig {
                 // the broken file aside as a timestamped ".bak" so it is recoverable, then
                 // continue on to fresh defaults below.
                 MineTunerMod.LOGGER.error("Failed to load config ({}); backing up and starting fresh.", e.toString());
-                backupCorruptConfig();
+                backupCorrupt(path);
             }
         }
-        MineTunerConfig defaults = new MineTunerConfig();
+        MineTunerConfig defaults = global == null ? new MineTunerConfig()
+                : GSON.fromJson(global, MineTunerConfig.class);
         defaults.presetPending = firstRun;
         defaults.backFillThemes();
         defaults.lists.add(new StatListConfig(0));
@@ -216,13 +226,12 @@ public class MineTunerConfig {
     }
 
     /**
-     * Copies an unparsable minetuner.json aside as "minetuner.json.bak-<timestamp>" instead.
+     * Copies an unparsable config file aside as "<name>.bak-<timestamp>".
      */
-    private static void backupCorruptConfig() {
+    private static void backupCorrupt(Path file) {
         try {
-            Path backup = configPath().resolveSibling(
-                    configPath().getFileName() + ".bak-" + System.currentTimeMillis());
-            Files.copy(configPath(), backup, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+            Path backup = file.resolveSibling(file.getFileName() + ".bak-" + System.currentTimeMillis());
+            Files.copy(file, backup, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
             MineTunerMod.LOGGER.error("Backed up unreadable config to {}", backup);
         } catch (IOException copyFailed) {
             MineTunerMod.LOGGER.error("Could not back up unreadable config: {}", copyFailed.getMessage());
@@ -586,26 +595,64 @@ public class MineTunerConfig {
     public void save() {
         bottled.minetuner.hud.HudMotion.resetWidths();
         clampGuiTuning();
-        Path tmp = configPath().resolveSibling(configPath().getFileName() + ".tmp");
+        JsonObject tree = GSON.toJsonTree(this).getAsJsonObject();
+        JsonObject global = new JsonObject();
+        for (String key : GLOBAL_KEYS) {
+            if (tree.has(key)) global.add(key, tree.get(key));
+        }
+        // Global settings leave the lists file only once they are safely in their own.
+        if (write(globalPath(), global)) GLOBAL_KEYS.forEach(tree::remove);
+        write(configPath(), tree);
+    }
+
+    private static Path globalPath() {
+        return configPath().resolveSibling("minetuner-global.json");
+    }
+
+    /** The global settings on disk, or null if there are none that can be read. */
+    private static JsonObject readGlobal() {
+        Path path = globalPath();
+        if (!Files.exists(path)) return null;
+        try (Reader r = Files.newBufferedReader(path)) {
+            JsonObject global = GSON.fromJson(r, JsonObject.class);
+            if (global != null) GSON.fromJson(global, MineTunerConfig.class); // rejects wrong types
+            return global;
+        } catch (IOException | RuntimeException e) {
+            MineTunerMod.LOGGER.error("Failed to load global settings ({}); backing up.", e.toString());
+            backupCorrupt(path);
+            return null;
+        }
+    }
+
+    private static void overlay(JsonObject tree, JsonObject global) {
+        for (String key : GLOBAL_KEYS) {
+            if (global.has(key)) tree.add(key, global.get(key));
+        }
+    }
+
+    private static boolean write(Path file, JsonObject tree) {
+        Path tmp = file.resolveSibling(file.getFileName() + ".tmp");
         try {
             try (Writer w = Files.newBufferedWriter(tmp)) {
-                GSON.toJson(this, w);
+                GSON.toJson(tree, w);
             }
             try {
-                Files.move(tmp, configPath(),
+                Files.move(tmp, file,
                         java.nio.file.StandardCopyOption.REPLACE_EXISTING,
                         java.nio.file.StandardCopyOption.ATOMIC_MOVE);
             } catch (java.nio.file.AtomicMoveNotSupportedException e) {
-                Files.move(tmp, configPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+                Files.move(tmp, file, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
             }
+            return true;
         } catch (IOException e) {
-            MineTunerMod.LOGGER.error("Failed to save config: {}", e.getMessage());
+            MineTunerMod.LOGGER.error("Failed to save {}: {}", file.getFileName(), e.getMessage());
             // Best-effort cleanup so a failed save doesn't leave a stray .tmp
             // file behind to confuse the next save attempt.
             try {
                 Files.deleteIfExists(tmp);
             } catch (IOException ignored) {
             }
+            return false;
         }
     }
 

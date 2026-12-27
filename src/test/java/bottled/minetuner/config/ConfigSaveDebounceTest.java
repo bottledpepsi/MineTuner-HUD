@@ -42,7 +42,7 @@ class ConfigSaveDebounceTest {
     }
 
     private String fileText() throws IOException {
-        return Files.readString(file);
+        return Files.readString(dir.resolve("minetuner-global.json"));
     }
 
     @Test
