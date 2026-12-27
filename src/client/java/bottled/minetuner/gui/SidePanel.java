@@ -195,8 +195,18 @@ final class SidePanel {
         return MineTunerConfig.getInstance().reduceMotion ? 1f : 1f - (float) Math.exp(-16f * seconds);
     }
 
-    private float animateScroll(int rowCount) {
-        int max = Math.max(0, rowCount * ROW_H - bodyH());
+    /** Top of each row from the top of the list, then the height of them all. */
+    private int[] tops(List<Row> rows) {
+        int[] tops = new int[rows.size() + 1];
+        for (int i = 0; i < rows.size(); i++) {
+            boolean setting = tab == STATS && rows.get(i).id().startsWith("sub.");
+            tops[i + 1] = tops[i] + (setting ? Math.round(ROW_H * stats.reveal(rows, i)) : ROW_H);
+        }
+        return tops;
+    }
+
+    private float animateScroll(int contentH) {
+        int max = Math.max(0, contentH - bodyH());
         scrollTarget = Math.max(0, Math.min(scrollTarget, max));
         long now = System.nanoTime();
         float seconds = Math.min(0.1f, (now - scrolledAt) / 1_000_000_000f);
@@ -368,7 +378,8 @@ final class SidePanel {
     private void renderBody(GuiGraphicsExtractor g, Font font, int mx, int my,
                             MineTunerConfig.StatListConfig list) {
         List<Row> rows = rows(list);
-        float seconds = animateScroll(rows.size());
+        int[] tops = tops(rows);
+        float seconds = animateScroll(tops[rows.size()]);
         int offset = Math.round(scrollShown);
         int top = bodyY();
         int h = bodyH();
@@ -390,14 +401,28 @@ final class SidePanel {
                 held = row;
                 continue;
             }
-            float at = i * ROW_H;
+            float at = tops[i];
             if (stats.dragged() != null) {
                 float was = shownY.getOrDefault(row.id(), at);
                 at = was + (at - was) * ease;
                 shownY.put(row.id(), at);
             }
             int y = top + Math.round(at) - offset;
-            if (y > top - ROW_H && y < top + h) renderRow(g, font, mx, hoverY, row, y);
+            int room = tops[i + 1] - tops[i];
+            if (y <= top - ROW_H || y >= top + h || room <= 0) continue;
+            if (room >= ROW_H) {
+                renderRow(g, font, mx, hoverY, row, y);
+                continue;
+            }
+            // A row part way out is cut off where the next one starts.
+            int[] slot = Controls.onScreen(Math.max(top, y), Math.max(0, Math.min(top + h, y + room) - Math.max(top, y)),
+                    screenH);
+            if (slot[1] == 0) continue;
+            g.enableScissor(across[0] - slide, slot[0], across[0] - slide + across[1], slot[0] + slot[1]);
+            HudShapes.clip(across[0], slot[0], across[1], slot[1]);
+            renderRow(g, font, mx, -1, row, y);
+            HudShapes.clip(across[0], down[0], across[1], down[1]);
+            g.disableScissor();
         }
         if (held != null) {
             int y = Math.max(top, Math.min(dragY - dragGrab, top + h - Ui.CONTROL_H));
@@ -407,7 +432,7 @@ final class SidePanel {
         HudShapes.unclip();
         g.disableScissor();
 
-        int contentH = rows.size() * ROW_H;
+        int contentH = tops[rows.size()];
         if (contentH > h) {
             int barH = Math.max(8, h * h / contentH);
             int barY = top + (h - barH) * offset / (contentH - h);
@@ -436,9 +461,13 @@ final class SidePanel {
             Ui.text(g, font, row.label(), x, y + 4, innerW(),
                     info.strong() ? ModernPalette.VALUE : ModernPalette.LABEL);
         } else if (row.control() instanceof Row.Item item) {
-            Ui.text(g, font, row.label(), x, y + 4, cogX() - x - GAP,
+            // The row itself opens the settings; the switch and handle keep their own areas.
+            boolean over = Ui.isOver(mx, my, x, y, toggleX() - x - GAP, Ui.CONTROL_H);
+            if (over || item.open()) {
+                Ui.surface(g, x - GAP, y, toggleX() - x, Ui.CONTROL_H, false, over);
+            }
+            Ui.text(g, font, row.label(), x, y + 4, toggleX() - x - GAP * 2,
                     item.on() ? ModernPalette.VALUE : ModernPalette.LABEL);
-            Ui.cog(g, cogX(), y, item.open(), Ui.isOver(mx, my, cogX(), y, Ui.CONTROL_H, Ui.CONTROL_H));
             renderToggle(g, row.id(), toggleX(), y, item.on());
             Ui.grip(g, gripX(), y, Ui.isOver(mx, my, gripX(), y, GRIP_W, Ui.CONTROL_H));
         } else if (row.control() instanceof Row.Swatches s) {
@@ -523,10 +552,6 @@ final class SidePanel {
         return gripX() - GAP - Ui.TOGGLE_W;
     }
 
-    private int cogX() {
-        return toggleX() - GAP - Ui.CONTROL_H;
-    }
-
     // --- Input ---
 
     /** True if the click landed on the panel. */
@@ -583,8 +608,12 @@ final class SidePanel {
         var list = selected();
         if (list == null || my < bodyY() || my >= bodyY() + bodyH()
                 || mx < innerX() || mx >= innerX() + innerW()) return -1;
-        int index = (my - bodyY() + Math.round(scrollShown)) / ROW_H;
-        return index < rows(list).size() ? index : -1;
+        int at = my - bodyY() + Math.round(scrollShown);
+        int[] tops = tops(rows(list));
+        for (int i = 0; i + 1 < tops.length; i++) {
+            if (at >= tops[i] && at < tops[i + 1]) return i;
+        }
+        return -1;
     }
 
     private boolean onEditedField(int mx, int my) {
@@ -648,7 +677,7 @@ final class SidePanel {
         } else if (mx >= toggleX() && mx < toggleX() + Ui.TOGGLE_W) {
             item.flip().run();
             flippedAt.put(id, System.nanoTime());
-        } else if (mx >= cogX() && mx < cogX() + Ui.CONTROL_H) {
+        } else if (mx < toggleX() - GAP) {
             item.settings().run();
         }
     }

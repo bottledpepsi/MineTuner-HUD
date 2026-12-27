@@ -6,9 +6,11 @@ import bottled.minetuner.stat.StatRegistry;
 import net.minecraft.client.resources.language.I18n;
 
 import java.util.ArrayList;
+import java.util.EnumMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.function.Consumer;
+import java.util.Map;
 
 /**
  * The Stats tab: every stat in the list's own order, one with its settings open at most.
@@ -19,12 +21,18 @@ final class StatList {
     private static final int MAX_DECIMALS = 4;
 
     private MineTunerConfig.Stat open;
+    /** Stats whose settings are rolling out or back in. */
+    private final Map<MineTunerConfig.Stat, Roll> rolls = new EnumMap<>(MineTunerConfig.Stat.class);
+
+    private record Roll(float from, long startedAt) {
+    }
     private String dragged;
     /** Where the dragged stat sits among the shown ones. */
     private int slot;
 
     void reset() {
         open = null;
+        rolls.clear();
         dragged = null;
     }
 
@@ -34,12 +42,35 @@ final class StatList {
 
     void startDrag(MineTunerConfig.Stat stat, int at) {
         open = null; // rows must all be one height to aim between
+        rolls.clear();
         dragged = stat.name();
         slot = at;
     }
 
     void dragTo(int at, int count) {
         slot = Math.max(0, Math.min(count - 1, at));
+    }
+
+    /** How far a stat's settings have rolled out, 0 to 1. */
+    float reveal(MineTunerConfig.Stat stat) {
+        float to = stat == open ? 1f : 0f;
+        Roll roll = rolls.get(stat);
+        return roll == null ? to : roll.from() + (to - roll.from()) * Ui.motion(roll.startedAt());
+    }
+
+    /** The reveal of the settings row at {@code index}: its stat is the nearest row above. */
+    float reveal(List<Row> rows, int index) {
+        for (int i = index; i >= 0; i--) {
+            if (rows.get(i).control() instanceof Row.Item item) return reveal(item.stat());
+        }
+        return 1f;
+    }
+
+    private void toggleSettings(MineTunerConfig.Stat stat) {
+        long now = System.nanoTime();
+        if (open != null) rolls.put(open, new Roll(reveal(open), now));
+        if (stat != open) rolls.put(stat, new Roll(reveal(stat), now));
+        open = open == stat ? null : stat;
     }
 
     /** Stats matching {@code search}, in the list's order. */
@@ -76,8 +107,8 @@ final class StatList {
             boolean on = list.isEnabled(stat);
             rows.add(new Row(name, I18n.get(LangKeys.stat(stat)), new Row.Item(stat, on, stat == open,
                     () -> list.setEnabled(stat, !on),
-                    () -> open = open == stat ? null : stat)));
-            if (stat == open) addSettings(rows, list, stat);
+                    () -> toggleSettings(stat))));
+            if (stat == open || reveal(stat) > 0.001f) addSettings(rows, list, stat);
         }
         if (rows.isEmpty()) rows.add(Row.info("none", I18n.get("gui.minetuner.stats.no_match"), false));
         return rows;

@@ -156,20 +156,6 @@ final class Ui {
         centered(g, font, value, x + w / 2, y + 4, w - CONTROL_H * 2, ModernPalette.VALUE);
     }
 
-    /** A settings cog, drawn as a toothed ring so it needs no font glyph. */
-    static void cog(GuiGraphicsExtractor g, int x, int y, boolean active, boolean hovered) {
-        surface(g, x, y, CONTROL_H, CONTROL_H, active, hovered);
-        int cx = x + CONTROL_H / 2, cy = y + CONTROL_H / 2;
-        int color = ModernPalette.VALUE;
-        HudShapes.roundedRect(g, cx - 1, cy - 6, 2, 12, 1, color);
-        HudShapes.roundedRect(g, cx - 6, cy - 1, 12, 2, 1, color);
-        for (int dx = -1; dx <= 1; dx += 2) {
-            for (int dy = -1; dy <= 1; dy += 2) HudShapes.roundedRect(g, cx + dx * 3 - 1, cy + dy * 3 - 1, 2, 2, 1, color);
-        }
-        HudShapes.roundedRect(g, cx - 4, cy - 4, 8, 8, 4, color);
-        HudShapes.roundedRect(g, cx - 2, cy - 2, 4, 4, 2, active ? ModernPalette.ACCENT : CARD | 0xFF000000);
-    }
-
     /** One vertical line: this can be picked up. */
     static void grip(GuiGraphicsExtractor g, int x, int y, boolean hovered) {
         HudShapes.roundedRect(g, x + 5, y + 3, 2, CONTROL_H - 6, 1,
