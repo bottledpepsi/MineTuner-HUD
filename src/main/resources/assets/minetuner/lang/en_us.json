@@ -335,8 +335,6 @@
   "gui.minetuner.stats.custom_limits": "Custom limits",
   "gui.minetuner.stats.good": "Good",
   "gui.minetuner.stats.warn": "Warning",
-  "gui.minetuner.stats.higher_is_better": "Higher is better",
-  "gui.minetuner.stats.lower_is_better": "Lower is better",
   "gui.minetuner.look.colors": "Colors",
   "gui.minetuner.look.custom_color": "Custom color",
   "gui.minetuner.look.themes": "Themes",

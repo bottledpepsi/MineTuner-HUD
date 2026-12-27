@@ -106,8 +106,6 @@ final class StatList {
                 by -> limits.step(true, by * step, higher))));
         rows.add(sub("warn", "warn", new Row.Stepper(number(limits.warnMin),
                 by -> limits.step(false, by * step, higher))));
-        rows.add(Row.info("direction", I18n.get(higher ? "gui.minetuner.stats.higher_is_better"
-                : "gui.minetuner.stats.lower_is_better"), false));
     }
 
     private static Row sub(String id, String key, Row.Control control) {
