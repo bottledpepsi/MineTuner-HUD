@@ -310,6 +310,7 @@
   "gui.minetuner.settings.out_of_range": "Enter a number from %s to %s",
   "gui.minetuner.bar.stutters": "Stutters",
   "gui.minetuner.stutter.heading": "Stutters",
+  "gui.minetuner.stutter.off": "Stutter detection is off. Turn it on under More.",
   "gui.minetuner.stutter.detect": "Detect stutters",
   "gui.minetuner.stutter.note": "These things happened in the same frame. That does not show that one caused the other.",
   "gui.minetuner.stutter.title": "One frame took %s ms",

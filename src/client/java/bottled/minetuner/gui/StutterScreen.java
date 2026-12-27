@@ -56,10 +56,6 @@ public class StutterScreen extends Screen {
         return cardW() - PADDING * 2;
     }
 
-    private static int toggleY() {
-        return MARGIN + PADDING + 14;
-    }
-
     private int doneX() {
         return (width - DONE_W) / 2;
     }
@@ -75,13 +71,11 @@ public class StutterScreen extends Screen {
         g.fill(0, 0, width, height, 0x80000000);
         Ui.card(g, innerX() - PADDING, MARGIN, cardW(), height - MARGIN * 2);
         int x = innerX(), w = innerW();
-        Ui.text(g, font, I18n.get("gui.minetuner.stutter.heading"), x, MARGIN + PADDING, w, ModernPalette.VALUE);
-        Ui.text(g, font, I18n.get("gui.minetuner.stutter.detect"), x, toggleY() + 4, w - Ui.TOGGLE_W - GAP,
-                ModernPalette.LABEL);
-        Ui.toggle(g, x + w - Ui.TOGGLE_W, toggleY() + 2, MineTunerConfig.getInstance().stutterDetector, 1f);
-
-        int y = paragraph(g, I18n.get("gui.minetuner.stutter.note"), x, toggleY() + Ui.CONTROL_H + GAP, w,
-                ModernPalette.WARN);
+        int y = MARGIN + PADDING;
+        if (!MineTunerConfig.getInstance().stutterDetector) {
+            y = paragraph(g, I18n.get("gui.minetuner.stutter.off"), x, y, w, ModernPalette.VALUE) + GAP;
+        }
+        y = paragraph(g, I18n.get("gui.minetuner.stutter.note"), x, y, w, ModernPalette.WARN);
         drawEntries(g, x, y + GAP, w, doneY() - GAP * 2 - y);
 
         Ui.button(g, font, I18n.get("gui.minetuner.preset.done"), doneX(), doneY(), DONE_W, Ui.CONTROL_H,
@@ -170,12 +164,6 @@ public class StutterScreen extends Screen {
             int my = (int) event.y();
             if (Ui.isOver(mx, my, doneX(), doneY(), DONE_W, Ui.CONTROL_H)) {
                 onClose();
-                return true;
-            }
-            if (Ui.isOver(mx, my, innerX(), toggleY(), innerW(), Ui.CONTROL_H)) {
-                MineTunerConfig config = MineTunerConfig.getInstance();
-                config.stutterDetector = !config.stutterDetector;
-                config.requestSave();
                 return true;
             }
         }
