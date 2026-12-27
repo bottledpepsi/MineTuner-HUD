@@ -683,7 +683,9 @@ public class MineTunerConfig {
     public enum ListStyle {LEGACY, MODERN}
 
     public enum GraphWindow {
-        SECONDS_10(10), SECONDS_30(30), SECONDS_60(60);
+        // Graphs saved with the old 10 s window move to 15 s.
+        @com.google.gson.annotations.SerializedName(value = "SECONDS_15", alternate = "SECONDS_10")
+        SECONDS_15(15), SECONDS_30(30), SECONDS_60(60);
 
         private final int seconds;
 

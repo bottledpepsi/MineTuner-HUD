@@ -299,7 +299,7 @@
   "gui.minetuner.snap_y.top_on_center": "Top Edge on Center",
   "gui.minetuner.snap_y.center_on_center": "Center on Center",
   "gui.minetuner.snap_y.bottom_on_center": "Bottom Edge on Center",
-  "gui.minetuner.graph_window.seconds_10": "10 seconds",
+  "gui.minetuner.graph_window.seconds_15": "15 seconds",
   "gui.minetuner.graph_window.seconds_30": "30 seconds",
   "gui.minetuner.graph_window.seconds_60": "60 seconds",
   "gui.minetuner.graph_value_display.none": "None",

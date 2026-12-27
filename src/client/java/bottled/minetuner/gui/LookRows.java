@@ -65,7 +65,7 @@ final class LookRows {
         }
         if (graphs.isEmpty()) return;
         rows.add(row("window", "panel.window", new Row.Segmented(
-                List.of("10s", "30s", "60s"), graphs.get(0).window.ordinal(),
+                List.of("15s", "30s", "60s"), graphs.get(0).window.ordinal(),
                 i -> graphs.forEach(style -> style.window = MineTunerConfig.GraphWindow.values()[i]))));
     }
 
