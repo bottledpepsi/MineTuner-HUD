@@ -45,6 +45,7 @@ public final class HudShapes {
         float step = w * scale / Math.max(1, values.length);
         float base = (y + h) * scale;
         float lastY = Float.NaN;
+        color = faded(color);
         for (int i = 0; i < values.length; i++) {
             float py = base - Math.min(1f, values[i] / top) * h * scale;
             float px = x * scale + (i + 0.5f) * step;

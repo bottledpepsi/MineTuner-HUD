@@ -27,6 +27,7 @@ public class StutterScreen extends Screen {
 
     private int scroll;
     private int contentH;
+    private final long openedAt = System.nanoTime();
 
     public StutterScreen() {
         super(Component.translatable("gui.minetuner.stutter.heading"));
@@ -68,6 +69,7 @@ public class StutterScreen extends Screen {
         int mx = g.mouseX();
         int my = g.mouseY();
         g.fill(0, 0, width, height, 0x80000000);
+        Ui.enter(g, openedAt);
         Ui.card(g, innerX() - PADDING, MARGIN, cardW(), height - MARGIN * 2);
         int x = innerX(), w = innerW();
         int y = MARGIN + PADDING;
@@ -79,6 +81,7 @@ public class StutterScreen extends Screen {
 
         Ui.button(g, font, I18n.get("gui.minetuner.preset.done"), doneX(), doneY(), DONE_W, Ui.CONTROL_H,
                 Ui.isOver(mx, my, doneX(), doneY(), DONE_W, Ui.CONTROL_H));
+        Ui.entered(g);
         super.extractRenderState(g);
     }
 

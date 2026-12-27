@@ -19,6 +19,7 @@ final class Ui {
     // Inner radius = outer radius - padding.
     static final int PADDING = 8, RADIUS = 12, INNER_RADIUS = RADIUS - PADDING;
     static final int CONTROL_H = 16;
+    private static final int RISE = 12;
     static final int TOGGLE_W = 24;
 
     static final int CARD = 0xF0101318;
@@ -30,6 +31,22 @@ final class Ui {
     /** 0 to 1 since {@code startedAt}, or 1 at once with Reduce motion. */
     static float motion(long startedAt) {
         return MineTunerConfig.getInstance().reduceMotion ? 1f : Controls.spring(System.nanoTime() - startedAt);
+    }
+
+    /**
+     * Starts a screen's entrance: what's drawn until {@link #entered} fades in and rises into
+     * place. Nothing moves with Reduce motion.
+     */
+    static void enter(GuiGraphicsExtractor g, long openedAt) {
+        float in = motion(openedAt);
+        g.pose().pushMatrix();
+        g.pose().translate(0f, Math.round((1f - in) * RISE));
+        HudShapes.opacity(in);
+    }
+
+    static void entered(GuiGraphicsExtractor g) {
+        HudShapes.opacity(1f);
+        g.pose().popMatrix();
     }
 
     static void card(GuiGraphicsExtractor g, int x, int y, int w, int h) {

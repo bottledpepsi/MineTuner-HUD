@@ -34,6 +34,7 @@ public class BenchmarkGuiScreen extends Screen {
     private float[] plotted;
     private int plottedW;
     private float[] columns = new float[0];
+    private final long openedAt = System.nanoTime();
 
     public BenchmarkGuiScreen() {
         super(Component.translatable("gui.minetuner.benchmark.title"));
@@ -93,6 +94,7 @@ public class BenchmarkGuiScreen extends Screen {
         int mx = g.mouseX();
         int my = g.mouseY();
         g.fill(0, 0, width, height, 0x80000000);
+        Ui.enter(g, openedAt);
         Ui.card(g, innerX() - PADDING, MARGIN, cardW(), height - MARGIN * 2);
         int x = innerX(), w = innerW();
         BenchmarkSession.State state = BenchmarkSession.state();
@@ -107,6 +109,7 @@ public class BenchmarkGuiScreen extends Screen {
         }
         Ui.button(g, font, I18n.get("gui.minetuner.preset.done"), doneX(), doneY(), DONE_W, Ui.CONTROL_H,
                 Ui.isOver(mx, my, doneX(), doneY(), DONE_W, Ui.CONTROL_H));
+        Ui.entered(g);
         super.extractRenderState(g);
     }
 
