@@ -320,6 +320,8 @@ public class MineTunerConfig {
     }
 
     private static final int MAX_SHARED_LISTS = 16;
+    private static final List<String> NOT_SHARED =
+            List.of("name", "anchorCorner", "anchorFracX", "anchorFracY", "snapX", "snapY");
 
     /** Lists as text for a chat message: each list's differences from a new one. */
     public String shareCode(List<StatListConfig> shared) {
@@ -328,6 +330,7 @@ public class MineTunerConfig {
         for (StatListConfig list : shared) {
             JsonObject tree = GSON.toJsonTree(list).getAsJsonObject();
             tree.remove("id"); // the receiver assigns its own
+            NOT_SHARED.forEach(tree::remove); // naming and placing a list is the receiver's choice
             out.add(ShareDiff.diff(defaults, tree));
         }
         return ShareCode.encode(GSON_COMPACT.toJson(out));
@@ -363,10 +366,14 @@ public class MineTunerConfig {
         if (added.isEmpty()) throw new IllegalArgumentException("no lists in share code");
         for (StatListConfig list : added) {
             list.id = nextId++;
+            list.name = "List " + list.id;
             list.anchorDx = null;
             list.anchorDy = null;
+            // Staggered like new lists, so imports don't stack on each other.
+            list.anchorFracX = Math.min(1.0, 0.01 + lists.size() * 0.05);
+            list.anchorFracY = list.anchorFracX;
+            lists.add(list);
         }
-        lists.addAll(added);
         return added.size();
     }
 
