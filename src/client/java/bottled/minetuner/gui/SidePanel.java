@@ -27,7 +27,7 @@ final class SidePanel {
     private static final int WIDTH = 176, MARGIN = 8, ROW_H = 20, GAP = 4, CONTROL_W = 84, CHIP_W = 32;
     private static final long CONFIRM_NANOS = 3_000_000_000L;
 
-    private static final int VALUE_W = 28, GRIP_W = 12, AUTO_SCROLL_EDGE = 16, AUTO_SCROLL_PER_SECOND = 200;
+    private static final int VALUE_W = 34, GRIP_W = 12, AUTO_SCROLL_EDGE = 16, AUTO_SCROLL_PER_SECOND = 200;
 
     private static final int STATS = 0, LOOK = 1;
 
