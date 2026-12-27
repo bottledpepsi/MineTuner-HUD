@@ -21,7 +21,7 @@ import java.util.Locale;
 /** Record a run, stop, save and compare, with each number explained. */
 public class BenchmarkGuiScreen extends Screen {
 
-    private static final int MARGIN = 8, PADDING = Ui.PADDING, MAX_W = 420, GAP = 4, DONE_W = 80, TILE_H = 24;
+    private static final int MARGIN = 8, PADDING = Ui.PADDING, MAX_W = 420, GAP = 4, DONE_W = 80, TILE_H = 24, SCALE_W = 42;
     private static final long MESSAGE_MS = 4000;
     private static final int FRAMETIME = 0;
     private static final String[] GRAPHS = {"frametime", "cpu", "gpu"};
@@ -229,8 +229,10 @@ public class BenchmarkGuiScreen extends Screen {
         Ui.surface(g, x, y, w, h, false, false);
         Ui.text(g, font, I18n.get("gui.minetuner.benchmark.axis." + GRAPHS[graph]), x + 4, y + 2, w - 8,
                 ModernPalette.LABEL);
-        int plotY = y + 13, plotH = h - 25;
-        float[] values = downsample(series(), w - 8);
+        int plotY = y + 16, plotH = h - 28;
+        // The labels down the side get their own strip.
+        int plotX = x + 4 + SCALE_W, plotW = w - 8 - SCALE_W;
+        float[] values = downsample(series(), plotW);
         float top = 0f;
         for (float v : values) {
             if (v > top) top = v;
@@ -241,16 +243,25 @@ public class BenchmarkGuiScreen extends Screen {
             return;
         }
         if (graph != FRAMETIME) top = 100f;
-        HudShapes.plot(g, values, top, x + 4, plotY, w - 8, plotH, ModernPalette.ACCENT);
-        String peak = String.format(Locale.ROOT, graph == FRAMETIME ? "%.1f ms" : "%.0f%%", top);
-        int peakW = bottled.minetuner.hud.HudText.width(font, peak);
-        Ui.text(g, font, peak, x + w - 4 - peakW, y + 2, peakW, ModernPalette.LABEL);
+        drawScale(g, x + 4, plotX, plotY, plotW, plotH, top);
+        HudShapes.plot(g, values, top, plotX, plotY, plotW, plotH, ModernPalette.ACCENT);
         String end = duration(BenchmarkSession.finalDurationNanos());
         int endW = bottled.minetuner.hud.HudText.width(font, end);
-        Ui.text(g, font, "0 s", x + 4, y + h - 10, 30, ModernPalette.LABEL);
+        Ui.text(g, font, "0 s", plotX, y + h - 10, 30, ModernPalette.LABEL);
         Ui.text(g, font, end, x + w - 4 - endW, y + h - 10, endW, ModernPalette.LABEL);
         Ui.centered(g, font, I18n.get("gui.minetuner.benchmark.axis.time"), x + w / 2, y + h - 10, w / 2,
                 ModernPalette.LABEL);
+    }
+
+    /** Lines at the top, middle and bottom of the plot, each with its value beside it. */
+    private void drawScale(GuiGraphicsExtractor g, int labelX, int x, int y, int w, int h, float top) {
+        for (int i = 0; i <= 2; i++) {
+            int lineY = y + h * i / 2;
+            HudShapes.roundedRect(g, x, lineY, w, 1, 0, i == 2 ? 0x40FFFFFF : 0x20FFFFFF);
+            float value = top * (2 - i) / 2f;
+            String label = String.format(Locale.ROOT, graph == FRAMETIME ? "%.1f ms" : "%.0f%%", value);
+            Ui.text(g, font, label, labelX, lineY - 4, SCALE_W - 2, ModernPalette.LABEL);
+        }
     }
 
     private static String duration(long nanos) {
