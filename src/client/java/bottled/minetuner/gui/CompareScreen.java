@@ -30,7 +30,7 @@ import java.util.Map;
 public class CompareScreen extends Screen {
 
     private static final int MARGIN = 8, PADDING = Ui.PADDING, MAX_W = 460, ROW_H = 18, LINE_H = 11, DONE_W = 80, PICKER_W = 320;
-    private static final int TABLE_W = 160, NAME_W = 70, BETTER = 0xFF30D158;
+    private static final int NAME_W = 70, BETTER = 0xFF30D158;
     private static final int[] COLORS = {ModernPalette.ACCENT, ModernPalette.WARN};
 
     /** A row of the table; {@code better} is +1 if higher wins, -1 if lower does, 0 if neither. */
@@ -157,8 +157,8 @@ public class CompareScreen extends Screen {
             Ui.text(g, font, text("hint"), x, MARGIN + PADDING + 11, w, ModernPalette.LABEL);
             for (int slot = 0; slot < 2; slot++) drawPicker(g, mx, my, slot);
             int top = pickerY(2) + 2;
-            drawTable(g, x, top);
-            drawGraph(g, x + TABLE_W + 6, top, w - TABLE_W - 6, doneY() - top - 4);
+            int below = drawTable(g, x, top, w) + 4;
+            drawGraph(g, x, below, w, doneY() - below - 4);
         }
         Ui.button(g, font, I18n.get("gui.minetuner.preset.done"), doneX(), doneY(), DONE_W, Ui.CONTROL_H,
                 Ui.isOver(mx, my, doneX(), doneY(), DONE_W, Ui.CONTROL_H));
@@ -186,19 +186,28 @@ public class CompareScreen extends Screen {
         Ui.centered(g, font, name, x + 12 + (pickerW() - 12) / 2, y + 4, pickerW() - 52, ModernPalette.VALUE);
     }
 
-    private void drawTable(GuiGraphicsExtractor g, int x, int y) {
-        int column = (TABLE_W - NAME_W) / 2;
-        for (int slot = 0; slot < 2; slot++) {
-            Ui.text(g, font, slot == 0 ? "A" : "B", x + NAME_W + column * slot + 2, y, column, COLORS[slot]);
-        }
-        for (Group group : GROUPS) {
-            Ui.text(g, font, text("group." + group.key()), x, y, NAME_W + 2, ModernPalette.VALUE);
-            y += LINE_H;
-            for (Stat stat : group.stats()) {
-                drawStat(g, stat, x, y, column);
-                y += LINE_H;
+    /** One column per group, side by side. Returns where the table ends. */
+    private int drawTable(GuiGraphicsExtractor g, int x, int y, int w) {
+        int groupW = w / GROUPS.size();
+        int column = (groupW - NAME_W - 4) / 2;
+        int bottom = y;
+        for (int i = 0; i < GROUPS.size(); i++) {
+            Group group = GROUPS.get(i);
+            int left = x + groupW * i;
+            int row = y;
+            Ui.text(g, font, text("group." + group.key()), left, row, NAME_W, ModernPalette.VALUE);
+            for (int slot = 0; slot < 2; slot++) {
+                Ui.text(g, font, slot == 0 ? "A" : "B", left + NAME_W + column * slot + 2, row, column,
+                        COLORS[slot]);
             }
+            row += LINE_H;
+            for (Stat stat : group.stats()) {
+                drawStat(g, stat, left, row, column);
+                row += LINE_H;
+            }
+            bottom = Math.max(bottom, row);
         }
+        return bottom;
     }
 
     private void drawStat(GuiGraphicsExtractor g, Stat stat, int x, int y, int column) {
