@@ -7,6 +7,7 @@ import bottled.minetuner.core.BenchmarkRuns;
 import bottled.minetuner.core.FpsMath;
 import bottled.minetuner.core.ModernPalette;
 import bottled.minetuner.core.PercentileLowFps;
+import bottled.minetuner.core.ZoomWindow;
 import bottled.minetuner.hud.HudShapes;
 import bottled.minetuner.hud.HudText;
 import com.mojang.blaze3d.platform.InputConstants;
@@ -53,6 +54,9 @@ public class CompareScreen extends Screen {
     private List<Path> saved = List.of();
     private final int[] picked = new int[2];
     private final Run[] runs = new Run[2];
+    private ZoomWindow zoom = ZoomWindow.ALL;
+    /** Where the graph was last drawn, for scrolling and dragging on it. */
+    private int plotX, plotY0, plotW, plotBottom;
 
     public CompareScreen() {
         super(Component.translatable("gui.minetuner.compare.title"));
@@ -70,6 +74,7 @@ public class CompareScreen extends Screen {
 
     private void load(int slot, int index) {
         picked[slot] = Math.floorMod(index, saved.size());
+        zoom = ZoomWindow.ALL;
         float[] frames = new float[0];
         try {
             frames = BenchmarkRuns.frametimes(saved.get(picked[slot]));
@@ -228,11 +233,16 @@ public class CompareScreen extends Screen {
     private void drawGraph(GuiGraphicsExtractor g, int x, int y, int w, int h) {
         if (h < 48 || w < 60) return; // no room on a very small window
         Ui.surface(g, x, y, w, h, false, false);
-        double span = Math.max(runs[0].totalMs(), runs[1].totalMs());
+        plotX = x + 4;
+        plotY0 = y;
+        plotW = w - 8;
+        plotBottom = y + h;
+        double whole = Math.max(runs[0].totalMs(), runs[1].totalMs());
+        double from = zoom.start() * whole, span = zoom.span() * whole;
         float[][] data = new float[2][];
         float top = 1f;
         for (int slot = 0; slot < 2; slot++) {
-            data[slot] = BenchmarkRuns.columns(runs[slot].frames(), span, w - 8);
+            data[slot] = BenchmarkRuns.columns(runs[slot].frames(), from, span, w - 8);
             for (float v : data[slot]) {
                 if (v > top) top = v;
             }
@@ -245,11 +255,33 @@ public class CompareScreen extends Screen {
         for (int slot = 0; slot < 2; slot++) {
             HudShapes.plot(g, data[slot], top, x + 4, plotY, w - 8, plotH, COLORS[slot]);
         }
-        String end = I18n.get("gui.minetuner.compare.axis.end", number("", (float) (span / 1000.0)));
+        String end = I18n.get("gui.minetuner.compare.axis.end", number("", (float) ((from + span) / 1000.0)));
         int endW = HudText.width(font, end);
-        Ui.text(g, font, "0 s", x + 4, y + h - 10, 30, ModernPalette.LABEL);
+        Ui.text(g, font, I18n.get("gui.minetuner.compare.axis.end", number("", (float) (from / 1000.0))),
+                x + 4, y + h - 10, 40, ModernPalette.LABEL);
         Ui.text(g, font, end, x + w - 4 - endW, y + h - 10, endW, ModernPalette.LABEL);
         Ui.centered(g, font, text("axis.time"), x + w / 2, y + h - 10, w - 60, ModernPalette.LABEL);
+    }
+
+    private boolean onGraph(double mx, double my) {
+        return mx >= plotX && mx < plotX + plotW && my >= plotY0 && my < plotBottom;
+    }
+
+    /** The wheel zooms time around the pointer; a horizontal wheel moves along it. */
+    @Override
+    public boolean mouseScrolled(double mouseX, double mouseY, double horizontalAmount, double verticalAmount) {
+        if (!onGraph(mouseX, mouseY)) {
+            return super.mouseScrolled(mouseX, mouseY, horizontalAmount, verticalAmount);
+        }
+        zoom = zoom.zoom((mouseX - plotX) / plotW, Math.pow(0.8, verticalAmount)).pan(-horizontalAmount * 0.1);
+        return true;
+    }
+
+    @Override
+    public boolean mouseDragged(MouseButtonEvent event, double dx, double dy) {
+        if (!onGraph(event.x(), event.y())) return super.mouseDragged(event, dx, dy);
+        zoom = zoom.pan(-dx / plotW);
+        return true;
     }
 
     @Override

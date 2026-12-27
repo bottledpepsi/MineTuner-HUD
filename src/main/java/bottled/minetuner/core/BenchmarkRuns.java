@@ -91,17 +91,25 @@ public final class BenchmarkRuns {
      * runs share a time axis. {@code NaN} after a run ends.
      */
     public static float[] columns(float[] frametimes, double spanMs, int n) {
+        return columns(frametimes, 0, spanMs, n);
+    }
+
+    /** The same, for the {@code spanMs} that start {@code fromMs} into the run. */
+    public static float[] columns(float[] frametimes, double fromMs, double spanMs, int n) {
         float[] out = new float[Math.max(0, n)];
         Arrays.fill(out, Float.NaN);
         if (n <= 0 || !(spanMs > 0)) return out;
-        double start = 0;
+        double start = -fromMs;
         for (float ms : frametimes) {
-            int from = (int) Math.min(n - 1, start / spanMs * n);
-            start += ms;
-            int to = (int) Math.min(n - 1, Math.ceil(start / spanMs * n) - 1);
-            for (int c = from; c <= Math.max(from, to); c++) {
-                if (!(out[c] >= ms)) out[c] = ms;
+            double end = start + ms;
+            if (end > 0 && start < spanMs) {
+                int from = (int) Math.max(0, Math.min(n - 1, start / spanMs * n));
+                int to = (int) Math.min(n - 1, Math.ceil(end / spanMs * n) - 1);
+                for (int c = from; c <= Math.max(from, to); c++) {
+                    if (!(out[c] >= ms)) out[c] = ms;
+                }
             }
+            start = end;
         }
         return out;
     }
