@@ -48,7 +48,7 @@ export default function ConfigDocsPage() {
     <>
       <DocsHeader
         title="Config schema"
-        summary="MineTunerConfig saves settings to .minecraft/config/minetuner.json using pretty-printed Gson. You can edit every field from the Cloth Config screen without touching JSON."
+        summary="MineTunerConfig saves settings to .minecraft/config/minetuner.json using pretty-printed Gson. You can change settings in game without touching JSON."
       />
 
       <DocsSection id="root" title="Top-level fields">
@@ -69,9 +69,6 @@ export default function ConfigDocsPage() {
             [<DocsInlineCode key="f12">panelWidth</DocsInlineCode>, 'int (px)', '160', 'Standard editor panel width.'],
             [<DocsInlineCode key="f13">widePanelWidth</DocsInlineCode>, 'int (px)', '216', 'Width of the Edit Stats panel.'],
             [<DocsInlineCode key="f14">panelPadding</DocsInlineCode>, 'int (px)', '4', 'Inner padding inside editor panels.'],
-            [<DocsInlineCode key="f15">dragSnapThresholdPx</DocsInlineCode>, 'int (px)', '6', 'Snap distance to screen edges and center lines while dragging.'],
-            [<DocsInlineCode key="f16">textScaleMin</DocsInlineCode>, 'float', '0.5', 'Minimum text scale offered by editor controls. Clamped to at least 0.1.'],
-            [<DocsInlineCode key="f17">textScaleMax</DocsInlineCode>, 'float', '2.0', 'Maximum text scale offered by editor controls. Clamped to at least textScaleMin.'],
           ]}
         />
       </DocsSection>

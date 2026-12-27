@@ -98,7 +98,7 @@ public class MineTunerConfig {
     public String hardwareSensorBaseUrl = "http://localhost:8085";
     /**
      * Volatile: read from HardwareSensorPoller's background thread while written
-     * from the render thread (Cloth Config save / editor panels) — guarantees the
+     * from the render thread (the settings screen) — guarantees the
      * poller sees fresh values instead of relying on incidental synchronization
      * inside java.net.http internals.
      */

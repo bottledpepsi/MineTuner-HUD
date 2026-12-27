@@ -56,7 +56,7 @@ public final class FrametimeStat implements StatDefinition {
     /**
      * Frame-time equivalents of FpsStat's 60/30 defaults (1000/60 ≈ 16.7 ms,
      * 1000/30 ≈ 33.3 ms), matching the hardcoded bands in
-     * MineTunerDataHolder#frametimeColorFor so the Cloth "default value" display,
+     * MineTunerDataHolder#frametimeColorFor so the "default value" display,
      * freshly-seeded custom thresholds, and built-in coloring all describe the
      * same real-world performance bands.
      */

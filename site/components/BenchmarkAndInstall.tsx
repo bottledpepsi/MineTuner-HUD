@@ -378,16 +378,8 @@ export function BenchmarkAndInstall() {
                     >
                       Fabric API
                     </a>
-                    ,{' '}
-                    <a
-                      href={REPO_LINKS.clothConfig}
-                      target="_blank"
-                      rel="noreferrer"
-                      className={extLinkClass}
-                    >
-                      Cloth Config API
-                    </a>
-                    , and{' '}
+                    
+                    {' '}and{' '}
                     <a
                       href={REPO_LINKS.javaDownload}
                       target="_blank"

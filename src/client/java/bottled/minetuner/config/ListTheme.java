@@ -9,7 +9,7 @@ import java.util.Map;
 public class ListTheme {
 
     /**
-     * Display name shown in the Theme panel and Cloth Config selector.
+     * Display name shown in the Theme panel and settings screen.
      */
     public String name;
     /**

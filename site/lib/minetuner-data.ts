@@ -69,7 +69,6 @@ export const REPO_LINKS = {
   lhm: 'https://github.com/LibreHardwareMonitor/LibreHardwareMonitor',
   fabricLoader: 'https://fabricmc.net/use/installer/',
   fabricApi: 'https://modrinth.com/mod/fabric-api',
-  clothConfig: 'https://modrinth.com/mod/cloth-config',
   javaDownload: 'https://adoptium.net/temurin/releases/?version=25',
   modMenu: 'https://modrinth.com/mod/modmenu',
 } as const;
@@ -84,7 +83,6 @@ export const MOD_META = {
   loaderTarget: '0.20.1',
   loaderMin: '0.19.5+',
   fabricApi: '0.170.0+26.4.1',
-  clothConfig: '26.1.170',
   modMenu: '22.0.0-rc.3',
   javaMin: '25+',
   license: 'GPL-3.0',
@@ -1005,12 +1003,6 @@ export const REQUIREMENTS: RequirementRow[] = [
     component: 'Fabric API',
     required: 'Latest for MC version',
     currentTarget: '0.170.0+26.4.1',
-    role: 'Required dependency',
-  },
-  {
-    component: 'Cloth Config API',
-    required: '>= 26.3.158',
-    currentTarget: '26.1.170',
     role: 'Required dependency',
   },
   {

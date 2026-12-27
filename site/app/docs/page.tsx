@@ -26,7 +26,7 @@ const REPO_LAYOUT = `src/
     stat/                      StatDefinition, StatRegistry, and 52 stat implementations.
     hud/                       MineTunerRenderer, LineBuilder, LineCache, GraphRenderer, TemplateEngine.
     gui/                       MineTunerGuiScreen, BenchmarkGuiScreen, and editor panels.
-    config/                    MineTunerConfig model, atomic save/load, and Cloth Config screen.
+    config/                    MineTunerConfig model, and atomic save/load.
     command/                   MineTunerCommand for /minetuner subcommands.
     mixin/                     ClientPacketListenerMixin for server tick rate packets.
   test/java/bottled/minetuner/ JUnit 5 tests for core math, config, parsing, and sampling.`;
@@ -96,8 +96,7 @@ export default function DocsIndexPage() {
           <DocsInlineCode>fabric.mod.json</DocsInlineCode> is Minecraft{' '}
           <DocsInlineCode>&gt;=26.3</DocsInlineCode>, Fabric Loader{' '}
           <DocsInlineCode>&gt;=0.19.5</DocsInlineCode>, Java{' '}
-          <DocsInlineCode>&gt;=25</DocsInlineCode>, Fabric API, and Cloth Config{' '}
-          <DocsInlineCode>&gt;=26.3.158</DocsInlineCode>. ModMenu is optional.
+          <DocsInlineCode>&gt;=25</DocsInlineCode>, and Fabric API. ModMenu is optional.
         </p>
         <DocsCallout>
           These pages are verified against the repository source code. If a page disagrees with the

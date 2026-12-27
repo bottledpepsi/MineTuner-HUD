@@ -49,13 +49,11 @@ export default function BuildingDocsPage() {
             [<DocsInlineCode key="v3">loader_version</DocsInlineCode>, <DocsInlineCode key="vv3">0.20.1</DocsInlineCode>, 'Compile target. fabric.mod.json requires >=0.19.5.'],
             [<DocsInlineCode key="v4">loom_version</DocsInlineCode>, <DocsInlineCode key="vv4">1.19-SNAPSHOT</DocsInlineCode>, 'Fabric Loom Gradle plugin.'],
             [<DocsInlineCode key="v5">fabric_api_version</DocsInlineCode>, <DocsInlineCode key="vv5">0.170.0+26.4.1</DocsInlineCode>, 'Fabric API dependency.'],
-            [<DocsInlineCode key="v6">cloth_config_version</DocsInlineCode>, <DocsInlineCode key="vv6">26.1.170</DocsInlineCode>, 'Client implementation dependency. fabric.mod.json requires >=26.3.158.'],
             [<DocsInlineCode key="v7">modmenu_version</DocsInlineCode>, <DocsInlineCode key="vv7">22.0.0-rc.3</DocsInlineCode>, 'Compile-only dependency. Not bundled and not required at runtime.'],
           ]}
         />
         <p>
           Extra Maven repositories declared in <DocsInlineCode>build.gradle</DocsInlineCode> are{' '}
-          <DocsInlineCode>https://maven.shedaniel.me/</DocsInlineCode> for Cloth Config and{' '}
           <DocsInlineCode>https://maven.terraformersmc.com/</DocsInlineCode> for ModMenu.
         </p>
       </DocsSection>

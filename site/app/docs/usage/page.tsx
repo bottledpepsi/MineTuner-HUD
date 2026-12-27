@@ -98,7 +98,7 @@ export default function UsageDocsPage() {
 
       <DocsSection id="config" title="Settings screen and config file">
         <p>
-          Open the Cloth Config screen with <DocsInlineCode>/minetuner config</DocsInlineCode> or
+          Open the global settings with More in the editor, with <DocsInlineCode>/minetuner config</DocsInlineCode> or
           through ModMenu if installed.
         </p>
         <p>

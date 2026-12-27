@@ -238,7 +238,7 @@ public final class HardwareSensorPoller {
             }
             try {
                 // Read live every cycle (not cached at thread-start) so a
-                // Cloth Config change to hardwareSensorPollIntervalMs takes
+                // settings change to hardwareSensorPollIntervalMs takes
                 // effect on the very next sleep, no poller restart needed —
                 // unlike the request timeout below, which is baked into the
                 // HttpClient at construction (see reconcileWithConfig).

@@ -19,7 +19,7 @@ works on any server.
 
 ## Install
 
-Requires Minecraft 26.3+, Fabric Loader, Fabric API, Cloth Config API and Java 25+. Drop the jar in your `mods` folder,
+Requires Minecraft 26.3+, Fabric Loader, Fabric API and Java 25+. Drop the jar in your `mods` folder,
 launch the game, then press **H** (or run `/minetuner gui`) to open the editor.
 
 ## Documentation
