@@ -90,7 +90,7 @@ final class ShareDiff {
     }
 
     /** The most names that already stand in the right relative order (longest increasing subsequence). */
-    private static Set<String> longestInOrder(List<String> from, List<String> to) {
+    static Set<String> longestInOrder(List<String> from, List<String> to) {
         int n = to.size();
         int[] rank = new int[n], length = new int[n], previous = new int[n];
         int best = -1;

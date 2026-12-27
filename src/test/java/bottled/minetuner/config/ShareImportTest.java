@@ -107,12 +107,29 @@ class ShareImportTest {
         assertSameList(cfg, list, cfg.shareCode(List.of(list)));
     }
 
+    @Test
+    void hiddenStatsCostNothing() {
+        MineTunerConfig cfg = MineTunerConfig.load();
+        MineTunerConfig.StatListConfig list = cfg.lists.get(0);
+        String before = cfg.shareCode(List.of(list));
+        java.util.Collections.swap(list.statOrder, 20, 30);
+        list.getStatSettings(MineTunerConfig.Stat.CPU).decimals = 4;
+        assertEquals(before, cfg.shareCode(List.of(list)));
+    }
+
     private static void assertSameList(MineTunerConfig cfg, MineTunerConfig.StatListConfig original, String code) {
         original.backFill(); // defaults a fresh list fills in lazily
         cfg.importLists(code);
         var gson = new com.google.gson.Gson();
         var expected = gson.toJsonTree(original).getAsJsonObject();
         var actual = gson.toJsonTree(cfg.lists.get(cfg.lists.size() - 1)).getAsJsonObject();
+        if (!original.useTemplate) assertEquals(original.getVisibleStats(), cfg.lists.get(cfg.lists.size() - 1).getVisibleStats());
+        assertEquals(original.templateLines, cfg.lists.get(cfg.lists.size() - 1).templateLines);
+        var fresh = new MineTunerConfig.StatListConfig(0);
+        fresh.backFill();
+        var defaults = gson.toJsonTree(fresh).getAsJsonObject();
+        MineTunerConfig.dropUnseen(expected, defaults);
+        MineTunerConfig.dropUnseen(actual, defaults);
         for (String key : List.of("id", "name", "anchorCorner", "anchorFracX", "anchorFracY", "snapX", "snapY")) {
             expected.remove(key);
             actual.remove(key);

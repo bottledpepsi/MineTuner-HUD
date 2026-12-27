@@ -331,9 +331,76 @@ public class MineTunerConfig {
             JsonObject tree = GSON.toJsonTree(list).getAsJsonObject();
             tree.remove("id"); // the receiver assigns its own
             NOT_SHARED.forEach(tree::remove); // naming and placing a list is the receiver's choice
+            dropUnseen(tree, defaults);
             out.add(ShareDiff.diff(defaults, tree));
         }
         return ShareCode.encode(GSON_COMPACT.toJson(out));
+    }
+
+    /**
+     * Resets whatever has no effect on how the list looks to its default, so it costs
+     * nothing in a code: for example the order of hidden stats, or a text graph's style.
+     */
+    static void dropUnseen(JsonObject tree, JsonObject defaults) {
+        boolean template = tree.get("useTemplate").getAsBoolean();
+        JsonObject enabled = tree.getAsJsonObject("statEnabled");
+
+        // Only the order of shown stats matters: move as few of them as possible from the default.
+        List<String> order = new ArrayList<>(), shown = new ArrayList<>();
+        defaults.getAsJsonArray("statOrder").forEach(e -> order.add(e.getAsString()));
+        for (JsonElement e : tree.getAsJsonArray("statOrder")) {
+            String stat = e.getAsString();
+            if (!template && isOn(enabled, stat) && order.contains(stat) && !shown.contains(stat)) shown.add(stat);
+        }
+        Set<String> stay = ShareDiff.longestInOrder(order, shown);
+        for (int i = 0; i < shown.size(); i++) {
+            if (stay.contains(shown.get(i))) continue;
+            order.remove(shown.get(i));
+            order.add(i == 0 ? 0 : order.indexOf(shown.get(i - 1)) + 1, shown.get(i));
+        }
+        JsonArray reordered = new JsonArray();
+        order.forEach(reordered::add);
+        tree.add("statOrder", reordered);
+
+        if (!template) tree.add("templateLines", defaults.get("templateLines"));
+        if (!tree.get("useCustomColor").getAsBoolean()) tree.add("overrideColor", defaults.get("overrideColor"));
+
+        // A template can name hidden stats, so their settings only go when there is none.
+        for (String key : List.of("statSettings", "statThresholds")) {
+            JsonObject stats = tree.getAsJsonObject(key), fresh = defaults.getAsJsonObject(key);
+            for (String stat : List.copyOf(stats.keySet())) {
+                if (!template && !isOn(enabled, stat)) {
+                    if (fresh.has(stat)) stats.add(stat, fresh.get(stat));
+                    else stats.remove(stat);
+                }
+            }
+        }
+        JsonObject thresholds = tree.getAsJsonObject("statThresholds");
+        for (String stat : List.copyOf(thresholds.keySet())) {
+            if (!thresholds.getAsJsonObject(stat).get("enabled").getAsBoolean()) {
+                thresholds.add(stat, defaults.getAsJsonObject("statThresholds").get(stat));
+            }
+        }
+        for (var entry : tree.getAsJsonObject("statSettings").entrySet()) {
+            JsonObject settings = entry.getValue().getAsJsonObject();
+            JsonObject graph = settings.getAsJsonObject("graphStyle");
+            JsonObject plain = GSON.toJsonTree(new GraphStyle()).getAsJsonObject();
+            if (!settings.get("renderAsGraph").getAsBoolean()) {
+                settings.add("graphStyle", plain);
+                continue;
+            }
+            if (!"FIXED_ACCENT".equals(graph.get("colorMode").getAsString())) {
+                graph.add("accentColor", plain.get("accentColor"));
+            }
+            if (graph.get("autoScale").getAsBoolean()) {
+                graph.add("fixedMin", plain.get("fixedMin"));
+                graph.add("fixedMax", plain.get("fixedMax"));
+            }
+        }
+    }
+
+    private static boolean isOn(JsonObject enabled, String stat) {
+        return enabled.has(stat) && enabled.get(stat).getAsBoolean();
     }
 
     /** What a code's lists are compared against: an untouched list. */
