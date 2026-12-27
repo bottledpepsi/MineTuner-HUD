@@ -7,10 +7,11 @@ import bottled.minetuner.gui.BenchmarkGuiScreen;
 import bottled.minetuner.gui.MineTunerGuiScreen;
 import bottled.minetuner.gui.PresetScreen;
 import bottled.minetuner.hud.MineTunerRenderer;
-import bottled.minetuner.sample.HardwareSensorPoller;
+import bottled.minetuner.sample.GpuSensors;
 import bottled.minetuner.sample.SamplingDriver;
 import bottled.minetuner.sample.StutterMonitor;
 import com.mojang.blaze3d.platform.InputConstants;
+import com.mojang.blaze3d.systems.RenderSystem;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
@@ -100,11 +101,8 @@ public class MineTunerClient implements ClientModInitializer {
     public void onInitializeClient() {
         MineTunerConfig.getInstance();
 
-        // Opt-in only: startIfEnabled() is a no-op (it doesn't even create the
-        // thread) when hardware sensors are disabled, so a user who hasn't turned
-        // this on sees zero behavior change — no thread, no startup cost, no
-        // network activity.
-        HardwareSensorPoller.startIfEnabled();
+        // Opt-in: with the GPU source OFF (the default) no sensor thread is created.
+        GpuSensors.reconcile();
 
         HudElementRegistry.attachElementBefore(
                 VanillaHudElements.CHAT,
@@ -143,6 +141,8 @@ public class MineTunerClient implements ClientModInitializer {
         // this is a plain synchronous final flush.
         net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents.CLIENT_STOPPING.register(client ->
                 MineTunerConfig.getInstance().flushSave());
+        net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents.CLIENT_STOPPING.register(client ->
+                GpuSensors.shutdown());
 
         // Deliberately NOT resetting BenchmarkSession here, unlike the session FPS/
         // percentile-low stats just above. Those two exist specifically to describe "this
@@ -163,6 +163,8 @@ public class MineTunerClient implements ClientModInitializer {
             // mutations coalesce into at most one disk write per second instead of
             // one synchronous write per click on the render thread.
             MineTunerConfig.getInstance().tickSave();
+            var gpu = RenderSystem.getDevice().getDeviceInfo();
+            GpuSensors.tick(client.level != null, gpu.name(), gpu.vendorName());
             // Sampling is driven by ticks, not rendering, so histories, CPU and percentile
             // lows keep updating while the overlay is hidden, F3 is open or a screen is up.
             SamplingDriver.instance().sampleTick();

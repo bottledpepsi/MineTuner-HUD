@@ -1,8 +1,8 @@
 package bottled.minetuner.sample;
 
-import bottled.minetuner.MineTunerDataHolder;
 import bottled.minetuner.MineTunerMod;
 import bottled.minetuner.config.MineTunerConfig;
+import bottled.minetuner.core.GpuReading;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
@@ -66,13 +66,13 @@ public final class HardwareSensorPoller {
     }
 
     /**
-     * Starts the poller if hardware sensors are enabled in config and it isn't
+     * Starts the poller if the config uses LibreHardwareMonitor and it isn't
      * already running (a no-op call if either condition isn't met, so callers
      * don't need to check state themselves before calling this).
      */
     public static synchronized void startIfEnabled() {
         MineTunerConfig cfg = MineTunerConfig.getInstance();
-        if (!cfg.hardwareSensorsEnabled) return;
+        if (!cfg.usesLhm()) return;
         if (RUNNING != null) return;
         Duration connectTimeout = cfg.hardwareSensorRequestTimeoutMs > 0
                 ? Duration.ofMillis(cfg.hardwareSensorRequestTimeoutMs)
@@ -106,14 +106,14 @@ public final class HardwareSensorPoller {
 
     /**
      * Call after saving a config change to {@code hardwareSensorsEnabled},
-     * {@code hardwareSensorBaseUrl}, or {@code hardwareSensorRequestTimeoutMs} —
+     * {@code gpuSource}, {@code hardwareSensorBaseUrl}, or {@code hardwareSensorRequestTimeoutMs} —
      * starts, stops, or restarts the poller as needed to pick up the new settings.
      */
     public static synchronized void reconcileWithConfig() {
         MineTunerConfig cfg = MineTunerConfig.getInstance();
-        if (!cfg.hardwareSensorsEnabled) {
+        if (!cfg.usesLhm()) {
             stop();
-            resetPublishedValues();
+            GpuSensors.offerLhm(null);
             return;
         }
         String normalized = normalizeBaseUrl(cfg.hardwareSensorBaseUrl);
@@ -140,20 +140,6 @@ public final class HardwareSensorPoller {
     private static String normalizeBaseUrl(String raw) {
         String url = (raw == null || raw.isBlank()) ? "http://localhost:8085" : raw.trim();
         return url.endsWith("/") ? url.substring(0, url.length() - 1) : url;
-    }
-
-    /**
-     * Resets every published sensor field back to "unavailable". Also used as
-     * pollOnce's outage path (previously a byte-identical duplicate named
-     * markUnavailable).
-     */
-    private static void resetPublishedValues() {
-        MineTunerDataHolder.gpuTempC = -1.0;
-        MineTunerDataHolder.gpuClockMhz = -1.0;
-        MineTunerDataHolder.gpuUsagePercent = -1.0;
-        MineTunerDataHolder.vramUsedMb = -1.0;
-        MineTunerDataHolder.vramMaxMb = -1.0;
-        MineTunerDataHolder.hardwareSensorsReachable = false;
     }
 
     private static String getString(JsonObject obj, String key) {
@@ -225,7 +211,8 @@ public final class HardwareSensorPoller {
     private void runLoop() {
         while (!stopRequested) {
             try {
-                pollOnce();
+                if (GpuSensors.wanted()) pollOnce();
+                else publish(null);
             } catch (Throwable t) {
                 // Belt-and-suspenders: pollOnce() already catches every failure mode
                 // it knows how to (see its own catch blocks above), but this loop must
@@ -234,7 +221,7 @@ public final class HardwareSensorPoller {
                 // never silently kills the thread and leaves stats stuck at their
                 // last value forever.
                 logOutageOnce("unexpected error: " + t);
-                resetPublishedValues();
+                publish(null);
             }
             try {
                 // Read live every cycle (not cached at thread-start) so a
@@ -268,7 +255,7 @@ public final class HardwareSensorPoller {
             // vague "could not reach" one, even though the end result — logging
             // the outage once and marking sensors unavailable — is the same either way.
             logOutageOnce("invalid base URL \"" + baseUrl + "\": " + badUrl.getMessage());
-            resetPublishedValues();
+            publish(null);
             return;
         }
 
@@ -291,7 +278,7 @@ public final class HardwareSensorPoller {
             // off), timeout (hung/slow), unknown host, and anything else
             // java.net.http can throw for a failed request.
             logOutageOnce("could not reach " + baseUrl + ": " + networkFailure);
-            resetPublishedValues();
+            publish(null);
             return;
         }
 
@@ -299,19 +286,19 @@ public final class HardwareSensorPoller {
         try (InputStream in = response.body()) {
             if (response.statusCode() != 200) {
                 logOutageOnce("unexpected HTTP " + response.statusCode() + " from " + baseUrl);
-                resetPublishedValues();
+                publish(null);
                 return;
             }
             body = readCapped(in, MAX_RESPONSE_BYTES);
         } catch (IOException readFailure) {
             logOutageOnce("could not read data.json body: " + readFailure);
-            resetPublishedValues();
+            publish(null);
             return;
         }
         if (body == null) {
             logOutageOnce("data.json from " + baseUrl + " exceeded " + MAX_RESPONSE_BYTES
                     + " bytes; ignoring it (check hardwareSensorBaseUrl)");
-            resetPublishedValues();
+            publish(null);
             return;
         }
 
@@ -323,18 +310,17 @@ public final class HardwareSensorPoller {
             // page instead of JSON, or a future LHM version has since
             // changed the tree format.
             logOutageOnce("could not parse data.json: " + parseFailure);
-            resetPublishedValues();
+            publish(null);
             return;
         }
 
-        SensorReadings readings = extractReadings(root);
-        MineTunerDataHolder.gpuTempC = readings.tempC;
-        MineTunerDataHolder.gpuClockMhz = readings.clockMhz;
-        MineTunerDataHolder.gpuUsagePercent = readings.usagePercent;
-        MineTunerDataHolder.vramUsedMb = readings.vramUsedMb;
-        MineTunerDataHolder.vramMaxMb = readings.vramMaxMb;
-        MineTunerDataHolder.hardwareSensorsReachable = true;
+        publish(extractReadings(root));
         warnedThisOutage = false; // recovered.
+    }
+
+    /** Null clears only LHM's share; see {@link GpuSensors}. */
+    private void publish(GpuReading reading) {
+        if (!stopRequested) GpuSensors.offerLhm(reading);
     }
 
     /**
@@ -343,7 +329,7 @@ public final class HardwareSensorPoller {
     private void logOutageOnce(String message) {
         if (warnedThisOutage) return;
         warnedThisOutage = true;
-        MineTunerMod.LOGGER.warn("Hardware sensor poller: {} — GPU/VRAM stats will be unavailable "
+        MineTunerMod.LOGGER.warn("LibreHardwareMonitor poller: {} — its values will be unavailable "
                 + "until this recovers.", message);
     }
 
@@ -356,7 +342,7 @@ public final class HardwareSensorPoller {
      * could risk a stack overflow on a deep tree) and capped at MAX_NODES so a
      * pathological/huge tree can't turn a single poll into an unbounded scan.
      */
-    private SensorReadings extractReadings(JsonObject root) {
+    private GpuReading extractReadings(JsonObject root) {
         final int MAX_NODES = 20_000;
         Deque<JsonObject> queue = new ArrayDeque<>();
         queue.add(root);
@@ -405,17 +391,13 @@ public final class HardwareSensorPoller {
             }
         }
 
-        return new SensorReadings(
+        return new GpuReading(
                 temp != null ? temp.value : -1,
                 clock != null ? clock.value : -1,
                 usage != null ? usage.value : -1,
                 vramUsed != null ? vramUsed.value : -1,
                 vramMax != null ? vramMax.value : -1
         );
-    }
-
-    private record SensorReadings(double tempC, double clockMhz, double usagePercent, double vramUsedMb,
-                                  double vramMaxMb) {
     }
 
     private record LeafSensor(double value) {

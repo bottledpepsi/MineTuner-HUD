@@ -164,9 +164,9 @@ export default function UsageDocsPage() {
           <li>
             GPU usage percentage if{' '}
             <Link href="/docs/sensors" className="text-accent hover:underline">
-              hardware sensors
+              a GPU source
             </Link>{' '}
-            are enabled and reachable, otherwise N/A.
+            is on and can read it, otherwise N/A.
           </li>
           <li>Elapsed duration and total captured frame count.</li>
         </ul>
@@ -197,8 +197,8 @@ export default function UsageDocsPage() {
           <li>Client-side only. Works on vanilla, Paper, Fabric, and other multiplayer servers.</li>
           <li>MSPT is available only in singleplayer and LAN worlds. It hides on remote servers.</li>
           <li>
-            GPU and VRAM stats are off by default and require LibreHardwareMonitor Remote Web
-            Server. See{' '}
+            GPU and VRAM stats are off by default. They work without extra software, with
+            LibreHardwareMonitor as an optional fallback. See{' '}
             <Link href="/docs/sensors" className="text-accent hover:underline">
               Hardware sensors
             </Link>

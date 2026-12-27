@@ -114,24 +114,16 @@ public final class MineTunerDataHolder {
     public static long memMaxMb = 0;
     public static double cpuPercent = -1.0;
     public static long gcTimeMs = 0;
-    // --- Hardware sensors (GPU/VRAM), via LibreHardwareMonitor ---
-    // Unlike every other field in this class, these are written from
-    // HardwareSensorPoller's dedicated background thread (bottled.minetuner.sample),
-    // not the render thread — see that class's doc for why. volatile gives the
-    // render thread a guaranteed-fresh read without needing a lock for what's
-    // otherwise a simple "poll thread writes, render thread reads" handoff.
-    // -1.0 means "not available right now" (LHM not running/reachable, remote web
-    // server off, sensor missing from this system's tree, or hardware
-    // sensors not enabled in config at all) — the same sentinel-value
-    // convention as cpuPercent above, so callers don't need a separate
-    // "is this stat available" flag before a genuine reading can be surfaced.
+    // --- GPU sensors ---
+    // Written only by GpuSensors, from poller threads and the client tick; volatile so the
+    // render thread reads fresh values. -1.0 means unavailable, as for cpuPercent above.
     public static volatile double gpuTempC = -1.0;
     public static volatile double gpuClockMhz = -1.0;
     public static volatile double gpuUsagePercent = -1.0;
     public static volatile double vramUsedMb = -1.0;
     public static volatile double vramMaxMb = -1.0;
     /**
-     * True once the poller has successfully reached LHM at least once this session.
+     * True while a recent LibreHardwareMonitor reading is being used.
      */
     public static volatile boolean hardwareSensorsReachable = false;
     static float fps1LowValue = Float.NaN;
@@ -294,7 +286,7 @@ public final class MineTunerDataHolder {
         armorHistory.push(armor);
 
         // Hardware sensors follow the same guarded-push convention described
-        // above, so a flat run of -1 (LHM not running, or feature disabled)
+        // above, so a flat run of -1 (no source, or source off)
         // never enters the buffer as if it were a real reading.
         if (gpuTempC >= 0) gpuTempHistory.push((float) gpuTempC);
         if (gpuClockMhz >= 0) gpuClockHistory.push((float) gpuClockMhz);

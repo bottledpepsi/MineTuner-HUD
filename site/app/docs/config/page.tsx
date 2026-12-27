@@ -39,6 +39,8 @@ const EXAMPLE_JSON = `{
   ],
   "overlayEnabled": true,
   "defaultThemeName": "Classic",
+  "gpuSource": "OFF",
+  "gpuName": "",
   "hardwareSensorsEnabled": false,
   "hardwareSensorBaseUrl": "http://localhost:8085"
 }`;
@@ -60,7 +62,9 @@ export default function ConfigDocsPage() {
             [<DocsInlineCode key="f3">overlayEnabled</DocsInlineCode>, 'boolean', 'true', 'Global switch for showing or hiding the HUD.'],
             [<DocsInlineCode key="f4">themes</DocsInlineCode>, 'Map<string, ListTheme>', 'Classic, Minimal, High Contrast', 'Named appearance presets shared by all lists.'],
             [<DocsInlineCode key="f5">defaultThemeName</DocsInlineCode>, 'string', '"Classic"', 'Theme applied when creating a new list. Falls back to Classic if missing.'],
-            [<DocsInlineCode key="f6">hardwareSensorsEnabled</DocsInlineCode>, 'boolean', 'false', 'Enables polling LibreHardwareMonitor.'],
+            [<DocsInlineCode key="f6">hardwareSensorsEnabled</DocsInlineCode>, 'boolean', 'false', 'LibreHardwareMonitor fallback in AUTO.'],
+            [<DocsInlineCode key="g1">gpuSource</DocsInlineCode>, 'string', '"OFF"', 'AUTO, OSHI, LHM, or OFF. Configs without it that had LHM on move to AUTO.'],
+            [<DocsInlineCode key="g2">gpuName</DocsInlineCode>, 'string', '""', 'Part of a card name, to override which GPU OSHI reads.'],
             [<DocsInlineCode key="f7">hardwareSensorBaseUrl</DocsInlineCode>, 'string', '"http://localhost:8085"', 'Base URL for /data.json requests. Trailing slashes are trimmed.'],
             [<DocsInlineCode key="f8">hardwareSensorPollIntervalMs</DocsInlineCode>, 'int', '1500', 'Milliseconds between sensor polls.'],
             [<DocsInlineCode key="f9">hardwareSensorRequestTimeoutMs</DocsInlineCode>, 'int', '300', 'HTTP connect timeout in milliseconds. Non-positive values fall back to 300.'],

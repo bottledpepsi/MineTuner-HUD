@@ -73,10 +73,8 @@ public final class StatRegistry {
         register(new LookingAtStat());
         register(new MovingStat());
 
-        // --- Hardware sensors, via LibreHardwareMonitor ---
-        // Off by default and simply don't render unless
-        // MineTunerConfig.hardwareSensorsEnabled is true and LHM is reachable — see
-        // HardwareSensorPoller's class doc for the full design.
+        // --- GPU sensors ---
+        // Off by default and don't render unless a GPU source is on; see GpuSensors.
         register(new GpuTempStat());
         register(new GpuClockStat());
         register(new GpuUsageStat());

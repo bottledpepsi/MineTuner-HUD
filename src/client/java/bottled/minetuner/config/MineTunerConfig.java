@@ -58,7 +58,8 @@ public class MineTunerConfig {
     private static MineTunerConfig INSTANCE;
     /** Settings for the whole mod, kept in minetuner-global.json; the rest stays with the lists. */
     private static final List<String> GLOBAL_KEYS = List.of("overlayEnabled", "vanillaFont", "reduceMotion",
-            "stutterDetector", "hudScale", "defaultThemeName", "hardwareSensorsEnabled", "hardwareSensorBaseUrl",
+            "stutterDetector", "hudScale", "defaultThemeName", "gpuSource", "gpuName",
+            "hardwareSensorsEnabled", "hardwareSensorBaseUrl",
             "hardwareSensorPollIntervalMs", "hardwareSensorRequestTimeoutMs");
     public int nextId = 1;
     public List<StatListConfig> lists = new ArrayList<>();
@@ -91,7 +92,15 @@ public class MineTunerConfig {
      */
     public String defaultThemeName = BUILTIN_DEFAULT_THEME;
 
-    public boolean hardwareSensorsEnabled = false;
+    /**
+     * Where GPU stats come from. Null only until {@link #clampGuiTuning} fills it in: a config
+     * without it (or with an unknown value) gets AUTO if it had LHM on, else OFF.
+     */
+    public volatile GpuSource gpuSource;
+    /** Part of a graphics card's name, to override OSHI's choice; blank picks automatically. */
+    public volatile String gpuName = "";
+    /** Enables LibreHardwareMonitor, which in AUTO fills what OSHI can't read. */
+    public volatile boolean hardwareSensorsEnabled = false;
 
     /** Size of Modern lists, 0.75 to 2; snaps to quarter steps. */
     public float hudScale = 1.0f;
@@ -388,14 +397,23 @@ public class MineTunerConfig {
     }
 
     /**
-     * Clamps the HUD size and hardware sensor settings, so a hand-edited or corrupted config
+     * Clamps the HUD size and sensor settings (migrating {@link #gpuSource}), so a hand-edited or corrupted config
      * value can't produce a broken layout or a runaway polling loop.
      */
     public void clampGuiTuning() {
         hudScale = Sanitize.clamp(hudScale, 0.75f, 2.0f, 1.0f);
         hardwareSensorPollIntervalMs = Math.max(100, hardwareSensorPollIntervalMs);
         hardwareSensorRequestTimeoutMs = Math.max(50, hardwareSensorRequestTimeoutMs);
+        if (gpuSource == null) gpuSource = hardwareSensorsEnabled ? GpuSource.AUTO : GpuSource.OFF;
+        if (gpuName == null) gpuName = "";
+    }
 
+    public boolean usesOshi() {
+        return gpuSource == GpuSource.AUTO || gpuSource == GpuSource.OSHI;
+    }
+
+    public boolean usesLhm() {
+        return gpuSource == GpuSource.LHM || (gpuSource == GpuSource.AUTO && hardwareSensorsEnabled);
     }
 
     /**
@@ -706,6 +724,8 @@ public class MineTunerConfig {
     public enum StatCategory {
         PERFORMANCE, PLAYER, WORLD, POSITION
     }
+
+    public enum GpuSource {AUTO, OSHI, LHM, OFF}
 
     public enum ModernTheme {CLASSIC, MINIMAL, HIGH_CONTRAST}
 

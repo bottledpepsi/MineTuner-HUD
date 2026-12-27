@@ -22,7 +22,7 @@ const REPO_LAYOUT = `src/
     MineTunerClient.java       Keybinds, HUD attach, command registration, tick hook.
     MineTunerDataHolder.java   Latest sampled values and ring buffers.
     benchmark/                 BenchmarkSession start, stop, capture, and CSV/text export.
-    sample/                    StatSource, Cadence, SamplingDriver, SourceRegistry, HardwareSensorPoller.
+    sample/                    StatSource, Cadence, SamplingDriver, SourceRegistry, GpuSensors.
     stat/                      StatDefinition, StatRegistry, and 52 stat implementations.
     hud/                       MineTunerRenderer, LineBuilder, LineCache, GraphRenderer, TemplateEngine.
     gui/                       MineTunerGuiScreen, BenchmarkGuiScreen, and editor panels.
@@ -71,7 +71,7 @@ export default function DocsIndexPage() {
               <Link key="sensors" href="/docs/sensors" className="font-medium text-accent hover:underline">
                 Hardware sensors
               </Link>,
-              'Setup and behavior of the optional LibreHardwareMonitor GPU and VRAM poller.',
+              'Setup and behavior of the optional GPU and VRAM sources.',
             ],
             [
               <Link key="architecture" href="/docs/architecture" className="font-medium text-accent hover:underline">

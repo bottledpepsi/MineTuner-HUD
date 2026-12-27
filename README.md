@@ -29,8 +29,8 @@ Everything else lives in the **[docs](https://bottledpepsi.github.io/MineTuner-H
 - [Usage](https://bottledpepsi.github.io/MineTuner-HUD/usage.html): install, editor controls, themes, benchmark mode
 - [Stat reference](https://bottledpepsi.github.io/MineTuner-HUD/stats.html)
   and [template mode](https://bottledpepsi.github.io/MineTuner-HUD/template-mode.html)
-- [Hardware sensors](https://bottledpepsi.github.io/MineTuner-HUD/hardware-sensors.html) (optional GPU stats via
-  LibreHardwareMonitor)
+- [Hardware sensors](https://bottledpepsi.github.io/MineTuner-HUD/hardware-sensors.html) (optional GPU stats, built in or
+  through LibreHardwareMonitor)
 - [Building and contributing](https://bottledpepsi.github.io/MineTuner-HUD/building.html)
 
 ## License

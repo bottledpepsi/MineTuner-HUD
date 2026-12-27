@@ -19,7 +19,7 @@ const CAPABILITIES = [
   },
   {
     title: 'Optional GPU stats',
-    body: 'Read temperature, clock, usage, and VRAM from a local LibreHardwareMonitor server. This feature is off by default.',
+    body: 'Read temperature, clock, usage, and VRAM with no extra software, or fall back to LibreHardwareMonitor. This feature is off by default.',
   },
 ];
 

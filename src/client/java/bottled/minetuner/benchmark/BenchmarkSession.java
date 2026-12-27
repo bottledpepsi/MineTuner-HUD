@@ -118,7 +118,7 @@ public final class BenchmarkSession {
      * classes) has already kept cpuPercent/gpuUsagePercent continuously fresh, so no second
      * sampling path is needed here; this simply captures a per-frame snapshot of values
      * that already exist. GPU usage in particular only truly updates roughly once every
-     * ~1.5s (HardwareSensorPoller's own poll cadence — see its class doc), so several
+     * ~1.5s (the sensor poll interval), so several
      * consecutive captured samples will legitimately repeat the same GPU reading between
      * polls; that's an accurate reflection of the source data, not a sampling bug.
      */
@@ -261,7 +261,7 @@ public final class BenchmarkSession {
     /**
      * Every per-frame GPU usage% reading captured this run, oldest-first, exactly
      * {@link #finalSampleCount()} long. A given entry is -1f where GPU usage was
-     * unavailable on that frame (hardware sensors disabled, or LHM unreachable — see
+     * unavailable on that frame (GPU source off, or no source can read it; see
      * MineTunerDataHolder#gpuUsagePercent's own sentinel). Returns a fresh copy each call
      * so callers can't mutate the frozen backing array.
      */

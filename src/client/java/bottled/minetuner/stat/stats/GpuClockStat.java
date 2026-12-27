@@ -5,8 +5,8 @@ import bottled.minetuner.config.MineTunerConfig;
 import bottled.minetuner.stat.StatDefinition;
 
 /**
- * GPU core clock speed in MHz, via LibreHardwareMonitor's Remote Web Server (opt-in;
- * see {@link bottled.minetuner.sample.HardwareSensorPoller}).
+ * GPU core clock speed in MHz (opt-in; see
+ * {@link bottled.minetuner.sample.GpuSensors}).
  */
 public final class GpuClockStat implements StatDefinition {
 

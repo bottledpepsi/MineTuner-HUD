@@ -260,14 +260,14 @@ export function StatCatalog() {
               <p className="text-xs leading-relaxed text-ink-subtle">
                 Stats labeled <span className="font-medium text-ink-muted">graph</span> can render
                 as rolling sparklines. Stats labeled{' '}
-                <span className="font-medium text-ink-muted">GPU</span> need an optional{' '}
+                <span className="font-medium text-ink-muted">GPU</span> need a{' '}
                 <Link
                   href={REPO_LINKS.docsSensors}
                   className="text-ink-secondary underline decoration-hairline-strong underline-offset-2 hover:text-accent"
                 >
-                  LibreHardwareMonitor
+                  GPU source
                 </Link>{' '}
-                server.
+                turned on.
               </p>
             </div>
             <div className="space-y-8 md:col-span-2 lg:col-span-1">

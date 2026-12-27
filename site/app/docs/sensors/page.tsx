@@ -10,7 +10,7 @@ import {
 
 export const metadata: Metadata = {
   title: 'Hardware sensors | MineTuner HUD',
-  description: 'Set up optional GPU and VRAM readings using LibreHardwareMonitor.',
+  description: 'Turn on optional GPU and VRAM readings, built in or through LibreHardwareMonitor.',
 };
 
 export default function SensorsDocsPage() {
@@ -18,10 +18,47 @@ export default function SensorsDocsPage() {
     <>
       <DocsHeader
         title="Hardware sensors"
-        summary="MineTuner HUD reads optional GPU temperature, GPU clock, GPU usage, and VRAM usage from LibreHardwareMonitor. Polling is disabled by default."
+        summary="MineTuner HUD reads GPU temperature, clock, usage, and VRAM with the OSHI library that Minecraft ships. LibreHardwareMonitor is an optional fallback. The GPU source is off by default."
       />
 
       <DocsSection id="setup" title="Setup">
+        <p>
+          Run <DocsInlineCode>/minetuner config</DocsInlineCode> and set{' '}
+          <DocsInlineCode>GPU source</DocsInlineCode>. You don&rsquo;t need to install anything.
+        </p>
+        <DocsTable
+          headers={['GPU source', 'What it reads']}
+          rows={[
+            ['Off', 'Nothing. This is the default.'],
+            ['Auto', 'OSHI first. With LHM fallback on, LibreHardwareMonitor fills the values OSHI cannot read.'],
+            ['Built-in', 'OSHI only.'],
+            ['LHM', 'LibreHardwareMonitor only.'],
+          ]}
+        />
+        <p>
+          If you had hardware sensors enabled before this setting existed, your source is Auto.
+        </p>
+      </DocsSection>
+
+      <DocsSection id="platforms" title="Platform limits">
+        <ul className="list-disc space-y-2 pl-5">
+          <li>A value that your card or driver does not report stays hidden.</li>
+          <li>
+            On Linux with an Intel GPU, OSHI&rsquo;s usage figure is an estimate: the current clock
+            divided by the maximum clock.
+          </li>
+          <li>On macOS there is no GPU clock.</li>
+          <li>
+            On Windows, OSHI reads temperature and clock through NVIDIA&rsquo;s or AMD&rsquo;s driver
+            library. An Intel GPU gets usage and VRAM only, unless you use LibreHardwareMonitor.
+          </li>
+          <li>
+            On Windows, OSHI can itself read LibreHardwareMonitor if it is running.
+          </li>
+        </ul>
+      </DocsSection>
+
+      <DocsSection id="lhm" title="LibreHardwareMonitor fallback">
         <ol className="list-decimal space-y-2.5 pl-5">
           <li>
             Install and launch{' '}
@@ -40,35 +77,29 @@ export default function SensorsDocsPage() {
             <DocsInlineCode>http://localhost:8085/data.json</DocsInlineCode>.
           </li>
           <li>
-            In Minecraft, run <DocsInlineCode>/minetuner config</DocsInlineCode>, open Hardware
-            Sensors, enable polling, and verify that the base URL matches LibreHardwareMonitor.
+            In the settings, set GPU source to Auto, turn on LHM fallback, and check the base URL.
           </li>
         </ol>
       </DocsSection>
 
       <DocsSection id="behavior" title="How polling works">
         <p>
-          <DocsInlineCode>HardwareSensorPoller</DocsInlineCode> runs on a dedicated daemon thread
-          named <DocsInlineCode>minetuner-hardware-sensor-poller</DocsInlineCode>. Slow or failed
-          HTTP requests never block the Minecraft render thread.
+          OSHI and LibreHardwareMonitor each have their own background thread, so a slow read never
+          blocks the render thread. Both read only while a GPU stat is in one of your lists or a
+          benchmark is running. Values are merged one by one, so one source failing does not clear
+          the other&rsquo;s. A reading that is not refreshed for at least 5 seconds is dropped.
         </p>
         <DocsTable
           headers={['Setting', 'Default', 'Details']}
           rows={[
-            [<DocsInlineCode key="h1">hardwareSensorsEnabled</DocsInlineCode>, 'false', 'Starts the daemon thread only when true.'],
-            [<DocsInlineCode key="h2">hardwareSensorBaseUrl</DocsInlineCode>, 'http://localhost:8085', 'Polls /data.json relative to this base URL. Trailing slashes are removed.'],
-            [<DocsInlineCode key="h3">hardwareSensorPollIntervalMs</DocsInlineCode>, '1500 ms', 'Time between consecutive sensor requests.'],
-            [<DocsInlineCode key="h4">hardwareSensorRequestTimeoutMs</DocsInlineCode>, '300 ms', 'HTTP connect timeout. Changing this restarts the poller thread.'],
-            ['Response size limit', '8 MB', 'Hard cap in MAX_RESPONSE_BYTES to protect memory.'],
+            [<DocsInlineCode key="h0">gpuSource</DocsInlineCode>, 'OFF', 'AUTO, OSHI, LHM, or OFF.'],
+            [<DocsInlineCode key="h5">gpuName</DocsInlineCode>, 'blank', 'Part of a card name, if OSHI picks the wrong card or none.'],
+            [<DocsInlineCode key="h1">hardwareSensorsEnabled</DocsInlineCode>, 'false', 'Turns on the LHM fallback in AUTO.'],
+            [<DocsInlineCode key="h2">hardwareSensorBaseUrl</DocsInlineCode>, 'http://localhost:8085', 'LHM is polled at /data.json under this URL.'],
+            [<DocsInlineCode key="h3">hardwareSensorPollIntervalMs</DocsInlineCode>, '1500 ms', 'Time between readings, for both sources.'],
+            [<DocsInlineCode key="h4">hardwareSensorRequestTimeoutMs</DocsInlineCode>, '300 ms', 'LHM connect and request timeout.'],
           ]}
         />
-        <p>
-          When polling fails or returns unreadable JSON, the poller sets all five published sensor
-          fields to <DocsInlineCode>-1.0</DocsInlineCode> and marks{' '}
-          <DocsInlineCode>hardwareSensorsReachable</DocsInlineCode> as false. The GPU and VRAM stat
-          rows treat <DocsInlineCode>-1.0</DocsInlineCode> as unavailable and hide themselves rather
-          than drawing an error string.
-        </p>
       </DocsSection>
 
       <DocsSection id="troubleshooting" title="Troubleshooting">
@@ -76,10 +107,17 @@ export default function SensorsDocsPage() {
           If GPU or VRAM stats stay hidden, check each item below in order.
         </DocsCallout>
         <ul className="list-disc space-y-2 pl-5">
-          <li>Confirm <DocsInlineCode>hardwareSensorsEnabled</DocsInlineCode> is set to true.</li>
-          <li>Check that the Remote Web Server is running inside LibreHardwareMonitor.</li>
-          <li>Verify that <DocsInlineCode>hardwareSensorBaseUrl</DocsInlineCode> uses the right port.</li>
-          <li>Confirm no firewall or security software blocks loopback traffic to localhost.</li>
+          <li>Confirm the GPU source is not Off.</li>
+          <li>
+            Search <DocsInlineCode>latest.log</DocsInlineCode> for &ldquo;GPU&rdquo;. If MineTuner
+            could not tell your cards apart, the log lists their names. Enter part of one as GPU
+            name.
+          </li>
+          <li>For LHM, check that its Remote Web Server is running and the port matches.</li>
+          <li>
+            LHM reads the first GPU it lists. On a computer with two GPUs, its fallback values can
+            come from the other card.
+          </li>
         </ul>
       </DocsSection>
     </>

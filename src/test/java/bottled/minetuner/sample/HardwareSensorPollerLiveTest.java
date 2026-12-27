@@ -62,6 +62,7 @@ class HardwareSensorPollerLiveTest {
     @AfterEach
     void tearDown() {
         HardwareSensorPoller.stop();
+        GpuSensors.setDemand(false, "");
         MineTunerDataHolder.gpuTempC = -1.0;
         MineTunerDataHolder.gpuClockMhz = -1.0;
         MineTunerDataHolder.gpuUsagePercent = -1.0;
@@ -98,6 +99,7 @@ class HardwareSensorPollerLiveTest {
                 }
                 """.formatted(port));
         MineTunerConfig.setConfigPathSupplier(() -> file);
+        GpuSensors.setDemand(true, ""); // no list here shows a GPU stat
     }
 
     @Test

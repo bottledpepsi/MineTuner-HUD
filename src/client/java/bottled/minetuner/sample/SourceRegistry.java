@@ -42,9 +42,8 @@ public final class SourceRegistry {
         // not driven from here — not registered as an instance, since its sample() would
         // never be called under an EVENT_PUSHED cadence. Listed here only for discoverability.
         //
-        // Hardware sensors (GPU temp/clock/usage, VRAM) are likewise EVENT_PUSHED, but by
-        // HardwareSensorPoller's own dedicated background thread rather than a mixin; see
-        // that class's doc for the full design. Also intentionally not registered here.
+        // GPU temp/clock/usage and VRAM are likewise pushed, by GpuSensors from its own
+        // pollers, so they are not registered here either.
     }
 
     private SourceRegistry() {

@@ -77,14 +77,14 @@ export function BenchmarkAndInstall() {
                 <li>
                   <span className="font-medium text-ink-secondary">CPU and GPU readings.</span> CPU
                   reports normalized JVM process load, which differs from Task Manager totals. GPU
-                  readings require{' '}
+                  readings need a{' '}
                   <Link
                     href={REPO_LINKS.docsSensors}
                     className={extLinkClass}
                   >
-                    LibreHardwareMonitor
-                  </Link>
-                  .
+                    GPU source
+                  </Link>{' '}
+                  turned on.
                 </li>
                 <li>
                   <span className="font-medium text-ink-secondary">Long runs.</span> Samples save in

@@ -6,7 +6,7 @@ import bottled.minetuner.core.Keys;
 import bottled.minetuner.core.ModernPalette;
 import bottled.minetuner.core.SensorSettings;
 import bottled.minetuner.hud.HudShapes;
-import bottled.minetuner.sample.HardwareSensorPoller;
+import bottled.minetuner.sample.GpuSensors;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -19,6 +19,7 @@ import net.minecraft.network.chat.Component;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.function.Consumer;
 import java.util.function.IntConsumer;
 
@@ -26,7 +27,7 @@ import java.util.function.IntConsumer;
 public class SettingsScreen extends Screen implements TextKeys.Clipboard {
 
     private static final int MARGIN = 8, PADDING = Ui.PADDING, MAX_W = 260, ROW_H = 20, GAP = 4;
-    private static final int CONTROL_W = 96, DONE_W = 80, TITLE_H = 16, URL_MAX = 200;
+    private static final int CONTROL_W = 96, DONE_W = 80, TITLE_H = 16, URL_MAX = 200, GPU_NAME_MAX = 100;
 
     private final Screen parent;
     private final long openedAt = System.nanoTime();
@@ -79,23 +80,45 @@ public class SettingsScreen extends Screen implements TextKeys.Clipboard {
 
     private void addSensors(List<Row> rows, MineTunerConfig config) {
         rows.add(Row.info("sensors", text("settings.sensors"), true));
-        rows.add(toggle("sensorsOn", "settings.sensors_enabled", config.hardwareSensorsEnabled, () -> {
-            config.hardwareSensorsEnabled = !config.hardwareSensorsEnabled;
-            applySensors();
-        }));
-        rows.add(Row.info("urlLabel", text("settings.sensor_url"), false));
-        rows.add(new Row("url", "", field(config.hardwareSensorBaseUrl, URL_MAX, typed -> {
-            if (!SensorSettings.isHttpUrl(typed)) {
-                error = text("settings.invalid_url");
-                return;
-            }
-            config.hardwareSensorBaseUrl = typed.trim();
-            applySensors();
-        })));
-        rows.add(millis("poll", "settings.sensor_poll", config.hardwareSensorPollIntervalMs, 100, 60_000,
-                v -> config.hardwareSensorPollIntervalMs = v));
-        rows.add(millis("timeout", "settings.sensor_timeout", config.hardwareSensorRequestTimeoutMs, 50, 10_000,
-                v -> config.hardwareSensorRequestTimeoutMs = v));
+        rows.add(new Row("gpuSource", text("settings.gpu_source"), new Row.Segmented(
+                List.of(text("settings.gpu_source." + config.gpuSource.name().toLowerCase(Locale.ROOT))), 0,
+                i -> {
+                    var all = MineTunerConfig.GpuSource.values();
+                    config.gpuSource = all[(config.gpuSource.ordinal() + 1) % all.length];
+                    applySensors();
+                })));
+        if (config.usesOshi()) {
+            rows.add(Row.info("gpuNameLabel", text("settings.gpu_name"), false));
+            rows.add(new Row("gpuName", "", field(config.gpuName, GPU_NAME_MAX, typed -> {
+                config.gpuName = typed.trim();
+                applySensors();
+            })));
+        }
+        if (config.gpuSource == MineTunerConfig.GpuSource.AUTO) {
+            rows.add(toggle("sensorsOn", "settings.sensors_enabled", config.hardwareSensorsEnabled, () -> {
+                config.hardwareSensorsEnabled = !config.hardwareSensorsEnabled;
+                applySensors();
+            }));
+        }
+        if (config.usesLhm()) {
+            rows.add(Row.info("urlLabel", text("settings.sensor_url"), false));
+            rows.add(new Row("url", "", field(config.hardwareSensorBaseUrl, URL_MAX, typed -> {
+                if (!SensorSettings.isHttpUrl(typed)) {
+                    error = text("settings.invalid_url");
+                    return;
+                }
+                config.hardwareSensorBaseUrl = typed.trim();
+                applySensors();
+            })));
+        }
+        if (config.usesOshi() || config.usesLhm()) {
+            rows.add(millis("poll", "settings.sensor_poll", config.hardwareSensorPollIntervalMs, 100, 60_000,
+                    v -> config.hardwareSensorPollIntervalMs = v));
+        }
+        if (config.usesLhm()) {
+            rows.add(millis("timeout", "settings.sensor_timeout", config.hardwareSensorRequestTimeoutMs, 50, 10_000,
+                    v -> config.hardwareSensorRequestTimeoutMs = v));
+        }
         if (!error.isEmpty()) rows.add(Row.info("error", error, false));
     }
 
@@ -115,10 +138,10 @@ public class SettingsScreen extends Screen implements TextKeys.Clipboard {
         return new Row.Field(value, "", max, save, null, false);
     }
 
-    /** Saves and lets the poller start, stop or reconnect. */
+    /** Saves and lets the pollers start, stop or reconnect. */
     private static void applySensors() {
         MineTunerConfig.getInstance().save();
-        HardwareSensorPoller.reconcileWithConfig();
+        GpuSensors.reconcile();
     }
 
     private void finishEditing() {
