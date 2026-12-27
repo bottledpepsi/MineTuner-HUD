@@ -17,7 +17,7 @@
   "gui.minetuner.panel.hud_size": "HUD size",
   "gui.minetuner.panel.window": "Graph time",
   "gui.minetuner.panel.reduce_motion": "Reduce motion",
-  "gui.minetuner.panel.copy": "Copy",
+  "gui.minetuner.panel.copy": "Duplicate",
   "gui.minetuner.panel.delete": "Delete",
   "gui.minetuner.panel.confirm": "Sure?",
   "gui.minetuner.panel.stats": "Stats",
