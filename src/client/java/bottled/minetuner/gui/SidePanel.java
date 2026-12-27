@@ -229,6 +229,15 @@ final class SidePanel {
         return innerX() + innerW() - STEPPER_W;
     }
 
+    /** A segmented control without a label takes the whole row. */
+    private int segmentX(Row row) {
+        return row.label().isEmpty() ? innerX() : controlX();
+    }
+
+    private static int segmentW(Row row) {
+        return row.label().isEmpty() ? innerW() : CONTROL_W;
+    }
+
     private static int sliderW() {
         return CONTROL_W - 8 - VALUE_W;
     }
@@ -412,8 +421,8 @@ final class SidePanel {
             int room = tops[i + 1] - tops[i];
             if (y <= top - ROW_H || y >= top + h || room <= 0) continue;
             // An opening color picker fades in.
-            boolean picker = tab == LOOK && row.id().startsWith("sub.color.");
-            if (picker) HudShapes.opacity(progress() * look.pickerFade());
+            boolean picker = row.id().startsWith("sub.color.");
+            if (picker) HudShapes.opacity(progress() * (tab == LOOK ? look.pickerFade() : stats.pickerFade()));
             if (room >= ROW_H) {
                 renderRow(g, font, mx, hoverY, row, y);
             } else {
@@ -538,7 +547,7 @@ final class SidePanel {
         if (row.control() instanceof Row.Toggle toggle) {
             renderToggle(g, row.id(), innerX() + innerW() - Ui.TOGGLE_W, y, toggle.on());
         } else if (row.control() instanceof Row.Segmented s) {
-            Ui.segmented(g, font, s.labels(), s.selected(), controlX(), y, CONTROL_W);
+            Ui.segmented(g, font, s.labels(), s.selected(), segmentX(row), y, segmentW(row));
         } else if (row.control() instanceof Row.Stepper s) {
             Ui.stepper(g, font, s.value(), stepperX(), y, STEPPER_W);
             if (row.id().equals(editId)) {
@@ -656,8 +665,8 @@ final class SidePanel {
         } else if (row.control() instanceof Row.Toggle toggle) {
             toggle.flip().run();
             flippedAt.put(row.id(), System.nanoTime());
-        } else if (row.control() instanceof Row.Segmented s && mx >= controlX()) {
-            s.pick().accept(Controls.segmentAt(mx, controlX(), CONTROL_W, s.labels().size()));
+        } else if (row.control() instanceof Row.Segmented s && mx >= segmentX(row)) {
+            s.pick().accept(Controls.segmentAt(mx, segmentX(row), segmentW(row), s.labels().size()));
         } else if (row.control() instanceof Row.Stepper s && mx >= stepperX()) {
             if (mx < stepperX() + Ui.CONTROL_H) s.by().accept(-1);
             else if (mx >= stepperX() + STEPPER_W - Ui.CONTROL_H) s.by().accept(1);

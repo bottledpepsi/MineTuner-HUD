@@ -2,15 +2,18 @@ package bottled.minetuner.gui;
 
 import bottled.minetuner.config.MineTunerConfig;
 import bottled.minetuner.core.LangKeys;
+import bottled.minetuner.core.Sanitize;
 import bottled.minetuner.stat.StatRegistry;
 import net.minecraft.client.resources.language.I18n;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Locale;
-import java.util.function.Consumer;
 import java.util.Map;
+import java.util.function.Consumer;
+import java.util.function.IntConsumer;
 
 /**
  * The Stats tab: every stat in the list's own order, one with its settings open at most.
@@ -26,11 +29,20 @@ final class StatList {
 
     private record Roll(float from, long startedAt) {
     }
+    /** Whether the open stat's graph options are showing too. */
+    private boolean graphOptions;
+    private final ColorPicker picker = new ColorPicker();
     private String dragged;
     /** Where the dragged stat sits among the shown ones. */
     private int slot;
 
+    float pickerFade() {
+        return picker.fade();
+    }
+
     void reset() {
+        picker.close();
+        graphOptions = false;
         open = null;
         rolls.clear();
         dragged = null;
@@ -107,14 +119,20 @@ final class StatList {
             boolean on = list.isEnabled(stat);
             rows.add(new Row(name, I18n.get(LangKeys.stat(stat)), new Row.Item(stat, on, stat == open,
                     () -> list.setEnabled(stat, !on),
-                    () -> toggleSettings(stat))));
+                    () -> {
+                        toggleSettings(stat);
+                        if (open != null) {
+                            graphOptions = false;
+                            picker.close();
+                        }
+                    })));
             if (stat == open || reveal(stat) > 0.001f) addSettings(rows, list, stat);
         }
         if (rows.isEmpty()) rows.add(Row.info("none", I18n.get("gui.minetuner.stats.no_match"), false));
         return rows;
     }
 
-    private static void addSettings(List<Row> rows, MineTunerConfig.StatListConfig list,
+    private void addSettings(List<Row> rows, MineTunerConfig.StatListConfig list,
                                     MineTunerConfig.Stat stat) {
         var definition = StatRegistry.get(stat);
         var settings = list.getStatSettings(stat);
@@ -127,6 +145,7 @@ final class StatList {
         if (definition.supportsGraph()) {
             rows.add(sub("graph", "graph", new Row.Toggle(settings.renderAsGraph,
                     () -> settings.renderAsGraph = !settings.renderAsGraph)));
+            if (settings.renderAsGraph) addGraphOptions(rows, settings.graphStyle);
         }
         var limits = list.getThreshold(stat);
         if (limits == null) return;
@@ -140,6 +159,59 @@ final class StatList {
         rows.add(sub("warn", "warn", new Row.Stepper(number(limits.warnMin),
                 by -> limits.step(false, by * step, higher),
                 typed -> parse(typed, value -> limits.step(false, value - limits.warnMin, higher)))));
+    }
+
+    private void addGraphOptions(List<Row> rows, MineTunerConfig.GraphStyle graph) {
+        rows.add(new Row("sub.graphOptions",
+                I18n.get("gui.minetuner.stats." + (graphOptions ? "graph_options_hide" : "graph_options")),
+                new Row.Action(() -> graphOptions = !graphOptions)));
+        if (!graphOptions) return;
+        rows.add(sub("graph.panel", "graph_panel", new Row.Toggle(graph.showPanelBackground,
+                () -> graph.showPanelBackground = !graph.showPanelBackground)));
+        rows.add(sub("graph.grid", "graph_gridlines", new Row.Toggle(graph.showGridlines,
+                () -> graph.showGridlines = !graph.showGridlines)));
+        rows.add(sub("graph.peaks", "graph_peaks", new Row.Toggle(graph.showPeakMarkers,
+                () -> graph.showPeakMarkers = !graph.showPeakMarkers)));
+        var displays = MineTunerConfig.GraphValueDisplay.values();
+        rows.add(sub("graph.values", "graph_values", new Row.Segmented(
+                texts("graph_values_none", "graph_values_current", "graph_values_range"),
+                graph.valueDisplay.ordinal(), i -> graph.valueDisplay = displays[i])));
+        rows.add(sub("graph.smoothing", "graph_smoothing", new Row.Stepper(
+                graph.smoothing == 0 ? I18n.get("gui.minetuner.stats.graph_smoothing_off")
+                        : Integer.toString(graph.smoothing),
+                by -> graph.smoothing = Sanitize.clamp(graph.smoothing + by, 0, 4), null)));
+        rows.add(size("graph.width", "graph_width", graph.width, 10, v -> graph.width = Sanitize.clamp(v, 20, 400)));
+        rows.add(size("graph.height", "graph_height", graph.height, 2,
+                v -> graph.height = Sanitize.clamp(v, 10, 200)));
+        rows.add(sub("graph.auto", "graph_auto_scale", new Row.Toggle(graph.autoScale,
+                () -> graph.autoScale = !graph.autoScale)));
+        if (!graph.autoScale) {
+            rows.add(bound("graph.min", "graph_min", graph.fixedMin, v -> graph.fixedMin = v));
+            rows.add(bound("graph.max", "graph_max", graph.fixedMax, v -> graph.fixedMax = v));
+        }
+        var modes = MineTunerConfig.GraphColorMode.values();
+        rows.add(sub("graph.colorTitle", "graph_color", new Row.Info(false)));
+        rows.add(new Row("sub.graph.colorMode", "", new Row.Segmented(
+                texts("graph_color_current", "graph_color_segment", "graph_color_fixed", "graph_color_gradient"),
+                graph.colorMode.ordinal(), i -> graph.colorMode = modes[i])));
+        if (graph.colorMode == MineTunerConfig.GraphColorMode.FIXED_ACCENT) {
+            picker.add(rows, "sub.graph.accent", I18n.get("gui.minetuner.stats.graph_accent"), graph.accentColor,
+                    argb -> graph.accentColor = argb != null ? argb : new MineTunerConfig.GraphStyle().accentColor);
+        }
+    }
+
+    private static Row size(String id, String key, int value, int step, IntConsumer set) {
+        return sub(id, key, new Row.Stepper(Integer.toString(value), by -> set.accept(value + by * step),
+                typed -> parse(typed, v -> set.accept(Math.round(v)))));
+    }
+
+    private static Row bound(String id, String key, float value, Consumer<Float> set) {
+        return sub(id, key, new Row.Stepper(number(value), by -> set.accept(value + by),
+                typed -> parse(typed, set)));
+    }
+
+    private static List<String> texts(String... keys) {
+        return Arrays.stream(keys).map(key -> I18n.get("gui.minetuner.stats." + key)).toList();
     }
 
     /** Hands a typed number on; anything that isn't one is dropped, keeping the old value. */
