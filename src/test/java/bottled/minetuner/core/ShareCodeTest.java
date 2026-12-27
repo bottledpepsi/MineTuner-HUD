@@ -21,6 +21,13 @@ class ShareCodeTest {
     }
 
     @Test
+    void versionFourCodesStillImport() {
+        String expected = "[{\"statEnabled\":{\"PING\":true,\"VRAM_USED\":true},"
+                + "\"moves\":[[\"VRAM_USED\",0]],\"statOrder\":[\"VRAM_USED\",\"TPS\"]}]";
+        assertEquals(JsonParser.parseString(expected), JsonParser.parseString(ShareCode.decode("BU27GOnnw")));
+    }
+
+    @Test
     void aCutOffCodeIsRejected() {
         String code = ShareCode.encode(JSON);
         for (int end = 1; end < code.length(); end++) {

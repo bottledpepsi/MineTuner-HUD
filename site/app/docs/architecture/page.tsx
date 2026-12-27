@@ -75,7 +75,7 @@ export default function ArchitectureDocsPage() {
           Each stat implements <DocsInlineCode>StatDefinition</DocsInlineCode> in its own file under{' '}
           <DocsInlineCode>stat/stats/</DocsInlineCode>. Formatting, decimal support, graph support,
           and threshold colors all live on that class. <DocsInlineCode>StatRegistry</DocsInlineCode>{' '}
-          registers all 52 implementations by hand into two maps: one keyed by{' '}
+          registers all 80 implementations by hand into two maps: one keyed by{' '}
           <DocsInlineCode>MineTunerConfig.Stat</DocsInlineCode> and one keyed by lowercase template
           token.
         </p>

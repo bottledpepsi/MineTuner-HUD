@@ -24,7 +24,9 @@ import java.util.zip.CRC32;
  */
 public final class ShareCode {
 
-    private static final int VERSION = 4;
+    private static final int VERSION = 5;
+    /** Version 4 had 64 stat slots and picked order names from exactly the 52 stats of its day. */
+    private static final int V4_SLOTS = 64, V4_NAMES = 52;
     private static final String DIGITS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
     /** Codes come from other people, so unpacking is not bounded by their say-so. */
     private static final int MAX_CODE = 16 * 1024;
@@ -34,10 +36,14 @@ public final class ShareCode {
             + "FPS_01PCT_LOW PING MEMORY CPU ENTITIES CHUNKS RENDERED_SECTIONS COORDS X Y Z FACING YAW PITCH SPEED "
             + "GC_TIME BIOME LIGHT_LEVEL DIMENSION HEALTH HUNGER SATURATION ARMOR AIR XP_LEVEL XP_PROGRESS GAME_MODE "
             + "SELECTED_SLOT HELD_ITEM WEATHER DIFFICULTY SKY_LIGHT BLOCK_LIGHT CAN_SEE_SKY PLAYERS_ONLINE "
-            + "DISTANCE_FROM_SPAWN CHUNK_POS VERTICAL_SPEED LOOKING_AT MOVING GPU_TEMP GPU_CLOCK GPU_USAGE VRAM_USED")
+            + "DISTANCE_FROM_SPAWN CHUNK_POS VERTICAL_SPEED LOOKING_AT MOVING GPU_TEMP GPU_CLOCK GPU_USAGE VRAM_USED "
+            + "RENDER_DIST SIM_DIST SERVER_VIEW RESOLUTION SHADERS MODS MC_VERSION LOADER JAVA OS "
+            + "SPRINTING SNEAKING MOVE_STATE VEHICLE MOUNT_HP ATTACK_CD BREAK_PROGRESS "
+            + "ABSORPTION XP_NEXT XP_TOTAL EFFECTS DEATHS_SESSION "
+            + "DURABILITY ARMOR_DUR OFFHAND STACK_SIZE EMPTY_SLOTS COOLDOWNS")
             .split(" "));
-    /** Radix for stat and position numbers, with room for more stats. */
-    private static final int STAT_SLOTS = 64;
+    /** Radix for stat numbers. Fixed, so appending a stat keeps older codes readable. */
+    private static final int STAT_SLOTS = 256;
 
     private interface Type {
         void write(JsonElement value, Writer out);
@@ -81,19 +87,24 @@ public final class ShareCode {
             "renderAsGraph", LIKELY, "showPrefix", BOOL, "decimals", INT, "graphStyle", GRAPH);
     private static final Type THRESHOLD = object(3, "enabled", LIKELY, "goodMin", DECIMAL, "warnMin", DECIMAL);
 
-    private static final Type LIST = object(3,
-            // Most stats are off by default, so a change is nearly always "on" past the first three.
-            "statEnabled", byStat((stat, v, out) -> out.bit(v.getAsBoolean() == stat >= 3, 15),
-                    (stat, in) -> new JsonPrimitive(in.bit(15) == stat >= 3)),
-            "statSettings", byStat((stat, v, out) -> SETTINGS.write(v, out), (stat, in) -> SETTINGS.read(in)),
-            "moves", moves(),
-            "statThresholds", byStat((stat, v, out) -> THRESHOLD.write(v, out), (stat, in) -> THRESHOLD.read(in)),
-            "style", choice("LEGACY MODERN"), "showBackground", BOOL, "textShadow", BOOL,
-            "modernTheme", choice("CLASSIC MINIMAL HIGH_CONTRAST"),
-            "cardColor", COLOR, "edgeColor", COLOR, "shadowColor", COLOR, "shadowFollowsToggle", BOOL,
-            "useCustomColor", BOOL, "overrideColor", COLOR, "overrideFillColor", COLOR,
-            "overrideOutlineColor", COLOR, "textScale", DECIMAL, "paddingX", INT, "paddingY", INT,
-            "useTemplate", BOOL, "templateLines", strings(), "statOrder", names());
+    private static final Type LIST = list(STAT_SLOTS, STAT_SLOTS);
+    private static final Type LIST_V4 = list(V4_SLOTS, V4_NAMES);
+
+    private static Type list(int slots, int names) {
+        return object(3,
+                // Most stats are off by default, so a change is nearly always "on" past the first three.
+                "statEnabled", byStat(slots, (stat, v, out) -> out.bit(v.getAsBoolean() == stat >= 3, 15),
+                        (stat, in) -> new JsonPrimitive(in.bit(15) == stat >= 3)),
+                "statSettings", byStat(slots, (stat, v, out) -> SETTINGS.write(v, out), (stat, in) -> SETTINGS.read(in)),
+                "moves", moves(slots),
+                "statThresholds", byStat(slots, (stat, v, out) -> THRESHOLD.write(v, out), (stat, in) -> THRESHOLD.read(in)),
+                "style", choice("LEGACY MODERN"), "showBackground", BOOL, "textShadow", BOOL,
+                "modernTheme", choice("CLASSIC MINIMAL HIGH_CONTRAST"),
+                "cardColor", COLOR, "edgeColor", COLOR, "shadowColor", COLOR, "shadowFollowsToggle", BOOL,
+                "useCustomColor", BOOL, "overrideColor", COLOR, "overrideFillColor", COLOR,
+                "overrideOutlineColor", COLOR, "textScale", DECIMAL, "paddingX", INT, "paddingY", INT,
+                "useTemplate", BOOL, "templateLines", strings(), "statOrder", names(names));
+    }
 
     private ShareCode() {
     }
@@ -118,11 +129,13 @@ public final class ShareCode {
         // Chat apps wrap long lines.
         String text = code == null ? "" : code.replaceAll("\\s", "");
         BigInteger number = number(text);
-        if (version(number) != VERSION) throw new IllegalArgumentException("not a MineTuner share code");
+        int version = version(number);
+        if (version < 0) throw new IllegalArgumentException("not a MineTuner share code");
         Reader in = new Reader(number.shiftRight(8));
+        Type list = version == VERSION ? LIST : LIST_V4;
         JsonArray lists = new JsonArray();
         try {
-            while (in.bit(8)) lists.add(LIST.read(in));
+            while (in.bit(8)) lists.add(list.read(in));
         } catch (IndexOutOfBoundsException e) { // a number naming no stat or field
             throw new IllegalArgumentException("damaged share code", e);
         }
@@ -148,14 +161,18 @@ public final class ShareCode {
      * tested for here; older numbers keep their own readers.
      */
     private static int version(BigInteger number) {
-        return (number.intValue() & 0xFF) == check(VERSION, number.shiftRight(8)) ? VERSION : -1;
+        int stored = number.intValue() & 0xFF;
+        BigInteger payload = number.shiftRight(8);
+        if (stored == check(VERSION, payload)) return VERSION;
+        return stored == check(4, payload) ? 4 : -1;
     }
 
     private static int check(int version, BigInteger payload) {
         CRC32 crc = new CRC32();
-        crc.update(version);
+        crc.update(4);
         crc.update(payload.toByteArray());
-        return (int) crc.getValue() & 0xFF;
+        // CRC32 of a different version byte can collide in its low 8 bits, so later versions flip bits instead.
+        return ((int) crc.getValue() ^ (version == 4 ? 0 : 0x5A)) & 0xFF;
     }
 
     // --- rANS: symbols are read in the order written; each costs log2(total / frequency) bits ---
@@ -328,30 +345,30 @@ public final class ShareCode {
         void write(int stat, JsonElement value, Writer out);
     }
 
-    private static Type byStat(StatWriter write, java.util.function.BiFunction<Integer, Reader, JsonElement> read) {
+    private static Type byStat(int slots, StatWriter write, java.util.function.BiFunction<Integer, Reader, JsonElement> read) {
         return of((v, out) -> {
             TreeMap<Integer, JsonElement> present = new TreeMap<>();
             for (var entry : v.getAsJsonObject().entrySet()) {
                 int stat = STATS.indexOf(entry.getKey());
                 if (stat >= 0 && !entry.getValue().isJsonNull()) present.put(stat, entry.getValue());
             }
-            writeSet(present, STAT_SLOTS, out, (stat, value) -> write.write(stat, value, out));
+            writeSet(present, slots, out, (stat, value) -> write.write(stat, value, out));
         }, in -> {
             JsonObject object = new JsonObject();
-            readSet(in, STAT_SLOTS, stat -> object.add(STATS.get(stat), read.apply(stat, in)));
+            readSet(in, slots, stat -> object.add(STATS.get(stat), read.apply(stat, in)));
             return object;
         });
     }
 
     /** Stat moves, whose target positions only ever rise: each is sent as the gap since the last. */
-    private static Type moves() {
+    private static Type moves(int slots) {
         return of((v, out) -> {
             int next = 0;
             for (JsonElement move : v.getAsJsonArray()) {
                 JsonArray pair = move.getAsJsonArray();
                 int at = pair.get(1).getAsInt();
                 out.bit(true, 8);
-                out.uniform(STATS.indexOf(pair.get(0).getAsString()), STAT_SLOTS);
+                out.uniform(STATS.indexOf(pair.get(0).getAsString()), slots);
                 out.number(at - next);
                 next = at + 1;
             }
@@ -360,7 +377,7 @@ public final class ShareCode {
             JsonArray moves = new JsonArray();
             for (int next = 0; in.bit(8); ) {
                 JsonArray move = new JsonArray();
-                move.add(STATS.get(in.uniform(STAT_SLOTS)));
+                move.add(STATS.get(in.uniform(slots)));
                 int at = next + in.number();
                 move.add(at);
                 moves.add(move);
@@ -370,17 +387,17 @@ public final class ShareCode {
         });
     }
 
-    private static Type names() {
-        Type name = choice(String.join(" ", STATS));
+    /** Stat names by number. The radix may exceed the stats that exist, leaving room to append. */
+    private static Type names(int radix) {
         return of((v, out) -> {
             for (JsonElement item : v.getAsJsonArray()) {
                 out.bit(true, 15);
-                name.write(item, out);
+                out.uniform(STATS.indexOf(item.getAsString()), radix);
             }
             out.bit(false, 15);
         }, in -> {
             JsonArray array = new JsonArray();
-            while (in.bit(15)) array.add(name.read(in));
+            while (in.bit(15)) array.add(STATS.get(in.uniform(radix)));
             return array;
         });
     }

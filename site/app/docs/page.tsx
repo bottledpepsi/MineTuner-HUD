@@ -23,7 +23,7 @@ const REPO_LAYOUT = `src/
     MineTunerDataHolder.java   Latest sampled values and ring buffers.
     benchmark/                 BenchmarkSession start, stop, capture, and CSV/text export.
     sample/                    StatSource, Cadence, SamplingDriver, SourceRegistry, GpuSensors.
-    stat/                      StatDefinition, StatRegistry, and 52 stat implementations.
+    stat/                      StatDefinition, StatRegistry, and 80 stat implementations.
     hud/                       MineTunerRenderer, LineBuilder, LineCache, GraphRenderer, TemplateEngine.
     gui/                       MineTunerGuiScreen, BenchmarkGuiScreen, and editor panels.
     config/                    MineTunerConfig model, and atomic save/load.
@@ -53,7 +53,7 @@ export default function DocsIndexPage() {
               <Link key="stats" href="/docs/stats" className="font-medium text-accent hover:underline">
                 Stats
               </Link>,
-              'All 52 registered stats with their template tokens, decimal support, graph support, and threshold defaults.',
+              'All 80 registered stats with their template tokens, decimal support, graph support, and threshold defaults.',
             ],
             [
               <Link key="template" href="/docs/template" className="font-medium text-accent hover:underline">

@@ -1,6 +1,7 @@
 ## Unreleased
 
 ### Added
+- 28 stats. Settings and environment: render_dist, sim_dist, server_view, resolution, shaders, mods, mc_version, loader, java, os. Movement and player: sprinting, sneaking, move_state, vehicle, mount_hp, attack_cd, break_progress, absorption, xp_next, xp_total, effects, deaths_session. Items: durability, armor_dur, offhand, stack_size, empty_slots, cooldowns.
 - Share codes: copy one list or all of them as short text from the sidebar's Look tab, and paste a code to add its lists beside yours. List names and screen positions are not included.
 - Compare saved benchmark runs: the benchmark screen's Compare runs button shows two side by side with their frametimes overlaid.
 - Stutter detector: frames far slower than usual are listed on the Stutters screen and marked on Modern frametime graphs, with any garbage collection or chunk loading seen in the same frame. These are coincidences, not causes.
@@ -17,6 +18,7 @@
 - Selecting a list no longer clears its center snapping.
 
 ### Changed
+- Share codes use format 5, which has room for 256 stats. Older codes still import. Codes made now do not import into older versions.
 - The side panel uses Inter, lists stats in their own order with search, a settings cog, a toggle and a drag handle, scrolls smoothly, and fades out while a list is dragged.
 - Added a Minecraft font setting for Modern lists and menus.
 - The editor has a side panel with live preview, replacing the list, empty-space and delete popup menus. Click a list to edit it. Everything the old popup menus did is in the sidebar.

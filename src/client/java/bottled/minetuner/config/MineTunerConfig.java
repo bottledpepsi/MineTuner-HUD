@@ -150,6 +150,11 @@ public class MineTunerConfig {
             case ENTITIES, CHUNKS, BIOME, DIMENSION, WEATHER, DIFFICULTY, LIGHT_LEVEL, SKY_LIGHT, BLOCK_LIGHT,
                  CAN_SEE_SKY, LOOKING_AT -> StatCategory.WORLD;
             case COORDS, X, Y, Z, FACING, YAW, PITCH, CHUNK_POS, DISTANCE_FROM_SPAWN -> StatCategory.POSITION;
+            case RENDER_DIST, SIM_DIST, SERVER_VIEW, RESOLUTION, SHADERS, MODS,
+                 MC_VERSION, LOADER, JAVA, OS -> StatCategory.PERFORMANCE;
+            case SPRINTING, SNEAKING, MOVE_STATE, VEHICLE, MOUNT_HP, ATTACK_CD,
+                 BREAK_PROGRESS, ABSORPTION, XP_NEXT, XP_TOTAL, EFFECTS, DEATHS_SESSION,
+                 DURABILITY, ARMOR_DUR, OFFHAND, STACK_SIZE, EMPTY_SLOTS, COOLDOWNS -> StatCategory.PLAYER;
         };
     }
 
@@ -774,7 +779,13 @@ public class MineTunerConfig {
         // --- Targeting ---
         LOOKING_AT, MOVING,
         // --- Hardware sensors ---
-        GPU_TEMP, GPU_CLOCK, GPU_USAGE, VRAM_USED;
+        GPU_TEMP, GPU_CLOCK, GPU_USAGE, VRAM_USED,
+        // --- Settings and environment, movement, player, items ---
+        RENDER_DIST, SIM_DIST, SERVER_VIEW, RESOLUTION, SHADERS, MODS,
+        MC_VERSION, LOADER, JAVA, OS, SPRINTING, SNEAKING,
+        MOVE_STATE, VEHICLE, MOUNT_HP, ATTACK_CD, BREAK_PROGRESS, ABSORPTION,
+        XP_NEXT, XP_TOTAL, EFFECTS, DEATHS_SESSION, DURABILITY, ARMOR_DUR,
+        OFFHAND, STACK_SIZE, EMPTY_SLOTS, COOLDOWNS;
 
         private static final Map<String, Stat> BY_NAME = new HashMap<>();
 

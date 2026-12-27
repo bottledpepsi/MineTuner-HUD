@@ -468,7 +468,7 @@ export function HeroStudio() {
           </h1>
 
           <p className="mx-auto mt-4 max-w-[54ch] text-base leading-relaxed text-ink-muted">
-            Pick from 52 stats, drag stat lists anywhere on the screen, switch themes, and plot
+            Pick from 80 stats, drag stat lists anywhere on the screen, switch themes, and plot
             live FPS graphs. MineTuner HUD runs client-side on any server.
           </p>
 

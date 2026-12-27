@@ -79,6 +79,36 @@ public final class StatRegistry {
         register(new GpuClockStat());
         register(new GpuUsageStat());
         register(new VramUsedStat());
+
+        // --- Source-provided values ---
+        register(new ValueStat(MineTunerConfig.Stat.RENDER_DIST));
+        register(new ValueStat(MineTunerConfig.Stat.SIM_DIST));
+        register(new ValueStat(MineTunerConfig.Stat.SERVER_VIEW));
+        register(new ValueStat(MineTunerConfig.Stat.RESOLUTION));
+        register(new ValueStat(MineTunerConfig.Stat.SHADERS));
+        register(new ValueStat(MineTunerConfig.Stat.MODS));
+        register(new ValueStat(MineTunerConfig.Stat.MC_VERSION));
+        register(new ValueStat(MineTunerConfig.Stat.LOADER));
+        register(new ValueStat(MineTunerConfig.Stat.JAVA));
+        register(new ValueStat(MineTunerConfig.Stat.OS));
+        register(new ValueStat(MineTunerConfig.Stat.SPRINTING));
+        register(new ValueStat(MineTunerConfig.Stat.SNEAKING));
+        register(new ValueStat(MineTunerConfig.Stat.MOVE_STATE));
+        register(new ValueStat(MineTunerConfig.Stat.VEHICLE));
+        register(new ValueStat(MineTunerConfig.Stat.MOUNT_HP));
+        register(new ValueStat(MineTunerConfig.Stat.ATTACK_CD, 0, Float.NaN, Float.NaN));
+        register(new ValueStat(MineTunerConfig.Stat.BREAK_PROGRESS));
+        register(new ValueStat(MineTunerConfig.Stat.ABSORPTION, 1, Float.NaN, Float.NaN));
+        register(new ValueStat(MineTunerConfig.Stat.XP_NEXT));
+        register(new ValueStat(MineTunerConfig.Stat.XP_TOTAL));
+        register(new ValueStat(MineTunerConfig.Stat.EFFECTS));
+        register(new ValueStat(MineTunerConfig.Stat.DEATHS_SESSION));
+        register(new ValueStat(MineTunerConfig.Stat.DURABILITY, 0, 50f, 20f));
+        register(new ValueStat(MineTunerConfig.Stat.ARMOR_DUR, 0, 50f, 20f));
+        register(new ValueStat(MineTunerConfig.Stat.OFFHAND));
+        register(new ValueStat(MineTunerConfig.Stat.STACK_SIZE));
+        register(new ValueStat(MineTunerConfig.Stat.EMPTY_SLOTS));
+        register(new ValueStat(MineTunerConfig.Stat.COOLDOWNS));
     }
 
     private StatRegistry() {

@@ -38,6 +38,9 @@ public final class SourceRegistry {
         register(new SlowMetricsSource());         // THROTTLED.
         register(new PercentileLowSource());       // THROTTLED — 1%/0.1% low FPS.
         register(new FastMetricsSource());         // memory + history push.
+        register(new EnvironmentInfoSource());     // THROTTLED. settings, versions, mods.
+        register(new PlayerStateSource());         // movement, mount, XP, effects.
+        register(new ItemSource());                // inventory.
         // Server tick rate is EVENT_PUSHED by ClientPacketListenerMixin#minetuner$onTickingState,
         // not driven from here — not registered as an instance, since its sample() would
         // never be called under an EVENT_PUSHED cadence. Listed here only for discoverability.

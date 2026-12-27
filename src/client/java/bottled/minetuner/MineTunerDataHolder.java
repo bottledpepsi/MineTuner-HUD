@@ -126,6 +126,13 @@ public final class MineTunerDataHolder {
      * True while a recent LibreHardwareMonitor reading is being used.
      */
     public static volatile boolean hardwareSensorsReachable = false;
+    /** Values behind {@code ValueStat}s; no entry means unavailable. Client thread only. */
+    public static final java.util.Map<MineTunerConfig.Stat, Object> values =
+            new java.util.EnumMap<>(MineTunerConfig.Stat.class);
+    /** As last sent by the server, or -1. */
+    public static int serverViewDistance = -1, serverSimDistance = -1;
+    /** Counted whether or not it is shown, so it is right when first displayed. */
+    public static int deathsSession;
     static float fps1LowValue = Float.NaN;
     static float fps01LowValue = Float.NaN;
     // --- Frametime sampling state ---
@@ -167,6 +174,17 @@ public final class MineTunerDataHolder {
         fps01LowGraphHistory.clear();
         fps1LowValue = Float.NaN;
         fps01LowValue = Float.NaN;
+    }
+
+    public static void put(MineTunerConfig.Stat stat, Object value) {
+        if (value == null) values.remove(stat);
+        else values.put(stat, value);
+    }
+
+    public static void resetConnectionStats() {
+        values.clear();
+        serverViewDistance = serverSimDistance = -1;
+        deathsSession = 0;
     }
 
     public static void updatePercentileLowFps(float fps1Low, float fps01Low) {

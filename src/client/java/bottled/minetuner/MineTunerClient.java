@@ -132,6 +132,7 @@ public class MineTunerClient implements ClientModInitializer {
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
             MineTunerDataHolder.resetSessionFpsStats();
             MineTunerDataHolder.resetPercentileLowFps();
+            MineTunerDataHolder.resetConnectionStats();
             // Don't lose a debounced edit because the user left the world right after it.
             MineTunerConfig.getInstance().flushSave();
         });

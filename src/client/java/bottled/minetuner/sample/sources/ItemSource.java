@@ -1,0 +1,92 @@
+package bottled.minetuner.sample.sources;
+
+import bottled.minetuner.MineTunerDataHolder;
+import bottled.minetuner.config.MineTunerConfig.Stat;
+import bottled.minetuner.core.PlayerMath;
+import bottled.minetuner.sample.Cadence;
+import bottled.minetuner.sample.SamplingContext;
+import bottled.minetuner.sample.StatSource;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.item.ItemStack;
+
+import java.util.ArrayList;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Set;
+
+/** The player's own inventory. */
+public final class ItemSource implements StatSource {
+
+    private static final EquipmentSlot[] ARMOR =
+            {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET};
+
+    @Override
+    public String id() {
+        return "items";
+    }
+
+    @Override
+    public Set<Stat> feeds() {
+        return Set.of(Stat.DURABILITY, Stat.ARMOR_DUR, Stat.OFFHAND, Stat.STACK_SIZE,
+                Stat.EMPTY_SLOTS, Stat.COOLDOWNS);
+    }
+
+    @Override
+    public Cadence cadence() {
+        return Cadence.PER_TICK;
+    }
+
+    @Override
+    public boolean isAvailable(SamplingContext ctx) {
+        return ctx.hasPlayer();
+    }
+
+    @Override
+    public void sample(SamplingContext ctx) {
+        var player = ctx.player();
+        ItemStack held = player.getMainHandItem();
+        ItemStack off = player.getOffhandItem();
+        put(Stat.DURABILITY, durability(held));
+
+        Double worst = null;
+        for (EquipmentSlot slot : ARMOR) {
+            Double d = durability(player.getItemBySlot(slot));
+            if (d != null && (worst == null || d < worst)) worst = d;
+        }
+        put(Stat.ARMOR_DUR, worst);
+        put(Stat.OFFHAND, off.isEmpty() ? null
+                : off.getHoverName().getString() + (off.getCount() > 1 ? " x" + off.getCount() : ""));
+
+        List<ItemStack> main = player.getInventory().getNonEquipmentItems();
+        int empty = 0, total = matching(off, held);
+        for (ItemStack stack : main) {
+            if (stack.isEmpty()) empty++;
+            total += matching(stack, held);
+        }
+        put(Stat.STACK_SIZE, held.isEmpty() ? null : total);
+        put(Stat.EMPTY_SLOTS, empty);
+
+        var cooling = new ArrayList<ItemStack>(main.subList(0, 9));
+        cooling.add(off);
+        var lines = new LinkedHashSet<String>(); // one entry however many stacks of the item there are
+        for (ItemStack stack : cooling) {
+            if (stack.isEmpty()) continue;
+            float left = player.getCooldowns().getCooldownPercent(stack, 0f);
+            if (left > 0f) lines.add(stack.getHoverName().getString() + " " + Math.round(left * 100) + "%");
+        }
+        put(Stat.COOLDOWNS, lines.isEmpty() ? null : String.join(", ", lines));
+    }
+
+    private static int matching(ItemStack stack, ItemStack held) {
+        return !held.isEmpty() && ItemStack.isSameItemSameComponents(stack, held) ? stack.getCount() : 0;
+    }
+
+    private static Double durability(ItemStack stack) {
+        return stack.isDamageableItem()
+                ? PlayerMath.durabilityPercent(stack.getDamageValue(), stack.getMaxDamage()) : null;
+    }
+
+    private static void put(Stat stat, Object value) {
+        MineTunerDataHolder.put(stat, value);
+    }
+}

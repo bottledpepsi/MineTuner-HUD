@@ -224,7 +224,7 @@ export function TemplatePlayground() {
                 Quick reference. Click any example to append it.
               </p>
               <a href="#stats" className="text-xs text-accent hover:underline">
-                Browse all 52 tokens
+                Browse all 80 tokens
               </a>
             </div>
             <div className="grid grid-cols-1 gap-x-6 gap-y-3 sm:grid-cols-2 lg:grid-cols-4">
