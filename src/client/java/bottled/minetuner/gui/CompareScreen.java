@@ -4,6 +4,7 @@ import bottled.minetuner.MineTunerDataHolder;
 import bottled.minetuner.MineTunerMod;
 import bottled.minetuner.benchmark.BenchmarkSession;
 import bottled.minetuner.core.BenchmarkRuns;
+import bottled.minetuner.core.Controls;
 import bottled.minetuner.core.FpsMath;
 import bottled.minetuner.core.ModernPalette;
 import bottled.minetuner.core.PercentileLowFps;
@@ -20,6 +21,7 @@ import net.minecraft.network.chat.Component;
 
 import java.io.IOException;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -48,12 +50,18 @@ public class CompareScreen extends Screen {
             new Group("frametime", List.of(new Stat("average", -1, ""), new Stat("longest", -1, ""))),
             new Group("run", List.of(new Stat("length", 0, " s"), new Stat("frames", 0, ""))));
 
-    private record Run(float[] frames, double totalMs, Map<String, Float> values) {
+    /** The graphs on offer, and the samples.csv column of each after frametime. */
+    private static final String[] GRAPHS = {"frametime", "cpu", "gpu"};
+    private static final int[] CSV_COLUMN = {0, 3, 4};
+    private static final int TAB_W = 56;
+
+    private record Run(float[] frames, float[][] readings, double totalMs, Map<String, Float> values) {
     }
 
     private List<Path> saved = List.of();
     private final int[] picked = new int[2];
     private final Run[] runs = new Run[2];
+    private int graph;
     private ZoomWindow zoom = ZoomWindow.ALL;
     /** Where the graph was last drawn, for scrolling and dragging on it. */
     private int plotX, plotY0, plotW, plotBottom;
@@ -76,8 +84,13 @@ public class CompareScreen extends Screen {
         picked[slot] = Math.floorMod(index, saved.size());
         zoom = ZoomWindow.ALL;
         float[] frames = new float[0];
+        float[][] readings = new float[GRAPHS.length][0];
         try {
             frames = BenchmarkRuns.frametimes(saved.get(picked[slot]));
+            readings[0] = frames;
+            for (int i = 1; i < GRAPHS.length; i++) {
+                readings[i] = BenchmarkRuns.readings(saved.get(picked[slot]), CSV_COLUMN[i]);
+            }
         } catch (IOException e) {
             MineTunerMod.LOGGER.error("Could not read benchmark: {}", e.getMessage());
         }
@@ -86,7 +99,7 @@ public class CompareScreen extends Screen {
                 MineTunerDataHolder.FPS_1LOW_MIN_SAMPLES, MineTunerDataHolder.FPS_01LOW_MIN_SAMPLES);
         float longest = frames.length == 0 ? Float.NaN : 0f;
         for (float ms : frames) longest = Math.max(longest, ms);
-        runs[slot] = new Run(frames, total, Map.of(
+        runs[slot] = new Run(frames, readings, total, Map.of(
                 "avg_fps", FpsMath.averageFps(frames),
                 "one_pct_low", lows.low1Pct(),
                 "point_one_pct_low", lows.low01Pct(),
@@ -230,6 +243,22 @@ public class CompareScreen extends Screen {
         }
     }
 
+    /** Frametime, plus CPU and GPU when both runs recorded them. */
+    private List<Integer> graphs() {
+        List<Integer> out = new ArrayList<>(List.of(0));
+        for (int i = 1; i < GRAPHS.length; i++) {
+            if (hasReading(runs[0], i) && hasReading(runs[1], i)) out.add(i);
+        }
+        return out;
+    }
+
+    private static boolean hasReading(Run run, int graph) {
+        for (float v : run.readings()[graph]) {
+            if (!Float.isNaN(v)) return true;
+        }
+        return false;
+    }
+
     private void drawGraph(GuiGraphicsExtractor g, int x, int y, int w, int h) {
         if (h < 48 || w < 60) return; // no room on a very small window
         Ui.surface(g, x, y, w, h, false, false);
@@ -239,17 +268,33 @@ public class CompareScreen extends Screen {
         plotBottom = y + h;
         double whole = Math.max(runs[0].totalMs(), runs[1].totalMs());
         double from = zoom.start() * whole, span = zoom.span() * whole;
+        List<Integer> graphs = graphs();
+        if (!graphs.contains(graph)) graph = 0;
         float[][] data = new float[2][];
         float top = 1f;
         for (int slot = 0; slot < 2; slot++) {
-            data[slot] = BenchmarkRuns.columns(runs[slot].frames(), from, span, w - 8);
+            Run run = runs[slot];
+            // A run whose file couldn't be read has no frames to lay readings over.
+            data[slot] = run.readings()[graph].length == run.frames().length
+                    ? BenchmarkRuns.columns(run.readings()[graph], run.frames(), from, span, w - 8)
+                    : new float[0];
             for (float v : data[slot]) {
                 if (v > top) top = v;
             }
         }
-        Ui.text(g, font, text("axis.frametime"), x + 4, y + 2, w - 8, ModernPalette.VALUE);
-        Ui.text(g, font, I18n.get("gui.minetuner.compare.axis.peak", number("", top)), x + 4, y + 12, w - 8,
-                ModernPalette.LABEL);
+        if (graph != 0) top = 100f;
+        int tabsW = graphs.size() > 1 ? graphs.size() * TAB_W : 0;
+        Ui.text(g, font, text("axis." + GRAPHS[graph]), x + 4, y + 2, w - 12 - tabsW, ModernPalette.VALUE);
+        if (graph == 0) {
+            Ui.text(g, font, I18n.get("gui.minetuner.compare.axis.peak", number("", top)), x + 4, y + 12,
+                    w - 8, ModernPalette.LABEL);
+        } else {
+            Ui.text(g, font, "0 to 100%", x + 4, y + 12, w - 8, ModernPalette.LABEL);
+        }
+        if (tabsW > 0) {
+            Ui.segmented(g, font, graphs.stream().map(i -> I18n.get("gui.minetuner.benchmark.graph." + GRAPHS[i]))
+                    .toList(), graphs.indexOf(graph), x + w - 2 - tabsW, y + 2, tabsW);
+        }
         int plotY = y + 22, plotH = h - 34;
         HudShapes.roundedRect(g, x + 4, plotY + plotH, w - 8, 1, 0, 0x40FFFFFF);
         for (int slot = 0; slot < 2; slot++) {
@@ -284,6 +329,15 @@ public class CompareScreen extends Screen {
         return true;
     }
 
+    private boolean clickTabs(int mx, int my) {
+        List<Integer> graphs = graphs();
+        int tabsW = graphs.size() * TAB_W;
+        int left = plotX + plotW + 2 - tabsW;
+        if (graphs.size() < 2 || !Ui.isOver(mx, my, left, plotY0 + 2, tabsW, Ui.CONTROL_H)) return false;
+        graph = graphs.get(Controls.segmentAt(mx, left, tabsW, graphs.size()));
+        return true;
+    }
+
     @Override
     public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
         if (event.button() == InputConstants.MOUSE_BUTTON_LEFT) {
@@ -293,6 +347,7 @@ public class CompareScreen extends Screen {
                 onClose();
                 return true;
             }
+            if (!saved.isEmpty() && clickTabs(mx, my)) return true;
             for (int slot = 0; slot < 2 && !saved.isEmpty(); slot++) {
                 if (Ui.isOver(mx, my, pickerX() + 12, pickerY(slot), Ui.CONTROL_H, Ui.CONTROL_H)) {
                     load(slot, picked[slot] + 1); // left is older: the list runs newest first

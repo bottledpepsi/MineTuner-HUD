@@ -47,6 +47,32 @@ public final class BenchmarkRuns {
         return Arrays.copyOf(out, n);
     }
 
+    /**
+     * One value of {@code column} per frame of {@link #frametimes}, in the same order.
+     * {@code NaN} where the run has none, such as a CPU reading that wasn't available.
+     */
+    public static float[] readings(Path run, int column) throws IOException {
+        float[] out = new float[1024];
+        int n = 0;
+        try (BufferedReader reader = Files.newBufferedReader(run.resolve(SAMPLES))) {
+            for (String line = reader.readLine(); line != null; line = reader.readLine()) {
+                if (!(fps(line) > 0f)) continue;
+                if (n == out.length) out = Arrays.copyOf(out, n * 2);
+                String[] cells = line.split(",", -1);
+                out[n] = Float.NaN;
+                if (column < cells.length) {
+                    try {
+                        out[n] = Float.parseFloat(cells[column]);
+                    } catch (NumberFormatException ignored) {
+                        // blank or damaged: no reading
+                    }
+                }
+                n++;
+            }
+        }
+        return Arrays.copyOf(out, n);
+    }
+
     private static float fps(String line) {
         String[] cells = line.split(",", 4);
         if (cells.length < 3) return 0f;
@@ -96,17 +122,25 @@ public final class BenchmarkRuns {
 
     /** The same, for the {@code spanMs} that start {@code fromMs} into the run. */
     public static float[] columns(float[] frametimes, double fromMs, double spanMs, int n) {
+        return columns(frametimes, frametimes, fromMs, spanMs, n);
+    }
+
+    /**
+     * The highest of {@code values} in each time column; each value lasts as long as its frame.
+     */
+    public static float[] columns(float[] values, float[] frametimes, double fromMs, double spanMs, int n) {
         float[] out = new float[Math.max(0, n)];
         Arrays.fill(out, Float.NaN);
         if (n <= 0 || !(spanMs > 0)) return out;
         double start = -fromMs;
-        for (float ms : frametimes) {
-            double end = start + ms;
-            if (end > 0 && start < spanMs) {
+        for (int i = 0; i < frametimes.length; i++) {
+            float value = values[i];
+            double end = start + frametimes[i];
+            if (end > 0 && start < spanMs && !Float.isNaN(value)) {
                 int from = (int) Math.max(0, Math.min(n - 1, start / spanMs * n));
                 int to = (int) Math.min(n - 1, Math.ceil(end / spanMs * n) - 1);
                 for (int c = from; c <= Math.max(from, to); c++) {
-                    if (!(out[c] >= ms)) out[c] = ms;
+                    if (!(out[c] >= value)) out[c] = value;
                 }
             }
             start = end;

@@ -364,6 +364,8 @@
   "gui.minetuner.compare.length": "Length",
   "gui.minetuner.compare.frames": "Frames",
   "gui.minetuner.compare.axis.frametime": "Frametime (ms)",
+  "gui.minetuner.compare.axis.cpu": "CPU",
+  "gui.minetuner.compare.axis.gpu": "GPU",
   "gui.minetuner.compare.axis.peak": "Top of graph: %s ms",
   "gui.minetuner.compare.axis.time": "Time. Scroll to zoom, drag to move.",
   "gui.minetuner.compare.axis.end": "%s s"
