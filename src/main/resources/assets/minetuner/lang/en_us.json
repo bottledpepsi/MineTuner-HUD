@@ -312,7 +312,7 @@
   "gui.minetuner.stutter.heading": "Stutters",
   "gui.minetuner.stutter.off": "Stutter detection is off. Turn it on under More.",
   "gui.minetuner.stutter.detect": "Detect stutters",
-  "gui.minetuner.stutter.note": "These things happened in the same frame. That does not show that one caused the other.",
+  "gui.minetuner.stutter.note": "Same frame doesn\'t mean one caused the other.",
   "gui.minetuner.stutter.title": "One frame took %s ms",
   "gui.minetuner.stutter.when": "At %s, %s",
   "gui.minetuner.stutter.seconds_ago": "%s s ago",
