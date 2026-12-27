@@ -1,28 +1,42 @@
 package bottled.minetuner.gui;
 
 import bottled.minetuner.config.MineTunerConfig;
+import bottled.minetuner.core.EditBuffer;
+import bottled.minetuner.core.Keys;
 import bottled.minetuner.core.ModernPalette;
+import bottled.minetuner.core.SensorSettings;
 import bottled.minetuner.hud.HudShapes;
+import bottled.minetuner.sample.HardwareSensorPoller;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.input.CharacterEvent;
+import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.resources.language.I18n;
 import net.minecraft.network.chat.Component;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Consumer;
+import java.util.function.IntConsumer;
 
 /** Settings for the whole mod. Every change applies at once. */
-public class SettingsScreen extends Screen {
+public class SettingsScreen extends Screen implements TextKeys.Clipboard {
 
     private static final int MARGIN = 8, PADDING = Ui.PADDING, MAX_W = 260, ROW_H = 20, GAP = 4;
-    private static final int CONTROL_W = 96, DONE_W = 80, TITLE_H = 16;
+    private static final int CONTROL_W = 96, DONE_W = 80, TITLE_H = 16, URL_MAX = 200;
 
     private final Screen parent;
     private final long openedAt = System.nanoTime();
     private int scroll;
+    /** The text field being edited, if any. */
+    private String editId;
+    private EditBuffer edit;
+    private Consumer<String> commit;
+    /** Why the last typed value was turned down. */
+    private String error = "";
 
     /** {@code parent} is where Done and Escape go; null closes the menu. */
     public SettingsScreen(Screen parent) {
@@ -37,6 +51,7 @@ public class SettingsScreen extends Screen {
 
     @Override
     public void onClose() {
+        finishEditing();
         MineTunerConfig.getInstance().flushSave();
         Minecraft.getInstance().gui.setScreen(parent);
     }
@@ -58,7 +73,59 @@ public class SettingsScreen extends Screen {
                 () -> config.stutterDetector = !config.stutterDetector));
         rows.add(new Row("theme", text("settings.default_theme"), new Row.Segmented(
                 List.of(config.resolveDefaultTheme().name), 0, i -> nextDefaultTheme(config))));
+        addSensors(rows, config);
         return rows;
+    }
+
+    private void addSensors(List<Row> rows, MineTunerConfig config) {
+        rows.add(Row.info("sensors", text("settings.sensors"), true));
+        rows.add(toggle("sensorsOn", "settings.sensors_enabled", config.hardwareSensorsEnabled, () -> {
+            config.hardwareSensorsEnabled = !config.hardwareSensorsEnabled;
+            applySensors();
+        }));
+        rows.add(Row.info("urlLabel", text("settings.sensor_url"), false));
+        rows.add(new Row("url", "", field(config.hardwareSensorBaseUrl, URL_MAX, typed -> {
+            if (!SensorSettings.isHttpUrl(typed)) {
+                error = text("settings.invalid_url");
+                return;
+            }
+            config.hardwareSensorBaseUrl = typed.trim();
+            applySensors();
+        })));
+        rows.add(millis("poll", "settings.sensor_poll", config.hardwareSensorPollIntervalMs, 100, 60_000,
+                v -> config.hardwareSensorPollIntervalMs = v));
+        rows.add(millis("timeout", "settings.sensor_timeout", config.hardwareSensorRequestTimeoutMs, 50, 10_000,
+                v -> config.hardwareSensorRequestTimeoutMs = v));
+        if (!error.isEmpty()) rows.add(Row.info("error", error, false));
+    }
+
+    private Row millis(String id, String key, int value, int min, int max, IntConsumer set) {
+        return new Row(id, text(key), field(Integer.toString(value), 6, typed -> {
+            var parsed = SensorSettings.millis(typed, min, max);
+            if (parsed.isEmpty()) {
+                error = I18n.get("gui.minetuner.settings.out_of_range", min, max);
+                return;
+            }
+            set.accept(parsed.getAsInt());
+            applySensors();
+        }));
+    }
+
+    private static Row.Field field(String value, int max, Consumer<String> save) {
+        return new Row.Field(value, "", max, save, null, false);
+    }
+
+    /** Saves and lets the poller start, stop or reconnect. */
+    private static void applySensors() {
+        MineTunerConfig.getInstance().save();
+        HardwareSensorPoller.reconcileWithConfig();
+    }
+
+    private void finishEditing() {
+        if (editId == null) return;
+        editId = null;
+        error = "";
+        commit.accept(edit.toString());
     }
 
     private static Row toggle(String id, String key, boolean on, Runnable flip) {
@@ -158,6 +225,26 @@ public class SettingsScreen extends Screen {
             Ui.text(g, font, row.label(), x, y + 4, innerW() - CONTROL_W - GAP, ModernPalette.LABEL);
             Ui.button(g, font, choice.labels().get(0), controlX(), y, CONTROL_W, Ui.CONTROL_H,
                     Ui.isOver(mx, my, controlX(), y, CONTROL_W, Ui.CONTROL_H));
+        } else if (row.control() instanceof Row.Field field) {
+            drawField(g, mx, my, row, field, y);
+        } else if (row.control() instanceof Row.Info info) {
+            int color = row.id().equals("error") ? ModernPalette.BAD
+                    : info.strong() ? ModernPalette.VALUE : ModernPalette.LABEL;
+            Ui.text(g, font, row.label(), x, y + 4, innerW(), color);
+        }
+    }
+
+    /** A field without a label takes the whole row. */
+    private void drawField(GuiGraphicsExtractor g, int mx, int my, Row row, Row.Field field, int y) {
+        boolean wide = row.label().isEmpty();
+        int left = wide ? innerX() : controlX();
+        int w = wide ? innerW() : CONTROL_W;
+        if (!wide) Ui.text(g, font, row.label(), innerX(), y + 4, innerW() - CONTROL_W - GAP, ModernPalette.LABEL);
+        if (row.id().equals(editId)) {
+            Ui.field(g, font, edit, true, "", left, y, w);
+        } else {
+            Ui.surface(g, left, y, w, Ui.CONTROL_H, false, Ui.isOver(mx, my, left, y, w, Ui.CONTROL_H));
+            Ui.text(g, font, field.value(), left + 4, y + 4, w - 8, ModernPalette.VALUE);
         }
     }
 
@@ -168,6 +255,8 @@ public class SettingsScreen extends Screen {
         if (event.button() == InputConstants.MOUSE_BUTTON_LEFT) {
             int mx = (int) event.x();
             int my = (int) event.y();
+            // Saved first: it may add or remove the error row, moving what's underneath.
+            finishEditing();
             List<Row> rows = rows();
             int count = rows.size();
             if (Ui.isOver(mx, my, doneX(), doneY(count), DONE_W, Ui.CONTROL_H)) {
@@ -184,10 +273,44 @@ public class SettingsScreen extends Screen {
     }
 
     private void clickRow(int mx, Row row) {
+        if (row.control() instanceof Row.Field field) {
+            if (!row.label().isEmpty() && mx < controlX()) return;
+            editId = row.id();
+            edit = new EditBuffer(field.maxLength(), field.value());
+            edit.selectAll();
+            commit = field.save();
+            return;
+        }
         if (row.control() instanceof Row.Toggle toggle) toggle.flip().run();
         else if (row.control() instanceof Row.Segmented choice && mx >= controlX()) choice.pick().accept(0);
         else return;
         MineTunerConfig.getInstance().requestSave();
+    }
+
+    @Override
+    public boolean keyPressed(KeyEvent event) {
+        if (editId == null) return super.keyPressed(event);
+        if (event.key() == Keys.ESCAPE) editId = null;
+        else if (Keys.isEnter(event.key())) finishEditing();
+        else TextKeys.handle(edit, event, this);
+        return true;
+    }
+
+    @Override
+    public boolean charTyped(CharacterEvent event) {
+        if (editId == null) return super.charTyped(event);
+        edit.appendCodePoint(event.codepoint());
+        return true;
+    }
+
+    @Override
+    public String readClipboard() {
+        return Minecraft.getInstance().keyboardHandler.getClipboard();
+    }
+
+    @Override
+    public void writeClipboard(String text) {
+        Minecraft.getInstance().keyboardHandler.setClipboard(text);
     }
 
     @Override
