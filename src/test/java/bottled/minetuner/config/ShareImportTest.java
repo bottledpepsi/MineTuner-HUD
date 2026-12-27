@@ -55,7 +55,7 @@ class ShareImportTest {
                 + "\"statSettings\":{\"FPS\":null},\"anchorFracX\":50}]");
         assertEquals(1, cfg.importLists(code));
         MineTunerConfig.StatListConfig added = cfg.lists.get(1);
-        assertTrue(added.textScale <= cfg.textScaleMax);
+        assertTrue(added.textScale <= MineTunerConfig.TEXT_SCALE_MAX);
         assertEquals(1.0, added.anchorFracX);
         assertNotNull(added.getStatSettings(MineTunerConfig.Stat.FPS));
     }

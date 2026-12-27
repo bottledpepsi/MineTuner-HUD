@@ -101,7 +101,7 @@ class ConfigRobustnessTest {
                  "statSettings":{"FPS":{"decimals":99,"graphStyle":{"width":100000000,"height":-3,"smoothing":50}}}}]}
                 """);
         MineTunerConfig.StatListConfig l = cfg.lists.get(0);
-        assertEquals(cfg.textScaleMax, l.textScale, 0f);
+        assertEquals(MineTunerConfig.TEXT_SCALE_MAX, l.textScale, 0f);
         assertEquals(0, l.paddingX);
         assertEquals(1.0, l.anchorFracX, 0.0);
         MineTunerConfig.StatSettings fps = l.statSettings.get("FPS");

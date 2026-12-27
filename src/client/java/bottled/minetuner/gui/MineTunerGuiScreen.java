@@ -230,7 +230,7 @@ public class MineTunerGuiScreen extends Screen implements TextKeys.Clipboard {
     }
 
     private int[] applySnap(int bx, int by, int bw, int bh) {
-        int cx = width / 2, cy = height / 2, snapThreshold = MineTunerConfig.getInstance().dragSnapThresholdPx;
+        int cx = width / 2, cy = height / 2, snapThreshold = MineTunerConfig.DRAG_SNAP_PX;
 
         int snappedX = bx;
         dragSnapX = MineTunerConfig.SnapX.NONE;

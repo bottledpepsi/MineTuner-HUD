@@ -49,7 +49,6 @@ public final class MineTunerClothConfigScreen {
 
         buildGeneralCategory(builder, eb, cfg);
         buildHardwareSensorCategory(builder, eb, cfg);
-        buildGuiTuningCategory(builder, eb, cfg);
         buildListsCategory(builder, eb, cfg);
 
         return builder.build();
@@ -145,32 +144,6 @@ public final class MineTunerClothConfigScreen {
         }
     }
 
-    private static void buildGuiTuningCategory(ConfigBuilder builder, ConfigEntryBuilder eb, MineTunerConfig cfg) {
-        ConfigCategory gui = builder.getOrCreateCategory(Component.translatable("gui.minetuner.cloth.category.gui_tuning"));
-
-        gui.addEntry(eb.startTextDescription(Component.translatable("gui.minetuner.cloth.gui_tuning.description")).build());
-
-        gui.addEntry(eb.startIntSlider(Component.translatable("gui.minetuner.cloth.drag_snap_threshold"), cfg.dragSnapThresholdPx, 0, 40)
-                .setDefaultValue(6)
-                .setTooltip(Component.translatable("gui.minetuner.cloth.drag_snap_threshold.tooltip"))
-                .setSaveConsumer(v -> cfg.dragSnapThresholdPx = v)
-                .build());
-
-        gui.addEntry(eb.startFloatField(Component.translatable("gui.minetuner.cloth.text_scale_min"), cfg.textScaleMin)
-                .setDefaultValue(0.5f)
-                .setMin(0.1f).setMax(cfg.textScaleMax)
-                .setTooltip(Component.translatable("gui.minetuner.cloth.text_scale_min.tooltip"))
-                .setSaveConsumer(v -> cfg.textScaleMin = v)
-                .build());
-
-        gui.addEntry(eb.startFloatField(Component.translatable("gui.minetuner.cloth.text_scale_max"), cfg.textScaleMax)
-                .setDefaultValue(2.0f)
-                .setMin(cfg.textScaleMin).setMax(10.0f)
-                .setTooltip(Component.translatable("gui.minetuner.cloth.text_scale_max.tooltip"))
-                .setSaveConsumer(v -> cfg.textScaleMax = v)
-                .build());
-    }
-
     private static void buildListsCategory(ConfigBuilder builder, ConfigEntryBuilder eb, MineTunerConfig cfg) {
         ConfigCategory lists = builder.getOrCreateCategory(Component.translatable("gui.minetuner.cloth.category.lists"));
 
@@ -253,7 +226,7 @@ public final class MineTunerClothConfigScreen {
 
         cat.add(eb.startFloatField(Component.translatable("gui.minetuner.cloth.text_scale"), lc.textScale)
                 .setDefaultValue(1.0f)
-                .setMin(cfg.textScaleMin).setMax(cfg.textScaleMax)
+                .setMin(MineTunerConfig.TEXT_SCALE_MIN).setMax(MineTunerConfig.TEXT_SCALE_MAX)
                 .setTooltip(Component.translatable("gui.minetuner.cloth.text_scale.tooltip"))
                 .setSaveConsumer(v -> lc.textScale = v)
                 .build());

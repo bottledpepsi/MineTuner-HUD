@@ -53,7 +53,7 @@ final class LookRows {
                     new Row.Slider(config.hudScale, 0.75f, 2f, 0.25f, v -> config.hudScale = v)));
         } else {
             rows.add(row("textScale", "panel.text_size", new Row.Slider(
-                    list.textScale, config.textScaleMin, config.textScaleMax, 0.05f, v -> list.textScale = v)));
+                    list.textScale, MineTunerConfig.TEXT_SCALE_MIN, MineTunerConfig.TEXT_SCALE_MAX, 0.05f, v -> list.textScale = v)));
         }
         addGraphWindow(rows, list);
     }

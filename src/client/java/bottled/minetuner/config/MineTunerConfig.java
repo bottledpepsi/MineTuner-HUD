@@ -108,22 +108,9 @@ public class MineTunerConfig {
      */
     public volatile int hardwareSensorRequestTimeoutMs = 300;
 
-    // Editor tuning, editable from the Cloth Config screen.
-    /**
-     * Distance, in pixels, within which a dragged list snaps to the screen's
-     * edges/center lines (see {@link SnapX}/{@link SnapY}).
-     */
-    public int dragSnapThresholdPx = 6;
-    /**
-     * Lower bound offered by the Text Scale slider/stepper, and the floor a list's
-     * own textScale is clamped to when adjusted via the "-" button or Cloth Config.
-     */
-    public float textScaleMin = 0.5f;
-    /**
-     * Upper bound offered by the Text Scale slider/stepper, and the ceiling a
-     * list's own textScale is clamped to when adjusted via the "+" button or Cloth Config.
-     */
-    public float textScaleMax = 2.0f;
+    /** How close, in pixels, a dragged list has to be to a center line to snap to it. */
+    public static final int DRAG_SNAP_PX = 6;
+    public static final float TEXT_SCALE_MIN = 0.5f, TEXT_SCALE_MAX = 2.0f;
     private boolean savePending = false;
     private long saveRequestedAtMs = 0L;
 
@@ -307,7 +294,7 @@ public class MineTunerConfig {
         if (themes == null) themes = new LinkedHashMap<>();
         themes.values().removeIf(Objects::isNull);
         if (defaultThemeName == null) defaultThemeName = BUILTIN_DEFAULT_THEME;
-        for (ListTheme t : themes.values()) t.normalize(textScaleMin, textScaleMax);
+        for (ListTheme t : themes.values()) t.normalize(TEXT_SCALE_MIN, TEXT_SCALE_MAX);
         backFillThemes();
 
         for (StatListConfig list : lists) repair(list);
@@ -328,7 +315,7 @@ public class MineTunerConfig {
         if (list.templateLines == null) list.templateLines = new ArrayList<>();
         list.templateLines.removeIf(Objects::isNull);
         list.backFill();
-        list.normalize(textScaleMin, textScaleMax);
+        list.normalize(TEXT_SCALE_MIN, TEXT_SCALE_MAX);
         list.adoptShadowToggle();
     }
 
@@ -401,16 +388,11 @@ public class MineTunerConfig {
     }
 
     /**
-     * Clamps every GUI/hardware-sensor tuning field to a sane floor (and, where it
-     * makes sense — e.g. textScaleMax vs. textScaleMin —
-     * to be no smaller than a related field), so a hand-edited or corrupted config
+     * Clamps the HUD size and hardware sensor settings, so a hand-edited or corrupted config
      * value can't produce a broken layout or a runaway polling loop.
      */
     public void clampGuiTuning() {
         hudScale = Sanitize.clamp(hudScale, 0.75f, 2.0f, 1.0f);
-        dragSnapThresholdPx = Math.max(0, dragSnapThresholdPx);
-        textScaleMin = Math.max(0.1f, textScaleMin);
-        textScaleMax = Math.max(textScaleMin, textScaleMax);
         hardwareSensorPollIntervalMs = Math.max(100, hardwareSensorPollIntervalMs);
         hardwareSensorRequestTimeoutMs = Math.max(50, hardwareSensorRequestTimeoutMs);
 
