@@ -3,7 +3,6 @@ package bottled.minetuner.gui;
 import bottled.minetuner.config.ListTheme;
 import bottled.minetuner.config.MineTunerConfig;
 import bottled.minetuner.core.ModernPalette;
-import bottled.minetuner.hud.TemplateEngine;
 import net.minecraft.client.resources.language.I18n;
 
 import java.util.ArrayList;
@@ -12,15 +11,10 @@ import java.util.List;
 import java.util.Locale;
 import java.util.function.Consumer;
 
-/** The Look tab: style, colors, themes and template lines. */
+/** The Look tab: style, colors, themes and template mode. */
 final class LookRows {
 
-    private static final int THEME_NAME_MAX = 32, LINE_MAX = 200;
-    private static final long CONFIRM_NANOS = 3_000_000_000L;
-
-    /** The template line whose delete button was pressed once. */
-    private int armedLine = -1;
-    private long armedAt;
+    private static final int THEME_NAME_MAX = 32;
 
     private enum Target {TEXT, BACKGROUND, OUTLINE, SHADOW}
 
@@ -32,7 +26,6 @@ final class LookRows {
 
     void reset() {
         picker.close();
-        armedLine = -1;
     }
 
     /** {@code themeRefused} is told why a theme name couldn't be used. */
@@ -139,37 +132,10 @@ final class LookRows {
         }, null, false)));
     }
 
-    private void addTemplate(List<Row> rows, MineTunerConfig.StatListConfig list) {
+    private static void addTemplate(List<Row> rows, MineTunerConfig.StatListConfig list) {
         rows.add(Row.info("template", text("look.template"), true));
         rows.add(row("useTemplate", "menu.template_mode",
                 new Row.Toggle(list.useTemplate, () -> list.useTemplate = !list.useTemplate)));
-        if (!list.useTemplate) return;
-        boolean armedStill = System.nanoTime() - armedAt < CONFIRM_NANOS;
-        for (int i = 0; i < list.templateLines.size(); i++) {
-            int line = i;
-            boolean armed = armedStill && line == armedLine;
-            rows.add(new Row("line" + i, "", new Row.Field(list.templateLines.get(i), text("template.empty_line"),
-                    LINE_MAX, typed -> {
-                list.templateLines.set(line, typed);
-                TemplateEngine.invalidate(list.id);
-            }, () -> deleteLine(list, line, armed), armed)));
-        }
-        rows.add(row("addLine", "template.add_line", new Row.Action(() -> {
-            list.templateLines.add("");
-            TemplateEngine.invalidate(list.id);
-        })));
-    }
-
-    /** The first press asks, the second deletes. */
-    private void deleteLine(MineTunerConfig.StatListConfig list, int line, boolean armed) {
-        if (!armed) {
-            armedLine = line;
-            armedAt = System.nanoTime();
-            return;
-        }
-        armedLine = -1;
-        list.templateLines.remove(line);
-        TemplateEngine.invalidate(list.id);
     }
 
     private static Row row(String id, String key, Row.Control control) {

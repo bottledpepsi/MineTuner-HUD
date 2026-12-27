@@ -50,6 +50,7 @@ final class SidePanel {
     private long scrolledAt;
     private final StatList stats = new StatList();
     private final LookRows look = new LookRows();
+    private final TemplateRows templates = new TemplateRows();
     private final EditBuffer search = new EditBuffer(24);
     private boolean searching;
     /** The text being edited in place, if any: which one, what's typed and where it goes. */
@@ -91,6 +92,7 @@ final class SidePanel {
         if (found == null) return; // whatever is on screen stays while it leaves
         shown = found;
         look.reset();
+        templates.reset();
         closeStats();
         resetScroll();
         deleteArmed = false;
@@ -254,9 +256,7 @@ final class SidePanel {
 
     private List<Row> rows(MineTunerConfig.StatListConfig list) {
         if (tab == LOOK) return lookRows(list);
-        return list.useTemplate
-                ? List.of(Row.info("template", I18n.get("gui.minetuner.stats.template"), false))
-                : stats.rows(list, search.toString());
+        return list.useTemplate ? templates.rows(list) : stats.rows(list, search.toString());
     }
 
     private List<Row> lookRows(MineTunerConfig.StatListConfig list) {
