@@ -42,6 +42,11 @@ final class Ui {
                 active ? ModernPalette.ACCENT : hovered ? HOVER : FILL);
     }
 
+    /** A button waiting for a second press that will delete something. */
+    static void danger(GuiGraphicsExtractor g, int x, int y, int w, int h) {
+        HudShapes.roundedRect(g, x, y, w, h, INNER_RADIUS, ModernPalette.BAD);
+    }
+
     static void button(GuiGraphicsExtractor g, Font font, String label, int x, int y, int w, int h,
                        boolean hovered) {
         surface(g, x, y, w, h, false, hovered);

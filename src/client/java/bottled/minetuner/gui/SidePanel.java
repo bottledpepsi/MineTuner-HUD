@@ -349,8 +349,14 @@ final class SidePanel {
         String[] actions = {"copy", deleteArmed ? "confirm" : "delete"};
         for (int i = 0; i < actions.length; i++) {
             int ax = actionX(x, i);
-            Ui.button(g, font, I18n.get("gui.minetuner.panel." + actions[i]), ax, actionsY(), actionW(),
-                    Ui.CONTROL_H, Ui.isOver(mx, my, ax, actionsY(), actionW(), Ui.CONTROL_H));
+            String label = I18n.get("gui.minetuner.panel." + actions[i]);
+            if (i == 1 && deleteArmed) {
+                Ui.danger(g, ax, actionsY(), actionW(), Ui.CONTROL_H);
+                Ui.centered(g, font, label, ax + actionW() / 2, actionsY() + 4, actionW() - 4, ModernPalette.VALUE);
+            } else {
+                Ui.button(g, font, label, ax, actionsY(), actionW(), Ui.CONTROL_H,
+                        Ui.isOver(mx, my, ax, actionsY(), actionW(), Ui.CONTROL_H));
+            }
         }
         Ui.segmented(g, font, List.of(I18n.get("gui.minetuner.panel.stats"), I18n.get("gui.minetuner.panel.look")),
                 tab, x, tabsY(), innerW());
@@ -474,8 +480,9 @@ final class SidePanel {
 
     private void renderDelete(GuiGraphicsExtractor g, Font font, int mx, int my, int y, boolean armed) {
         int x = innerX() + innerW() - Ui.CONTROL_H;
-        Ui.surface(g, x, y, Ui.CONTROL_H, Ui.CONTROL_H, armed, Ui.isOver(mx, my, x, y, Ui.CONTROL_H, Ui.CONTROL_H));
-        Ui.centered(g, font, armed ? "?" : "\u00d7", x + Ui.CONTROL_H / 2, y + 4, Ui.CONTROL_H,
+        if (armed) Ui.danger(g, x, y, Ui.CONTROL_H, Ui.CONTROL_H);
+        else Ui.surface(g, x, y, Ui.CONTROL_H, Ui.CONTROL_H, false, Ui.isOver(mx, my, x, y, Ui.CONTROL_H, Ui.CONTROL_H));
+        Ui.centered(g, font, "\u00d7", x + Ui.CONTROL_H / 2, y + 4, Ui.CONTROL_H,
                 ModernPalette.VALUE);
     }
 
