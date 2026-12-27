@@ -352,6 +352,7 @@
   "gui.minetuner.compare.hint": "Lower on the graph is better. Highlighted numbers are the better run.",
   "gui.minetuner.compare.run_a": "A: %s",
   "gui.minetuner.compare.run_b": "B: %s",
+  "gui.minetuner.compare.run_details": "%s · %s s · %s FPS",
   "gui.minetuner.compare.group.speed": "FPS",
   "gui.minetuner.compare.group.frametime": "Frame, ms",
   "gui.minetuner.compare.group.run": "Run",

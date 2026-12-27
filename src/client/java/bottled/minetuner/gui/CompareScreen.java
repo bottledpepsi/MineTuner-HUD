@@ -29,7 +29,7 @@ import java.util.Map;
  */
 public class CompareScreen extends Screen {
 
-    private static final int MARGIN = 8, PADDING = Ui.PADDING, MAX_W = 460, ROW_H = 18, LINE_H = 11, DONE_W = 80, PICKER_W = 260;
+    private static final int MARGIN = 8, PADDING = Ui.PADDING, MAX_W = 460, ROW_H = 18, LINE_H = 11, DONE_W = 80, PICKER_W = 320;
     private static final int TABLE_W = 160, NAME_W = 70, BETTER = 0x6630D158;
     private static final int[] COLORS = {ModernPalette.ACCENT, ModernPalette.WARN};
 
@@ -180,6 +180,9 @@ public class CompareScreen extends Screen {
                 Ui.isOver(mx, my, nextX, y, Ui.CONTROL_H, Ui.CONTROL_H));
         String name = I18n.get("gui.minetuner.compare.run_" + (slot == 0 ? "a" : "b"),
                 BenchmarkRuns.label(saved.get(picked[slot])));
+        Map<String, Float> values = runs[slot].values();
+        name = I18n.get("gui.minetuner.compare.run_details", name, number("length", values.get("length")),
+                number("avg_fps", values.get("avg_fps")));
         Ui.centered(g, font, name, x + 12 + (pickerW() - 12) / 2, y + 4, pickerW() - 52, ModernPalette.VALUE);
     }
 
