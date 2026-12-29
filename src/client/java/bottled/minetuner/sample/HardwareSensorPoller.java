@@ -9,6 +9,8 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 
+import java.io.ByteArrayInputStream;
+import java.io.InputStreamReader;
 import java.io.ByteArrayOutputStream;
 import java.net.URI;
 import java.net.http.HttpClient;
@@ -58,6 +60,7 @@ public final class HardwareSensorPoller {
     private static volatile HardwareSensorPoller RUNNING;
     private final Thread thread;
     private final String baseUrl;
+    private HttpRequest lastRequest;
     /**
      * Snapshot of the request timeout in effect when this poller (and its
      * underlying HttpClient) was constructed — see {@link #reconcileWithConfig}
@@ -286,15 +289,23 @@ public final class HardwareSensorPoller {
         }
     }
 
+    /** The same request every poll, rebuilt only if the timeout setting changes. Poller thread only. */
+    private HttpRequest request(Duration timeout) {
+        if (lastRequest == null || !timeout.equals(lastRequest.timeout().orElse(null))) {
+            lastRequest = HttpRequest.newBuilder()
+                    .uri(URI.create(baseUrl + "/data.json"))
+                    .timeout(timeout)
+                    .GET()
+                    .build();
+        }
+        return lastRequest;
+    }
+
     private void pollOnce() {
         HttpRequest request;
         Duration requestTimeout = requestTimeout(MineTunerConfig.getInstance());
         try {
-            request = HttpRequest.newBuilder()
-                    .uri(URI.create(baseUrl + "/data.json"))
-                    .timeout(requestTimeout)
-                    .GET()
-                    .build();
+            request = request(requestTimeout);
         } catch (IllegalArgumentException badUrl) {
             // Malformed base URL from the config file. Caught separately (rather
             // than falling through to the generic network-failure catch below) so
@@ -330,7 +341,7 @@ public final class HardwareSensorPoller {
             publish(null);
             return;
         }
-        String body = response.body() == null ? null : new String(response.body(), StandardCharsets.UTF_8);
+        byte[] body = response.body();
         if (body == null) {
             logOutageOnce("data.json from " + baseUrl + " exceeded " + MAX_RESPONSE_BYTES
                     + " bytes; ignoring it (check hardwareSensorBaseUrl)");
@@ -340,7 +351,8 @@ public final class HardwareSensorPoller {
 
         JsonObject root;
         try {
-            root = JsonParser.parseString(body).getAsJsonObject();
+            root = JsonParser.parseReader(new InputStreamReader(new ByteArrayInputStream(body),
+                    StandardCharsets.UTF_8)).getAsJsonObject();
         } catch (Exception parseFailure) {
             // Malformed/unexpected JSON shape — e.g. LHM returned an HTML error
             // page instead of JSON, or a future LHM version has since
