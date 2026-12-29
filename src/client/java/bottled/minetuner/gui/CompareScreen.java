@@ -23,7 +23,6 @@ import java.io.IOException;
 import java.nio.file.Path;
 import java.util.Arrays;
 import java.util.concurrent.CompletableFuture;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -57,8 +56,13 @@ public class CompareScreen extends Screen {
     private static final int[] CSV_COLUMN = {0, 3, 4};
     private static final int TAB_W = 56;
 
-    private record Run(float[] frames, float[][] readings, double totalMs, Map<String, Float> values) {
+    /** {@code graphs} has a bit set for each of {@link #GRAPHS} that has at least one reading. */
+    private record Run(float[] frames, float[][] readings, double totalMs, Map<String, Float> values, int graphs) {
     }
+
+    /** The graphs on offer for each combination of CPU (bit 0) and GPU (bit 1) readings. */
+    private static final List<List<Integer>> GRAPH_SETS =
+            List.of(List.of(0), List.of(0, 1), List.of(0, 2), List.of(0, 1, 2));
 
     /** Shown while a run is loading, or if it can't be read. */
     private static final Run NOTHING = summarize(new float[0], new float[GRAPHS.length][0]);
@@ -117,6 +121,10 @@ public class CompareScreen extends Screen {
                 MineTunerDataHolder.FPS_1LOW_MIN_SAMPLES, MineTunerDataHolder.FPS_01LOW_MIN_SAMPLES);
         float longest = frames.length == 0 ? Float.NaN : 0f;
         for (float ms : frames) longest = Math.max(longest, ms);
+        int graphs = 0;
+        for (int i = 0; i < readings.length; i++) {
+            if (hasReading(readings[i])) graphs |= 1 << i;
+        }
         return new Run(frames, readings, total, Map.of(
                 "avg_fps", FpsMath.averageFps(frames),
                 "one_pct_low", lows.low1Pct(),
@@ -124,7 +132,7 @@ public class CompareScreen extends Screen {
                 "average", frames.length == 0 ? Float.NaN : (float) (total / frames.length),
                 "longest", longest,
                 "length", (float) (total / 1000.0),
-                "frames", (float) frames.length));
+                "frames", (float) frames.length), graphs);
     }
 
     /** Takes in any run that has finished loading. */
@@ -276,15 +284,11 @@ public class CompareScreen extends Screen {
 
     /** Frametime, plus CPU and GPU when both runs recorded them. */
     private List<Integer> graphs() {
-        List<Integer> out = new ArrayList<>(List.of(0));
-        for (int i = 1; i < GRAPHS.length; i++) {
-            if (hasReading(runs[0], i) && hasReading(runs[1], i)) out.add(i);
-        }
-        return out;
+        return GRAPH_SETS.get((runs[0].graphs() & runs[1].graphs()) >> 1);
     }
 
-    private static boolean hasReading(Run run, int graph) {
-        for (float v : run.readings()[graph]) {
+    private static boolean hasReading(float[] readings) {
+        for (float v : readings) {
             if (!Float.isNaN(v)) return true;
         }
         return false;
