@@ -209,7 +209,8 @@ public final class TemplateEngine {
      */
     private static void warnOnce(int listId, String badBody) {
         Set<String> warned = WARNED_BAD_TOKENS.computeIfAbsent(listId, k -> new java.util.HashSet<>());
-        if (warned.add(badBody)) {
+        // Typing in the editor makes many partial tokens, so stop remembering at some point.
+        if (warned.size() < 32 && warned.add(badBody)) {
             // The bad token is pre-wrapped in its braces before substitution (rather than
             // e.g. "\"{{}}\"" as the format string) since SLF4J's "{}" placeholder scanner
             // would otherwise misparse literal braces adjacent to the placeholder.
