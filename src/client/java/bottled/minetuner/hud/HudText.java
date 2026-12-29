@@ -5,12 +5,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.FontDescription;
-import net.minecraft.network.chat.Style;
-import net.minecraft.resources.Identifier;
 
-import java.util.HashMap;
-import java.util.Map;
 
 /**
  * Menu text in Inter, or Minecraft's font if the player prefers it. Positions and widths are
@@ -20,7 +15,6 @@ public final class HudText {
 
     /** Largest GUI scale with its own font size; beyond it Inter is stretched. */
     private static final int MAX_FONT_SCALE = 6;
-    private static final Map<String, Style> FONTS = new HashMap<>();
 
     private HudText() {
     }
@@ -32,10 +26,7 @@ public final class HudText {
     }
 
     private static Component inter(String content, boolean bold, int scale) {
-        String id = (bold ? "inter_semibold_" : "inter_regular_") + 9 * scale;
-        Style style = FONTS.computeIfAbsent(id, key -> Style.EMPTY.withFont(
-                new FontDescription.Resource(Identifier.fromNamespaceAndPath("minetuner", key))));
-        return Component.literal(content).withStyle(style);
+        return Component.literal(content).withStyle(HudFonts.inter(bold, 9 * scale));
     }
 
     public static int width(Font font, String content) {

@@ -12,14 +12,9 @@ import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.resources.language.I18n;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.FontDescription;
-import net.minecraft.network.chat.Style;
-import net.minecraft.resources.Identifier;
 
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 
 /**
  * Rounded dark card with Inter text, laid out in real screen pixels: GUI scale does not
@@ -30,15 +25,11 @@ final class ModernStyle implements HudStyle {
 
     static final ModernStyle INSTANCE = new ModernStyle();
 
-    private static final Map<String, Style> FONTS = new HashMap<>();
-
     private record Measured(ModernLayout layout, ModernLayout.Card card) {
     }
 
-    private static Component text(String name, int size, String content) {
-        Style style = FONTS.computeIfAbsent(name + "_" + size, key -> Style.EMPTY.withFont(
-                new FontDescription.Resource(Identifier.fromNamespaceAndPath("minetuner", key))));
-        return Component.literal(content).withStyle(style);
+    private static Component text(boolean bold, int size, String content) {
+        return Component.literal(content).withStyle(HudFonts.inter(bold, size));
     }
 
     private static boolean vanilla() {
@@ -46,11 +37,11 @@ final class ModernStyle implements HudStyle {
     }
 
     private static Component value(ModernLayout layout, String content) {
-        return vanilla() ? Component.literal(content) : text("inter_semibold", layout.valuePx, content);
+        return vanilla() ? Component.literal(content) : text(true, layout.valuePx, content);
     }
 
     private static Component label(ModernLayout layout, String content) {
-        return vanilla() ? Component.literal(content) : text("inter_regular", layout.labelPx, content);
+        return vanilla() ? Component.literal(content) : text(false, layout.labelPx, content);
     }
 
     /** Extra scale on the text: Inter has a font per size, Minecraft's font is enlarged. */
