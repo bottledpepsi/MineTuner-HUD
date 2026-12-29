@@ -8,10 +8,12 @@ import com.google.gson.JsonPrimitive;
 
 import java.math.BigDecimal;
 import java.math.BigInteger;
-import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
 import java.util.TreeMap;
+import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 import java.util.zip.CRC32;
 
 /**
@@ -47,6 +49,13 @@ public final class ShareCode {
             + "ABSORPTION XP_NEXT XP_TOTAL EFFECTS DEATHS_SESSION "
             + "DURABILITY ARMOR_DUR OFFHAND STACK_SIZE EMPTY_SLOTS COOLDOWNS")
             .split(" "));
+    private static final Map<String, Integer> STAT_NUMBERS = IntStream.range(0, STATS.size()).boxed()
+            .collect(Collectors.toUnmodifiableMap(STATS::get, i -> i));
+
+    private static int statNumber(String name) {
+        return STAT_NUMBERS.getOrDefault(name, -1);
+    }
+
     /** Radix for stat numbers. Fixed, so appending a stat keeps older codes readable. */
     private static final int STAT_SLOTS = 256;
 
@@ -183,10 +192,21 @@ public final class ShareCode {
     // --- rANS: symbols are read in the order written; each costs log2(total / frequency) bits ---
 
     private static final class Writer {
-        private final List<int[]> symbols = new ArrayList<>();
+        private int[] starts = new int[256];
+        private int[] frequencies = new int[256];
+        private int[] totals = new int[256];
+        private int count;
 
         void symbol(int start, int frequency, int total) {
-            symbols.add(new int[]{start, frequency, total});
+            if (count == starts.length) {
+                starts = Arrays.copyOf(starts, count * 2);
+                frequencies = Arrays.copyOf(frequencies, count * 2);
+                totals = Arrays.copyOf(totals, count * 2);
+            }
+            starts[count] = start;
+            frequencies[count] = frequency;
+            totals[count] = total;
+            count++;
         }
 
         void uniform(int value, int radix) {
@@ -214,10 +234,10 @@ public final class ShareCode {
 
         BigInteger pack() {
             BigInteger state = BigInteger.ZERO;
-            for (int i = symbols.size() - 1; i >= 0; i--) {
-                int[] s = symbols.get(i);
-                BigInteger[] split = state.divideAndRemainder(BigInteger.valueOf(s[1]));
-                state = split[0].multiply(BigInteger.valueOf(s[2])).add(split[1].add(BigInteger.valueOf(s[0])));
+            for (int i = count - 1; i >= 0; i--) {
+                BigInteger[] split = state.divideAndRemainder(BigInteger.valueOf(frequencies[i]));
+                state = split[0].multiply(BigInteger.valueOf(totals[i]))
+                        .add(split[1].add(BigInteger.valueOf(starts[i])));
             }
             return state;
         }
@@ -356,7 +376,7 @@ public final class ShareCode {
         return of((v, out) -> {
             TreeMap<Integer, JsonElement> present = new TreeMap<>();
             for (var entry : v.getAsJsonObject().entrySet()) {
-                int stat = STATS.indexOf(entry.getKey());
+                int stat = statNumber(entry.getKey());
                 if (stat >= 0 && !entry.getValue().isJsonNull()) present.put(stat, entry.getValue());
             }
             writeSet(present, slots, out, (stat, value) -> write.write(stat, value, out));
@@ -375,7 +395,7 @@ public final class ShareCode {
                 JsonArray pair = move.getAsJsonArray();
                 int at = pair.get(1).getAsInt();
                 out.bit(true, 8);
-                out.uniform(STATS.indexOf(pair.get(0).getAsString()), slots);
+                out.uniform(statNumber(pair.get(0).getAsString()), slots);
                 out.number(at - next);
                 next = at + 1;
             }
@@ -400,7 +420,7 @@ public final class ShareCode {
         return of((v, out) -> {
             for (JsonElement item : v.getAsJsonArray()) {
                 out.bit(true, 15);
-                out.uniform(STATS.indexOf(item.getAsString()), radix);
+                out.uniform(statNumber(item.getAsString()), radix);
             }
             out.bit(false, 15);
         }, in -> {
