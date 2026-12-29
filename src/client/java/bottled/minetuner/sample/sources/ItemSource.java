@@ -13,7 +13,6 @@ import net.minecraft.world.item.ItemStack;
 
 import java.util.Collections;
 import java.util.EnumSet;
-import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
@@ -75,15 +74,16 @@ public final class ItemSource implements StatSource {
             put(Stat.EMPTY_SLOTS, empty);
         }
         if (cooldowns) {
-            var cooling = new ArrayList<ItemStack>(main.subList(0, 9));
-            cooling.add(off);
-            var lines = new LinkedHashSet<String>(); // one entry however many stacks of the item there are
-            for (ItemStack item : cooling) {
+            Set<String> lines = null; // one entry however many stacks of the item there are
+            for (int i = 0; i <= 9; i++) { // the hotbar, then the offhand
+                ItemStack item = i < 9 ? main.get(i) : off;
                 if (item.isEmpty()) continue;
                 float left = player.getCooldowns().getCooldownPercent(item, 0f);
-                if (left > 0f) lines.add(item.getHoverName().getString() + " " + Math.round(left * 100) + "%");
+                if (left <= 0f) continue;
+                if (lines == null) lines = new LinkedHashSet<>();
+                lines.add(item.getHoverName().getString() + " " + Math.round(left * 100) + "%");
             }
-            put(Stat.COOLDOWNS, lines.isEmpty() ? null : String.join(", ", lines));
+            put(Stat.COOLDOWNS, lines == null ? null : String.join(", ", lines));
         }
     }
 
