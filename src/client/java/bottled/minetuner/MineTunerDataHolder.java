@@ -938,9 +938,19 @@ public final class MineTunerDataHolder {
         return fmt(xpProgress * 100.0, decimals);
     }
 
+    /** The last raw names shown and their capitalized forms. */
+    private static String shownGameModeRaw, shownGameMode, shownDifficultyRaw, shownDifficulty;
+
+    private static String capitalized(String raw) {
+        return raw.isEmpty() ? "?" : Character.toUpperCase(raw.charAt(0)) + raw.substring(1);
+    }
+
     public static String getFormattedGameMode() {
-        String raw = gameMode;
-        String display = raw.isEmpty() ? "?" : Character.toUpperCase(raw.charAt(0)) + raw.substring(1);
+        if (!gameMode.equals(shownGameModeRaw)) {
+            shownGameModeRaw = gameMode;
+            shownGameMode = capitalized(gameMode);
+        }
+        String display = shownGameMode;
         return t("minetuner.stat.game_mode", display);
     }
 
@@ -968,8 +978,11 @@ public final class MineTunerDataHolder {
     }
 
     public static String getFormattedDifficulty() {
-        String raw = difficultyName;
-        String display = raw.isEmpty() ? "?" : Character.toUpperCase(raw.charAt(0)) + raw.substring(1);
+        if (!difficultyName.equals(shownDifficultyRaw)) {
+            shownDifficultyRaw = difficultyName;
+            shownDifficulty = capitalized(difficultyName);
+        }
+        String display = shownDifficulty;
         return t("minetuner.stat.difficulty", display);
     }
 
