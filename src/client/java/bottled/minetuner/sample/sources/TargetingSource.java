@@ -22,9 +22,14 @@ public final class TargetingSource implements StatSource {
      */
     private static final double MOVING_EPSILON = 0.01;
 
+    /** Names are read again this often, to follow renames and language changes. */
+    private static final int NAME_REFRESH_TICKS = 20;
+
+    private int ticksSinceRefresh;
     private Object cachedBlockState;
     private String cachedBlockName = "";
-    private int cachedEntityId = Integer.MIN_VALUE;
+    // The object, not its ID: another world can reuse an ID.
+    private Entity cachedEntity;
     private String cachedEntityName = "";
 
     @Override
@@ -50,6 +55,11 @@ public final class TargetingSource implements StatSource {
     @Override
     public void sample(SamplingContext ctx) {
         HitResult hit = ctx.mc().hitResult;
+        if (++ticksSinceRefresh >= NAME_REFRESH_TICKS) {
+            ticksSinceRefresh = 0;
+            cachedBlockState = null;
+            cachedEntity = null;
+        }
         if (hit instanceof BlockHitResult blockHit && hit.getType() == HitResult.Type.BLOCK) {
             var state = ctx.hasLevel() ? ctx.level().getBlockState(blockHit.getBlockPos()) : null;
             MineTunerDataHolder.lookingAtKind = "block";
@@ -66,17 +76,15 @@ public final class TargetingSource implements StatSource {
         } else if (hit instanceof EntityHitResult entityHit && hit.getType() == HitResult.Type.ENTITY) {
             Entity target = entityHit.getEntity();
             MineTunerDataHolder.lookingAtKind = "entity";
-            // Cached per targeted entity; a rename of the same entity shows once the
-            // crosshair leaves and re-enters it.
-            if (target.getId() != cachedEntityId) {
-                cachedEntityId = target.getId();
+            if (target != cachedEntity) {
+                cachedEntity = target;
                 cachedEntityName = target.getName().getString();
             }
             MineTunerDataHolder.lookingAtName = cachedEntityName;
         } else {
             MineTunerDataHolder.lookingAtKind = "";
             MineTunerDataHolder.lookingAtName = "";
-            cachedEntityId = Integer.MIN_VALUE;
+            cachedEntity = null;
         }
 
         var player = ctx.player();
