@@ -15,7 +15,7 @@ public final class MineTunerDataHolder {
     public static final int FPS_1LOW_MIN_SAMPLES = 200;
     public static final int FPS_01LOW_MIN_SAMPLES = 2000;
     // --- Graph history ring buffers ---
-    private static final int HISTORY_SIZE = 2000;
+    public static final int HISTORY_SIZE = 2000;
     /** A minute of samples that arrive once a tick at most, with a little to spare. */
     private static final int GAUGE_SLOTS = 1_300;
     private static final TimedSeries tpsHistory = new TimedSeries(GAUGE_SLOTS);
@@ -350,8 +350,9 @@ public final class MineTunerDataHolder {
         return frametimeHistory.snapshot();
     }
 
-    public static float[] getRawFrametimeHistory() {
-        return rawFrametimeHistory.snapshot();
+    /** Copies the recent frametimes into {@code out}, which holds HISTORY_SIZE, and returns how many. */
+    public static int copyRawFrametimes(float[] out) {
+        return rawFrametimeHistory.copyInto(out);
     }
 
     public static float[] getFps1LowGraphHistory() {

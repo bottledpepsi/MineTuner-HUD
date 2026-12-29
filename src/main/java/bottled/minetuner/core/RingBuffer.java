@@ -44,6 +44,17 @@ public final class RingBuffer {
      * Discards all samples without reallocating the backing array: resetting count/head is
      * enough because {@link #snapshot()} only reads the valid range.
      */
+    /** Copies the samples, oldest first, to the start of {@code out} and returns how many. */
+    public int copyInto(float[] out) {
+        if (count == 0) return 0;
+        int start = head - count;
+        if (start < 0) start += buf.length;
+        int firstSegment = Math.min(count, buf.length - start);
+        System.arraycopy(buf, start, out, 0, firstSegment);
+        System.arraycopy(buf, 0, out, firstSegment, count - firstSegment);
+        return count;
+    }
+
     public void clear() {
         count = 0;
         head = 0;

@@ -7,6 +7,16 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 class FrameWindowTest {
 
     @Test
+    void lowsOverPartOfABufferIgnoreTheRest() {
+        float[] buffer = {10f, 20f, 999f};
+        RingBuffer ring = new RingBuffer(2);
+        ring.push(10f);
+        ring.push(20f);
+        assertEquals(2, ring.copyInto(buffer));
+        assertEquals(50f, PercentileLowFps.computeLowsInPlace(buffer, 2, 1, 1).low1Pct(), 0.01f);
+    }
+
+    @Test
     void keepsOnlyFramesInsideTheSpanAcrossGrowth() {
         FrameWindow window = new FrameWindow(1000);
         for (int i = 0; i < 5000; i++) window.add(i, 2f);

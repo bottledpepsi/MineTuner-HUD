@@ -42,13 +42,18 @@ public final class PercentileLowFps {
      * frozen frametime series, which must stay in capture order for display/CSV.
      */
     public static Lows computeLowsInPlace(float[] frametimesMs, int min1PctSamples, int min01PctSamples) {
-        boolean want1 = frametimesMs.length >= min1PctSamples;
-        boolean want01 = frametimesMs.length >= min01PctSamples;
+        return computeLowsInPlace(frametimesMs, frametimesMs.length, min1PctSamples, min01PctSamples);
+    }
+
+    /** As above, over the first {@code n} entries only, so that one buffer can be reused. */
+    public static Lows computeLowsInPlace(float[] frametimesMs, int n, int min1PctSamples, int min01PctSamples) {
+        boolean want1 = n >= min1PctSamples;
+        boolean want01 = n >= min01PctSamples;
         if (!want1 && !want01) return new Lows(UNAVAILABLE, UNAVAILABLE);
-        Arrays.sort(frametimesMs);
+        Arrays.sort(frametimesMs, 0, n);
         return new Lows(
-                want1 ? lowFromAscending(frametimesMs, 0.01f) : UNAVAILABLE,
-                want01 ? lowFromAscending(frametimesMs, 0.001f) : UNAVAILABLE);
+                want1 ? lowFromAscending(frametimesMs, n, 0.01f) : UNAVAILABLE,
+                want01 ? lowFromAscending(frametimesMs, n, 0.001f) : UNAVAILABLE);
     }
 
     private static void checkFraction(float fraction) {
@@ -69,7 +74,10 @@ public final class PercentileLowFps {
      * descending-sorted prefix, so the floating-point result is bit-identical.
      */
     private static float lowFromAscending(float[] ascending, float fraction) {
-        int n = ascending.length;
+        return lowFromAscending(ascending, ascending.length, fraction);
+    }
+
+    private static float lowFromAscending(float[] ascending, int n, float fraction) {
         int sliceSize = Math.max(1, Math.round(n * fraction));
         double sum = 0.0;
         for (int i = 0; i < sliceSize; i++) {
