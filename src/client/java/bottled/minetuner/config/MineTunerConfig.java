@@ -1213,7 +1213,10 @@ public class MineTunerConfig {
             if (snapY == null) snapY = SnapY.NONE;
             // Names that no longer map to a Stat (renamed/removed constants) are dropped so
             // they are not carried around forever.
-            statOrder.removeIf(n -> n == null || Stat.byName(n) == null);
+            // Repeats go too, and any other spelling becomes the stat's own name.
+            EnumSet<Stat> ordered = EnumSet.noneOf(Stat.class);
+            statOrder.removeIf(n -> n == null || Stat.byName(n) == null || !ordered.add(Stat.byName(n)));
+            statOrder.replaceAll(n -> Stat.byName(n).name());
             if (statThresholds == null) statThresholds = new LinkedHashMap<>();
             // Gson leaves this null (not the field initializer) if it's missing
             // from an old config's JSON.
