@@ -144,6 +144,8 @@ public class MineTunerClient implements ClientModInitializer {
                 MineTunerConfig.getInstance().flushSave());
         net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents.CLIENT_STOPPING.register(client ->
                 GpuSensors.shutdown());
+        net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents.CLIENT_STOPPING.register(client ->
+                BenchmarkSession.shutdown());
 
         // Deliberately NOT resetting BenchmarkSession here, unlike the session FPS/
         // percentile-low stats just above. Those two exist specifically to describe "this

@@ -12,6 +12,7 @@ import java.time.Instant;
 import java.util.Arrays;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
 
 public final class BenchmarkSession {
 
@@ -449,11 +450,30 @@ public final class BenchmarkSession {
         final int savingRun = runId;
         saveState = SaveState.SAVING;
         SAVE_EXECUTOR.execute(() -> {
-            Path dir = BenchmarkResultWriter.write(result);
-            if (runId != savingRun) return; // a newer run started meanwhile: stay out of its state.
-            lastSavedPath = dir;
-            saveState = dir != null ? SaveState.SAVED : SaveState.FAILED;
+            Path dir = null;
+            try {
+                dir = BenchmarkResultWriter.write(result);
+            } catch (RuntimeException e) {
+                MineTunerMod.LOGGER.error("Failed to save benchmark results.", e);
+            } finally {
+                if (runId == savingRun) { // else a newer run started: stay out of its state.
+                    lastSavedPath = dir;
+                    saveState = dir != null ? SaveState.SAVED : SaveState.FAILED;
+                }
+            }
         });
+    }
+
+    /** Lets a save that is under way finish before the game exits. */
+    public static void shutdown() {
+        SAVE_EXECUTOR.shutdown();
+        try {
+            if (!SAVE_EXECUTOR.awaitTermination(10, TimeUnit.SECONDS)) {
+                MineTunerMod.LOGGER.warn("Gave up waiting for benchmark results to save.");
+            }
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
     }
 
     /**
