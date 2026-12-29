@@ -803,7 +803,9 @@ public class MineTunerConfig {
          * independent), or null. Never throws.
          */
         public static Stat byName(String name) {
-            return name == null ? null : BY_NAME.get(name.toUpperCase(Locale.ROOT));
+            if (name == null) return null;
+            Stat stat = BY_NAME.get(name); // saved names are already upper case
+            return stat != null ? stat : BY_NAME.get(name.toUpperCase(Locale.ROOT));
         }
     }
 
