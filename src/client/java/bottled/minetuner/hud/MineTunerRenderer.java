@@ -41,7 +41,9 @@ public class MineTunerRenderer {
         int px = HudPanelChrome.paddingX(paddingX);
         int py = HudPanelChrome.paddingY(paddingY);
         int contentX = baseX + px;
-        int contentW = HudPanelChrome.contentWidth(cache.boxW(font, px), px);
+        // Only graphs are sized to the box, so text-only lists needn't be measured again here.
+        int contentW = cache.graphEntries().isEmpty()
+                ? 0 : HudPanelChrome.contentWidth(cache.boxW(font, px), px);
         int textIdx = 0;
         int graphIdx = 0;
         int cursorY = baseY + py;

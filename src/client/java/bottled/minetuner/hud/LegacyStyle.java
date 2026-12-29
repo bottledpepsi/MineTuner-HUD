@@ -9,12 +9,23 @@ final class LegacyStyle implements HudStyle {
 
     static final LegacyStyle INSTANCE = new LegacyStyle();
 
+    /** What size() worked out, for the draw() that follows it in the same frame. */
+    private LineCache measuredCache;
+    private int[] lastSize;
+
     private static float scaleOf(MineTunerConfig.StatListConfig cfg) {
         return cfg.textScale <= 0f ? 1f : cfg.textScale;
     }
 
     @Override
     public int[] size(Font font, LineCache cache, MineTunerConfig.StatListConfig cfg) {
+        int[] size = measure(font, cache, cfg);
+        measuredCache = cache;
+        lastSize = size;
+        return size;
+    }
+
+    private static int[] measure(Font font, LineCache cache, MineTunerConfig.StatListConfig cfg) {
         float scale = scaleOf(cfg);
         return new int[]{
                 Math.round(cache.boxW(font, cfg.paddingX) * scale),
@@ -24,8 +35,12 @@ final class LegacyStyle implements HudStyle {
     @Override
     public void draw(GuiGraphicsExtractor graphics, Font font, LineCache cache,
                      MineTunerConfig.StatListConfig cfg, int x, int y, boolean animate) {
+        // Used once: a later frame or a changed setting is measured afresh.
+        int[] measured = cache == measuredCache ? lastSize : null;
+        measuredCache = null;
+        lastSize = null;
         if (cfg.showBackground) {
-            int[] size = size(font, cache, cfg);
+            int[] size = measured != null ? measured : measure(font, cache, cfg);
             HudPanelChrome.drawPanel(graphics, x, y, size[0], size[1],
                     cfg.overrideFillColor, cfg.overrideOutlineColor);
         }
