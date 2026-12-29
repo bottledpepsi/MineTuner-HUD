@@ -331,6 +331,28 @@ final class ModernStyle implements HudStyle {
             float base = plotY + plotH;
             float width = Math.max(1.5f, 2f * layout.scale);
             float lastX = 0, lastY = 0;
+            // The fill goes under the whole line, and grows while neighbouring columns match.
+            int[] colors = new int[columns];
+            float fillFrom = 0, fillTo = 0, fillHigh = 0;
+            int fillColor = 0;
+            boolean filling = false;
+            for (int i = 0; i < columns; i++) {
+                if (Float.isNaN(data.max[i])) continue;
+                float high = base - data.normalize(data.max[i]) * plotH;
+                int color = lineColor(def, entry, data, i, worstIsMin) | 0xFF000000;
+                colors[i] = color;
+                if (filling && i > 0 && !Float.isNaN(data.max[i - 1]) && high == fillHigh && color == fillColor) {
+                    fillTo = plotX + (i + 1) * step;
+                    continue;
+                }
+                if (filling) fill(mesh, fillFrom, fillHigh, fillTo, base, fillColor);
+                fillFrom = plotX + i * step;
+                fillTo = plotX + (i + 1) * step;
+                fillHigh = high;
+                fillColor = color;
+                filling = true;
+            }
+            if (filling) fill(mesh, fillFrom, fillHigh, fillTo, base, fillColor);
             boolean joined = false;
             for (int i = 0; i < columns; i++) {
                 if (Float.isNaN(data.max[i])) {
@@ -340,9 +362,7 @@ final class ModernStyle implements HudStyle {
                 float cx = plotX + (i + 0.5f) * step;
                 float high = base - data.normalize(data.max[i]) * plotH;
                 float low = base - data.normalize(data.min[i]) * plotH;
-                int color = lineColor(def, entry, data, i, worstIsMin) | 0xFF000000;
-                mesh.solid(plotX + i * step, high, plotX + (i + 1) * step, base,
-                        ColorMath.withAlpha(color, 0x40), ColorMath.withAlpha(color, 0x05));
+                int color = colors[i];
                 // Meet the previous column at whichever end is nearer.
                 boolean topFirst = !joined || Math.abs(lastY - high) <= Math.abs(lastY - low);
                 float first = topFirst ? high : low;
@@ -402,6 +422,10 @@ final class ModernStyle implements HudStyle {
         if (currentWidth + nameWidth + rangeWidth + gap * 2 > w) return;
         put(graphics, font, range, named ? x + nameWidth + gap : x + w - rangeWidth, baseline, labelZoom,
                 labelColor, shadow);
+    }
+
+    private static void fill(ShapeMesh mesh, float x0, float y0, float x1, float y1, int color) {
+        mesh.solid(x0, y0, x1, y1, ColorMath.withAlpha(color, 0x40), ColorMath.withAlpha(color, 0x05));
     }
 
     private static void marker(ShapeMesh mesh, float cx, float cy, float size, int color) {
