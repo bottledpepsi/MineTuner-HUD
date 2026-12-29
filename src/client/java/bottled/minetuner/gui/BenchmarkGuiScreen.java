@@ -185,7 +185,7 @@ public class BenchmarkGuiScreen extends Screen {
         drawTile(g, x, tilesY() + TILE_H + 2, half, "one_pct_low", fps(BenchmarkSession.final1LowFps()));
         drawTile(g, x + half + GAP, tilesY() + TILE_H + 2, half, "point_one_pct_low",
                 fps(BenchmarkSession.final01LowFps()));
-        Ui.segmented(g, font, List.of(I18n.get("gui.minetuner.benchmark.graph.frametime"),
+        Ui.segmented(g, font, "benchmark.graph", List.of(I18n.get("gui.minetuner.benchmark.graph.frametime"),
                 I18n.get("gui.minetuner.benchmark.graph.cpu"), I18n.get("gui.minetuner.benchmark.graph.gpu")),
                 graph, x, graphTabsY(), w);
         int top = graphTabsY() + Ui.CONTROL_H + 2;

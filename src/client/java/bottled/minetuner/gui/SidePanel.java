@@ -380,7 +380,7 @@ final class SidePanel {
                         Ui.isOver(mx, my, ax, actionsY(), actionW(), Ui.CONTROL_H));
             }
         }
-        Ui.segmented(g, font, List.of(I18n.get("gui.minetuner.panel.stats"), I18n.get("gui.minetuner.panel.look")),
+        Ui.segmented(g, font, "panel.tab", List.of(I18n.get("gui.minetuner.panel.stats"), I18n.get("gui.minetuner.panel.look")),
                 tab, x, tabsY(), innerW());
         if (hasSearch(list)) {
             Ui.field(g, font, search, searching, I18n.get("gui.minetuner.stats.search"), x, searchY(), innerW());
@@ -549,7 +549,7 @@ final class SidePanel {
         if (row.control() instanceof Row.Toggle toggle) {
             renderToggle(g, row.id(), innerX() + innerW() - Ui.TOGGLE_W, y, toggle.on());
         } else if (row.control() instanceof Row.Segmented s) {
-            Ui.segmented(g, font, s.labels(), s.selected(), segmentX(row), y, segmentW(row));
+            Ui.segmented(g, font, row.id(), s.labels(), s.selected(), segmentX(row), y, segmentW(row));
         } else if (row.control() instanceof Row.Stepper s) {
             Ui.stepper(g, font, s.value(), stepperX(), y, STEPPER_W);
             if (row.id().equals(editId)) {

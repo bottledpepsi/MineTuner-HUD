@@ -323,7 +323,7 @@ public class CompareScreen extends Screen {
             Ui.text(g, font, "0 to 100%", x + 4, y + 12, w - 8, ModernPalette.LABEL);
         }
         if (tabsW > 0) {
-            Ui.segmented(g, font, graphs.stream().map(i -> I18n.get("gui.minetuner.benchmark.graph." + GRAPHS[i]))
+            Ui.segmented(g, font, "compare.graph", graphs.stream().map(i -> I18n.get("gui.minetuner.benchmark.graph." + GRAPHS[i]))
                     .toList(), graphs.indexOf(graph), x + w - 2 - tabsW, y + 2, tabsW);
         }
         int plotY = y + 22, plotH = h - 34;

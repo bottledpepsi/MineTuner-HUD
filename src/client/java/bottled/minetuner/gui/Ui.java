@@ -90,11 +90,12 @@ final class Ui {
                 (h - 4) / 2, ModernPalette.VALUE);
     }
 
-    static void segmented(GuiGraphicsExtractor g, Font font, List<String> labels, int selected,
+    /** {@code id} names the control, so its thumb can slide from one frame to the next. */
+    static void segmented(GuiGraphicsExtractor g, Font font, String id, List<String> labels, int selected,
                           int x, int y, int w) {
         surface(g, x, y, w, CONTROL_H, false, false);
         int n = labels.size();
-        float at = slideTo(String.join("\n", labels), selected);
+        float at = slideTo(id, selected);
         int thumb = x + Math.round(w * at / n);
         surface(g, thumb, y, x + Math.round(w * (at + 1) / n) - thumb, CONTROL_H, true, false);
         for (int i = 0; i < n; i++) {
