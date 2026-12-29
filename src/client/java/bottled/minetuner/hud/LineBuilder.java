@@ -17,22 +17,22 @@ final class LineBuilder {
     }
 
     public static void buildLines(MineTunerConfig.StatListConfig cfg,
-                                  List<String> lines, List<Integer> colors, List<List<TemplateEngine.ColoredRun>> runs,
+                                  List<List<TemplateEngine.ColoredRun>> runs,
                                   List<GraphEntry> graphEntries, List<RowKind> rowKinds) {
         // Template mode is a separate path, opt-in per list; the classic-mode loop
         // below is untouched either way.
         if (cfg.useTemplate) {
-            buildTemplateLines(cfg, lines, colors, runs, graphEntries, rowKinds);
+            buildTemplateLines(cfg, runs, graphEntries, rowKinds);
             return;
         }
-        buildClassicLines(cfg, lines, colors, runs, graphEntries, rowKinds);
+        buildClassicLines(cfg, runs, graphEntries, rowKinds);
     }
 
     /**
      * Template mode.
      */
     private static void buildTemplateLines(MineTunerConfig.StatListConfig cfg,
-                                           List<String> lines, List<Integer> colors, List<List<TemplateEngine.ColoredRun>> runs,
+                                           List<List<TemplateEngine.ColoredRun>> runs,
                                            List<GraphEntry> graphEntries, List<RowKind> rowKinds) {
         int color = cfg.useCustomColor ? cfg.overrideColor : 0xFFFFFFFF;
         List<List<TemplateEngine.Token>> parsedLines = TemplateEngine.getParsedLines(cfg);
@@ -46,28 +46,16 @@ final class LineBuilder {
                 continue;
             }
             List<TemplateEngine.ColoredRun> lineRuns = TemplateEngine.renderRuns(tokens, color, cfg::getThreshold);
-            lines.add(joinRunText(lineRuns)); // same values as drawn, formatted once.
-            colors.add(color);
             runs.add(lineRuns);
             rowKinds.add(RowKind.TEXT);
         }
     }
 
     /**
-     * The plain text of a line, derived from the runs that will actually be drawn so box
-     * width and drawn text can never disagree.
-     */
-    static String joinRunText(List<TemplateEngine.ColoredRun> runs) {
-        StringBuilder sb = new StringBuilder();
-        for (TemplateEngine.ColoredRun run : runs) sb.append(run.text());
-        return sb.toString();
-    }
-
-    /**
      * Classic mode.
      */
     private static void buildClassicLines(MineTunerConfig.StatListConfig cfg,
-                                          List<String> lines, List<Integer> colors, List<List<TemplateEngine.ColoredRun>> runs,
+                                          List<List<TemplateEngine.ColoredRun>> runs,
                                           List<GraphEntry> graphEntries, List<RowKind> rowKinds) {
         for (MineTunerConfig.Stat stat : cfg.getVisibleStats()) {
             // Every stat's behavior comes from its StatDefinition now — no
@@ -103,11 +91,8 @@ final class LineBuilder {
             }
             // Per-list color override replaces threshold coloring.
             if (cfg.useCustomColor) color = cfg.overrideColor;
-            lines.add(text);
-            colors.add(color);
             // Keep labels quiet and reserve the saturated color for the value.
-            // It improves scanability while retaining the exact plain-text line
-            // used for measurement and template/editor compatibility.
+            // It improves scanability.
             int separator = text.indexOf(": ");
             if (separator >= 0 && cfg.getStatSettings(stat).showPrefix) {
                 String label = text.substring(0, separator + 2);

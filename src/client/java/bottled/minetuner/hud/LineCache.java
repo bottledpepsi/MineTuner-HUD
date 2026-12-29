@@ -9,17 +9,8 @@ import java.util.List;
 import java.util.Map;
 
 
-public record LineCache(List<String> lines, List<Integer> colors, List<List<TemplateEngine.ColoredRun>> runs,
+public record LineCache(List<List<TemplateEngine.ColoredRun>> runs,
                         List<LineCache.GraphEntry> graphEntries, List<LineCache.RowKind> rowKinds, int listId) {
-
-    // `lines`/`colors` stay the flat single-color view every existing reader
-    // (width measurement, drag-preview rendering, getListBounds sizing) was
-    // built against — one entry per row, one color per row. `runs` only carries
-    // information beyond "one flat color" when a template line actually used an
-    // inline color=# modifier. Only MineTunerRenderer uses `runs` to draw,
-    // everything else keeps reading `lines`/`colors` unchanged. `lines` still
-    // holds the same text as `runs.get(i)` joined together, so anything
-    // measuring row width doesn't need to change just because coloring got richer.
 
     /**
      * Fallback size for the empty-list placeholder.
@@ -38,13 +29,11 @@ public record LineCache(List<String> lines, List<Integer> colors, List<List<Temp
      */
     public static LineCache getCachedLines(MineTunerConfig.StatListConfig cfg) {
         return FRAME_CACHE.computeIfAbsent(cfg.id, id -> {
-            List<String> lines = new ArrayList<>();
-            List<Integer> colors = new ArrayList<>();
             List<List<TemplateEngine.ColoredRun>> runs = new ArrayList<>();
             List<GraphEntry> graphEntries = new ArrayList<>();
             List<RowKind> rowKinds = new ArrayList<>();
-            LineBuilder.buildLines(cfg, lines, colors, runs, graphEntries, rowKinds);
-            return new LineCache(lines, colors, runs, graphEntries, rowKinds, cfg.id);
+            LineBuilder.buildLines(cfg, runs, graphEntries, rowKinds);
+            return new LineCache(runs, graphEntries, rowKinds, cfg.id);
         });
     }
 
@@ -63,10 +52,6 @@ public record LineCache(List<String> lines, List<Integer> colors, List<List<Temp
                 rowW += slotWidth(font, row, i, now);
             }
             textW = Math.max(textW, rowW);
-        }
-        // The empty-list placeholder has a line but no runs.
-        if (runs.isEmpty()) {
-            for (String line : lines) textW = Math.max(textW, font.width(line));
         }
         int graphW = 0;
         for (int i = 0; i < graphEntries.size(); i++) {

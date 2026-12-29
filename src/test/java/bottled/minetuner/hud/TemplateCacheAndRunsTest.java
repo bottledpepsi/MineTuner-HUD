@@ -39,7 +39,7 @@ class TemplateCacheAndRunsTest {
     }
 
     @Test
-    void joinedRunTextEqualsLiteralConcatenation() {
+    void runTextsConcatenateToTheLiterals() {
         java.util.Random rnd = new java.util.Random(3);
         for (int iter = 0; iter < 500; iter++) {
             List<TemplateEngine.Token> tokens = new ArrayList<>();
@@ -51,7 +51,8 @@ class TemplateCacheAndRunsTest {
                 expected.append(text);
             }
             var runs = TemplateEngine.renderRuns(tokens, 0xFFFFFFFF);
-            assertEquals(expected.toString(), LineBuilder.joinRunText(runs));
+            assertEquals(expected.toString(), runs.stream().map(TemplateEngine.ColoredRun::text)
+                    .collect(java.util.stream.Collectors.joining()));
         }
     }
 }
