@@ -90,7 +90,7 @@ public final class SamplingDriver {
     private void runSafely(StatSource src, SamplingContext ctx) {
         try {
             if (src.isAvailable(ctx)) src.sample(ctx);
-        } catch (Exception e) {
+        } catch (Exception | LinkageError e) { // a game update can move an API a source uses
             // One bad source shouldn't take the whole overlay down. It keeps being polled (so
             // it recovers by itself if the failure was transient), but only the first failure
             // per source is logged so a consistently broken one doesn't spam the log.
