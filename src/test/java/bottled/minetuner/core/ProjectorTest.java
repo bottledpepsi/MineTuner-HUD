@@ -47,6 +47,19 @@ class ProjectorTest {
     }
 
     @Test
+    void namesWhatHoldsTheRunBack() {
+        var result = Projector.project(frames(100, 10), context(2, 10, .95f, .65f, 0, 0), gpu(2));
+        assertEquals(new Projector.Bottleneck(Projector.Side.GPU, 100), result.now());
+        assertEquals(new Projector.Bottleneck(Projector.Side.CPU, 100), result.then());
+        assertEquals(Projector.Side.LIMIT,
+                Projector.project(frames(100, 20), context(2, 20, .25f, .5f, 50, 0), Scenario.NONE).now().side());
+        assertEquals(Projector.Side.OTHER,
+                Projector.project(frames(100, 10), context(1, 10, .2f, .3f, 0, 0), Scenario.NONE).now().side());
+        assertEquals(Projector.Side.UNKNOWN,
+                Projector.project(frames(10, 10), RunContext.EMPTY, Scenario.NONE).now().side());
+    }
+
+    @Test
     void withoutSignalsNothingIsInvented() {
         var result = Projector.project(frames(10, 10), RunContext.EMPTY, gpu(2));
         assertEquals(10, result.frames()[0]);

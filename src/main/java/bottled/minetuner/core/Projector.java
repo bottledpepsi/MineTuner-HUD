@@ -18,6 +18,13 @@ public final class Projector {
 
     public enum Quality {GOOD, FAIR, ROUGH, NONE}
 
+    /** What held a frame back. {@code OTHER} is neither side being busy enough to be it. */
+    public enum Side {CPU, GPU, BOTH, LIMIT, OTHER, UNKNOWN}
+
+    /** The most common {@link Side} of a run, and the percentage of its time it covers. */
+    public record Bottleneck(Side side, int percent) {
+    }
+
     public record Stats(float avgFps, float low1, float low01, int stutters) {
         public static Stats of(float[] frames) {
             var lows = PercentileLowFps.computeLows(frames, 200, 2000);
@@ -34,7 +41,7 @@ public final class Projector {
      * recorded and estimated. {@code NaN} where unknown.
      */
     public record Result(float[] frames, Stats mid, Stats slow, Stats fast, Quality quality, String reason,
-                         float[] load, float[] estimatedLoad) {
+                         float[] load, float[] estimatedLoad, Bottleneck now, Bottleneck then) {
     }
 
     private Projector() {
@@ -61,6 +68,7 @@ public final class Projector {
         float[][] out = new float[SPREAD.length][frames.length];
         float[] load = new float[frames.length], estimatedLoad = new float[frames.length];
         double total = 0, missing = 0, capped = 0, time = 0;
+        double[] now = new double[Side.values().length], then = new double[Side.values().length];
         int j = 0;
         for (int i = 0; i < frames.length; i++) {
             float ms = frames[i];
@@ -94,6 +102,9 @@ public final class Projector {
             load[i] = c;
             // The same work, scaled, over the new frame length.
             estimatedLoad[i] = (float) Math.min(1, c * cpu * ms / out[0][i]);
+            now[side(c, g, held).ordinal()] += ms;
+            boolean limited = newPeriod > 0 && out[0][i] <= newPeriod * 1.05;
+            then[side(estimatedLoad[i], g * kg * ms / out[0][i], limited).ordinal()] += out[0][i];
         }
 
         boolean moreHeap = meta != null && s.heapMb() > meta.heapMaxMb();
@@ -135,7 +146,22 @@ public final class Projector {
             reason = "short";
         }
         return new Result(out[0], Stats.of(out[0]), Stats.of(slow), Stats.of(fast), quality, reason,
-                load, estimatedLoad);
+                load, estimatedLoad, most(now), most(then));
+    }
+
+    private static Side side(double cpu, double gpu, boolean limited) {
+        if (limited) return Side.LIMIT;
+        if (Double.isNaN(cpu) || Double.isNaN(gpu)) return Side.UNKNOWN;
+        if (Math.max(cpu, gpu) < 0.6) return Side.OTHER;
+        // The same margin as the colored band under the What-If graph.
+        return gpu - cpu >= 0.15 ? Side.GPU : cpu - gpu >= 0.15 ? Side.CPU : Side.BOTH;
+    }
+
+    private static Bottleneck most(double[] time) {
+        int best = Side.UNKNOWN.ordinal();
+        for (int i = 0; i < time.length; i++) if (time[i] > time[best]) best = i;
+        double total = Arrays.stream(time).sum();
+        return new Bottleneck(Side.values()[best], total > 0 ? (int) Math.round(100 * time[best] / total) : 0);
     }
 
     /**

@@ -464,8 +464,9 @@ public class WhatIfScreen extends Screen {
             drawPicker(g, mx, my);
             drawCards(g);
             drawQuality(g);
+            drawBottleneck(g);
             for (int i = 0; i < 6; i++) Ui.stepper(g, font, rowText(i), rowX(i), rowY(i), rowW());
-            int top = pickerY() + ROW + CARD_H + 16;
+            int top = pickerY() + ROW + CARD_H + 26;
             drawGraph(g, top, rowsY() - GAP - top);
         }
         for (int i = 0; i < BUTTONS.length; i++) {
@@ -523,6 +524,20 @@ public class WhatIfScreen extends Screen {
         if (!result.reason().isEmpty()) line += " " + text("reason." + result.reason());
         Ui.text(g, font, line, x(), pickerY() + ROW + CARD_H + 4, w(),
                 result.quality() == Projector.Quality.GOOD ? ModernPalette.VALUE : ModernPalette.WARN);
+    }
+
+    private void drawBottleneck(GuiGraphicsExtractor g) {
+        if (result == null) return;
+        String line = text("bottleneck", side(result.now()));
+        if (!scenario.equals(Scenario.NONE) && scenario.equals(shownFor) && result.quality() != Projector.Quality.NONE) {
+            line += " " + text("bottleneck.est", side(result.then()));
+        }
+        Ui.text(g, font, line, x(), pickerY() + ROW + CARD_H + 14, w(), ModernPalette.VALUE);
+    }
+
+    private static String side(Projector.Bottleneck b) {
+        String name = text("side." + b.side().name().toLowerCase(Locale.ROOT));
+        return b.side() == Projector.Side.UNKNOWN ? name : text("share", name, b.percent());
     }
 
     private void drawGraph(GuiGraphicsExtractor g, int y, int h) {
