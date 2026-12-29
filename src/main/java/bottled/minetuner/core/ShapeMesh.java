@@ -17,6 +17,8 @@ public final class ShapeMesh {
     private float[] data = new float[256];
     private int[] colors = new int[64];
     private int vertices;
+    private final float[] scratchX = new float[4];
+    private final float[] scratchY = new float[4];
 
     private float minX = Float.MAX_VALUE, minY = Float.MAX_VALUE;
     private float maxX = -Float.MAX_VALUE, maxY = -Float.MAX_VALUE;
@@ -69,21 +71,33 @@ public final class ShapeMesh {
             return;
         }
         float k = (r + PAD) / r;
-        float[] xs = {x - PAD, x + r, x + w - r, x + w + PAD};
-        float[] ys = {y - PAD, y + r, y + h - r, y + h + PAD};
-        float[] us = {k, 0f, 0f, k};
+        float[] xs = scratchX;
+        float[] ys = scratchY;
+        xs[0] = x - PAD;
+        xs[1] = x + r;
+        xs[2] = x + w - r;
+        xs[3] = x + w + PAD;
+        ys[0] = y - PAD;
+        ys[1] = y + r;
+        ys[2] = y + h - r;
+        ys[3] = y + h + PAD;
         for (int i = 0; i < 3; i++) {
             for (int j = 0; j < 3; j++) {
-                quad(xs[i], ys[j], us[i], us[j],
-                        xs[i], ys[j + 1], us[i], us[j + 1],
-                        xs[i + 1], ys[j + 1], us[i + 1], us[j + 1],
-                        xs[i + 1], ys[j], us[i + 1], us[j],
+                quad(xs[i], ys[j], edge(i, k), edge(j, k),
+                        xs[i], ys[j + 1], edge(i, k), edge(j + 1, k),
+                        xs[i + 1], ys[j + 1], edge(i + 1, k), edge(j + 1, k),
+                        xs[i + 1], ys[j], edge(i + 1, k), edge(j, k),
                         color, color);
             }
         }
     }
 
     /** A line with round ends, {@code width} pixels thick. */
+    /** The corner-space coordinate of grid line {@code i}: k at the outer edges, 0 inside. */
+    private static float edge(int i, float k) {
+        return i == 0 || i == 3 ? k : 0f;
+    }
+
     public void line(float x0, float y0, float x1, float y1, float width, int color) {
         float h = width / 2f;
         if (h <= 0f) return;
