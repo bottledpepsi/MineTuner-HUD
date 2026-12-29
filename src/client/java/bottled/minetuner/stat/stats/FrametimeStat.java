@@ -32,11 +32,6 @@ public final class FrametimeStat implements StatDefinition {
     }
 
     @Override
-    public float[] history() {
-        return MineTunerDataHolder.getFrametimeHistory();
-    }
-
-    @Override
     public boolean supportsThreshold() {
         return true;
     }

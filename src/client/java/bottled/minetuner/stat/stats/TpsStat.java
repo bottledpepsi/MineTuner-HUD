@@ -35,11 +35,6 @@ public final class TpsStat implements StatDefinition {
     }
 
     @Override
-    public float[] history() {
-        return MineTunerDataHolder.getTpsHistory();
-    }
-
-    @Override
     public boolean supportsThreshold() {
         return true;
     }

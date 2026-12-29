@@ -45,11 +45,6 @@ public final class SpeedStat implements StatDefinition {
     }
 
     @Override
-    public float[] history() {
-        return MineTunerDataHolder.getSpeedHistory();
-    }
-
-    @Override
     public int color(MineTunerConfig.ThresholdSettings custom) {
         return MineTunerDataHolder.getSpeedColor();
     }

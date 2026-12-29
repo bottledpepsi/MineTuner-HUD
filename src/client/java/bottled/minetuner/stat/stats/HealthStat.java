@@ -35,11 +35,6 @@ public final class HealthStat implements StatDefinition {
     }
 
     @Override
-    public float[] history() {
-        return MineTunerDataHolder.getHealthHistory();
-    }
-
-    @Override
     public boolean supportsThreshold() {
         return true;
     }

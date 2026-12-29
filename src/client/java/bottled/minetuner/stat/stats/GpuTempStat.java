@@ -41,11 +41,6 @@ public final class GpuTempStat implements StatDefinition {
     }
 
     @Override
-    public float[] history() {
-        return MineTunerDataHolder.getGpuTempHistory();
-    }
-
-    @Override
     public boolean supportsThreshold() {
         return true;
     }

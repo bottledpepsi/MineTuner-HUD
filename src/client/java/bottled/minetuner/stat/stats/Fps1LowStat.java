@@ -47,11 +47,6 @@ public final class Fps1LowStat implements StatDefinition {
     }
 
     @Override
-    public float[] history() {
-        return MineTunerDataHolder.getFps1LowGraphHistory();
-    }
-
-    @Override
     public boolean supportsThreshold() {
         return true;
     }

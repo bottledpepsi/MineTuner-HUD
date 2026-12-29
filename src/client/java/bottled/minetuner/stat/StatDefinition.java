@@ -82,13 +82,6 @@ public interface StatDefinition {
     }
 
     /**
-     * Snapshot of this stat's recorded history, oldest-to-newest.
-     */
-    default float[] history() {
-        return new float[0];
-    }
-
-    /**
      * Whether this stat has a user-configurable good/warn color threshold.
      */
     default boolean supportsThreshold() {

@@ -40,11 +40,6 @@ public final class CpuStat implements StatDefinition {
     }
 
     @Override
-    public float[] history() {
-        return MineTunerDataHolder.getCpuHistory();
-    }
-
-    @Override
     public boolean supportsThreshold() {
         return true;
     }

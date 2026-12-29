@@ -41,11 +41,6 @@ public final class GpuClockStat implements StatDefinition {
     }
 
     @Override
-    public float[] history() {
-        return MineTunerDataHolder.getGpuClockHistory();
-    }
-
-    @Override
     public String formatAxisValue(float value) {
         return Math.round(value) + "MHz";
     }

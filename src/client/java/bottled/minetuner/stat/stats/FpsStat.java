@@ -30,11 +30,6 @@ public final class FpsStat implements StatDefinition {
     }
 
     @Override
-    public float[] history() {
-        return MineTunerDataHolder.getFpsHistory();
-    }
-
-    @Override
     public boolean supportsThreshold() {
         return true;
     }

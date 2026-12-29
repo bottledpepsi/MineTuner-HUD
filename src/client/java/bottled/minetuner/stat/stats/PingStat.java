@@ -35,11 +35,6 @@ public final class PingStat implements StatDefinition {
     }
 
     @Override
-    public float[] history() {
-        return MineTunerDataHolder.getPingHistory();
-    }
-
-    @Override
     public boolean supportsThreshold() {
         return true;
     }

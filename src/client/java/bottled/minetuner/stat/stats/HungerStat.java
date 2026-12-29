@@ -30,11 +30,6 @@ public final class HungerStat implements StatDefinition {
     }
 
     @Override
-    public float[] history() {
-        return MineTunerDataHolder.getHungerHistory();
-    }
-
-    @Override
     public boolean supportsThreshold() {
         return true;
     }

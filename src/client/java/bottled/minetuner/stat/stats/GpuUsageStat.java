@@ -41,11 +41,6 @@ public final class GpuUsageStat implements StatDefinition {
     }
 
     @Override
-    public float[] history() {
-        return MineTunerDataHolder.getGpuUsageHistory();
-    }
-
-    @Override
     public String formatAxisValue(float value) {
         return Math.round(value) + "%";
     }

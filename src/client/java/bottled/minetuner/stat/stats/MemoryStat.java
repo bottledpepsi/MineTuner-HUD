@@ -30,11 +30,6 @@ public final class MemoryStat implements StatDefinition {
     }
 
     @Override
-    public float[] history() {
-        return MineTunerDataHolder.getMemHistory();
-    }
-
-    @Override
     public boolean supportsThreshold() {
         return true;
     }

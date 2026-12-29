@@ -331,80 +331,9 @@ public final class MineTunerDataHolder {
         gcTimeMs = total;
     }
 
-    /**
-     * Returns a copy each time so callers can't mutate the backing buffer.
-     */
-    public static float[] getTpsHistory() {
-        return tpsHistory.snapshot();
-    }
-
-    public static float[] getMsptHistory() {
-        return msptHistory.snapshot();
-    }
-
-    public static float[] getFpsHistory() {
-        return fpsHistory.snapshot();
-    }
-
-    public static float[] getFrametimeHistory() {
-        return frametimeHistory.snapshot();
-    }
-
     /** Copies the recent frametimes into {@code out}, which holds HISTORY_SIZE, and returns how many. */
     public static int copyRawFrametimes(float[] out) {
         return rawFrametimeHistory.copyInto(out);
-    }
-
-    public static float[] getFps1LowGraphHistory() {
-        return fps1LowGraphHistory.snapshot();
-    }
-
-    public static float[] getFps01LowGraphHistory() {
-        return fps01LowGraphHistory.snapshot();
-    }
-
-    public static float[] getCpuHistory() {
-        return cpuHistory.snapshot();
-    }
-
-    public static float[] getPingHistory() {
-        return pingHistory.snapshot();
-    }
-
-    public static float[] getMemHistory() {
-        return memHistory.snapshot();
-    }
-
-    public static float[] getSpeedHistory() {
-        return speedHistory.snapshot();
-    }
-
-    public static float[] getHealthHistory() {
-        return healthHistory.snapshot();
-    }
-
-    public static float[] getHungerHistory() {
-        return hungerHistory.snapshot();
-    }
-
-    public static float[] getArmorHistory() {
-        return armorHistory.snapshot();
-    }
-
-    public static float[] getGpuTempHistory() {
-        return gpuTempHistory.snapshot();
-    }
-
-    public static float[] getGpuClockHistory() {
-        return gpuClockHistory.snapshot();
-    }
-
-    public static float[] getGpuUsageHistory() {
-        return gpuUsageHistory.snapshot();
-    }
-
-    public static float[] getVramUsedHistory() {
-        return vramUsedHistory.snapshot();
     }
 
     /**

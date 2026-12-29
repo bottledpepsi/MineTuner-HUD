@@ -30,11 +30,6 @@ public final class ArmorStat implements StatDefinition {
     }
 
     @Override
-    public float[] history() {
-        return MineTunerDataHolder.getArmorHistory();
-    }
-
-    @Override
     public boolean supportsThreshold() {
         return true;
     }

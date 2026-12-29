@@ -2,8 +2,6 @@ package bottled.minetuner.hud;
 
 import bottled.minetuner.MineTunerDataHolder;
 import bottled.minetuner.config.MineTunerConfig;
-import bottled.minetuner.stat.StatDefinition;
-import bottled.minetuner.stat.StatRegistry;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
@@ -52,10 +50,9 @@ class GraphHistoryVersionTest {
     @Test
     void everyGraphableStatWithRealHistoryIsVersioned() {
         for (MineTunerConfig.Stat stat : MineTunerConfig.GRAPHABLE_STATS) {
-            StatDefinition def = StatRegistry.get(stat);
-            if (def.history().length == 0) continue; // nothing to cache (no history override)
+            if (MineTunerDataHolder.series(stat) == null) continue; // nothing to cache
             assertTrue(MineTunerDataHolder.historyVersion(stat) >= 0,
-                    stat + " is graphable with a non-empty history() but reports -1;"
+                    stat + " has a series but reports -1;"
                             + " the graph cache would silently never cache for it");
         }
     }

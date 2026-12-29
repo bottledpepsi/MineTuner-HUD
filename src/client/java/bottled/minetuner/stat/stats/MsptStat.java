@@ -35,11 +35,6 @@ public final class MsptStat implements StatDefinition {
         return true;
     }
 
-    @Override
-    public float[] history() {
-        return MineTunerDataHolder.getMsptHistory();
-    }
-
     // MSPT isn't in THRESHOLD_STATS (no entry of its own).
     @Override
     public boolean supportsThreshold() {

@@ -36,11 +36,6 @@ public final class VramUsedStat implements StatDefinition {
     }
 
     @Override
-    public float[] history() {
-        return MineTunerDataHolder.getVramUsedHistory();
-    }
-
-    @Override
     public String formatAxisValue(float value) {
         return Math.round(value) + "MB";
     }
