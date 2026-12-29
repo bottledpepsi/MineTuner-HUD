@@ -104,16 +104,8 @@ public final class HardwareSensorPoller {
         RUNNING = null;
         stopping.stopRequested = true;
         stopping.thread.interrupt();
-        try {
-            // Join so reconcileWithConfig can't start a fresh poller while the old
-            // one is still mid-poll (two writers on the published volatile fields).
-            // Bounded so a send() wedged in a long request can't block the caller —
-            // this runs on the render thread — and far above the ~300ms request
-            // timeout, so in practice the thread is already dead by the time we wait.
-            stopping.thread.join(2000);
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-        }
+        // No join, as this runs on the render thread. publish() ignores a poller
+        // that is no longer RUNNING, so a slow one can't overwrite a newer one.
     }
 
     /**
@@ -271,6 +263,7 @@ public final class HardwareSensorPoller {
                 logOutageOnce("unexpected error: " + t);
                 publish(null);
             }
+            if (stopRequested) return;
             try {
                 // Read live every cycle (not cached at thread-start) so a
                 // settings change to hardwareSensorPollIntervalMs takes
@@ -357,7 +350,9 @@ public final class HardwareSensorPoller {
 
     /** Null clears only LHM's share; see {@link GpuSensors}. */
     private void publish(GpuReading reading) {
-        if (!stopRequested) GpuSensors.offerLhm(reading);
+        synchronized (HardwareSensorPoller.class) {
+            if (RUNNING == this) GpuSensors.offerLhm(reading);
+        }
     }
 
     /**

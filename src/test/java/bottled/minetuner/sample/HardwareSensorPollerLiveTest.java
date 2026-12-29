@@ -147,9 +147,7 @@ class HardwareSensorPollerLiveTest {
         long start = System.nanoTime();
         HardwareSensorPoller.stop();
         long stopMillis = (System.nanoTime() - start) / 1_000_000;
-        // stop() joins the thread; it must return promptly (well under the 2s
-        // join ceiling) rather than blocking for the stalled request's duration.
-        assertTrue(stopMillis < 2000, "stop() took " + stopMillis + "ms; interrupt during send() should exit promptly");
+        assertTrue(stopMillis < 500, "stop() took " + stopMillis + "ms; it must not wait for the request");
     }
 
     @Test
