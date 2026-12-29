@@ -6,6 +6,8 @@ import bottled.minetuner.core.FastFormat;
 import bottled.minetuner.stat.StatDefinition;
 import net.minecraft.client.resources.language.I18n;
 
+import java.util.Arrays;
+
 /**
  * A stat whose source stores a ready value in {@link MineTunerDataHolder#values}: a String, or a
  * Number to be rounded here. No value means unavailable.
@@ -15,19 +17,24 @@ import net.minecraft.client.resources.language.I18n;
  */
 public record ValueStat(MineTunerConfig.Stat key, int decimals, float good, float warn) implements StatDefinition {
 
+    private static final String[] TOKENS = Arrays.stream(MineTunerConfig.Stat.values())
+            .map(stat -> stat.name().toLowerCase(java.util.Locale.ROOT)).toArray(String[]::new);
+    private static final String[] FORMAT_KEYS = Arrays.stream(TOKENS)
+            .map(token -> "minetuner.stat." + token).toArray(String[]::new);
+
     public ValueStat(MineTunerConfig.Stat key) {
         this(key, -1, Float.NaN, Float.NaN);
     }
 
     @Override
     public String token() {
-        return key.name().toLowerCase(java.util.Locale.ROOT);
+        return TOKENS[key.ordinal()];
     }
 
     @Override
     public String format(int places) {
         Object value = MineTunerDataHolder.values.get(key);
-        return value == null ? "" : I18n.get("minetuner.stat." + token(), render(value, places));
+        return value == null ? "" : I18n.get(FORMAT_KEYS[key.ordinal()], render(value, places));
     }
 
     @Override
