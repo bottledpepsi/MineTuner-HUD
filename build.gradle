@@ -120,12 +120,24 @@ publishing {
 	}
 }
 
+// The CHANGELOG.md section for one version, or the "Unreleased" one if it has none yet.
+def changelogSection = { String text, String version ->
+	def sections = text.split(/(?m)^(?=## )/).findAll { it.startsWith("## ") }
+	def heading = { String section -> section.readLines().first().substring(3).trim() }
+	def match = sections.find { heading(it).tokenize()[0]?.replaceAll(/[\[\]v]/, "") == version } ?:
+			sections.find { heading(it) == "Unreleased" }
+	if (match == null) throw new GradleException("CHANGELOG.md has no section for ${version}")
+	match.substring(match.indexOf('\n') + 1).trim()
+}
+
 // ./gradlew publishMods
 publishMods {
 	file = jar.archiveFile
 	version = project.mod_version
 	displayName = "MineTuner HUD ${project.mod_version}"
+	def releaseVersion = project.mod_version
 	changelog = providers.fileContents(layout.projectDirectory.file("CHANGELOG.md")).asText
+			.map { changelogSection(it, releaseVersion) }
 	type = STABLE
 	modLoaders.add("fabric")
 	// Only CI uploads for real; a local run is a rehearsal.
