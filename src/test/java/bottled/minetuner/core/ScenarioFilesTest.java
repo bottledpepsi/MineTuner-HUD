@@ -25,12 +25,16 @@ class ScenarioFilesTest {
 
     @Test
     void sharesWithoutMeasurements() {
-        Scenario read = ScenarioFiles.decode(ScenarioFiles.encode(scenario));
-        assertEquals(1.5f, read.gpuSpeed());
-        assertEquals(List.of(), read.measured());
         String code = ScenarioFiles.encode(scenario);
-        assertThrows(IllegalArgumentException.class, () -> ScenarioFiles.decode(code + "0"));
-        assertThrows(IllegalArgumentException.class, () -> ScenarioFiles.decode("hello"));
+        assertEquals(new Scenario("", 1.5f, 0, 2560, 1440, -1, 8192, List.of()), ScenarioFiles.decode(code));
+        assertTrue(code.length() <= 20, code);
+        for (int end = 1; end < code.length(); end++) {
+            String cut = code.substring(0, end);
+            assertThrows(IllegalArgumentException.class, () -> ScenarioFiles.decode(cut), cut);
+        }
+        for (String bad : new String[]{null, "", "hello", code + "0", ShareCode.encode("[{}]")}) {
+            assertThrows(IllegalArgumentException.class, () -> ScenarioFiles.decode(bad), String.valueOf(bad));
+        }
     }
 
     @Test

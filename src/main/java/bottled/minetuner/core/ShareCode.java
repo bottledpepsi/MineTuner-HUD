@@ -26,7 +26,7 @@ import java.util.zip.CRC32;
  */
 public final class ShareCode {
 
-    private static final int VERSION = 5;
+    static final int VERSION = 5;
     /** Version 4 had 64 stat slots and picked order names from exactly the 52 stats of its day. */
     private static final int V4_SLOTS = 64, V4_NAMES = 52;
     private static final String DIGITS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
@@ -132,7 +132,11 @@ public final class ShareCode {
         }
         out.bit(false, 8);
         BigInteger payload = out.pack();
-        BigInteger number = payload.shiftLeft(8).or(BigInteger.valueOf(check(VERSION, payload)));
+        return text(payload.shiftLeft(8).or(BigInteger.valueOf(check(VERSION, payload))));
+    }
+
+    /** A packed number and its check byte in base 64. What-If codes are written the same way. */
+    static String text(BigInteger number) {
         StringBuilder code = new StringBuilder();
         for (; number.signum() > 0; number = number.shiftRight(6)) code.append(DIGITS.charAt(number.intValue() & 63));
         return code.reverse().toString();
@@ -157,7 +161,7 @@ public final class ShareCode {
         return lists.toString();
     }
 
-    private static BigInteger number(String text) {
+    static BigInteger number(String text) {
         if (text.isEmpty() || text.length() > MAX_CODE || text.charAt(0) == DIGITS.charAt(0)) {
             throw new IllegalArgumentException("not a MineTuner share code");
         }
@@ -181,7 +185,7 @@ public final class ShareCode {
         return stored == check(4, payload) ? 4 : -1;
     }
 
-    private static int check(int version, BigInteger payload) {
+    static int check(int version, BigInteger payload) {
         CRC32 crc = new CRC32();
         crc.update(4);
         crc.update(payload.toByteArray());
@@ -191,7 +195,7 @@ public final class ShareCode {
 
     // --- rANS: symbols are read in the order written; each costs log2(total / frequency) bits ---
 
-    private static final class Writer {
+    static final class Writer {
         private int[] starts = new int[256];
         private int[] frequencies = new int[256];
         private int[] totals = new int[256];
@@ -243,7 +247,7 @@ public final class ShareCode {
         }
     }
 
-    private static final class Reader {
+    static final class Reader {
         BigInteger state;
         private int symbols;
 

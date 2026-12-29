@@ -5,22 +5,18 @@ import com.google.gson.JsonParseException;
 
 import java.io.BufferedWriter;
 import java.io.IOException;
-import java.nio.charset.StandardCharsets;
+import java.math.BigInteger;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.Arrays;
-import java.util.Base64;
 import java.util.List;
-import java.util.zip.CRC32;
 
 /** Saved scenarios, their share codes, and estimates saved as runs. */
 public final class ScenarioFiles {
 
-    private static final String PREFIX = "MTW1-";
-    private static final int MAX_CODE = 16 * 1024;
     private static final String ESTIMATE = "-estimate";
 
     private ScenarioFiles() {
@@ -43,37 +39,53 @@ public final class ScenarioFiles {
         Files.move(tmp, file, StandardCopyOption.REPLACE_EXISTING);
     }
 
-    /** Measured changes stay behind: they describe one machine. */
+    /**
+     * Written like a list share code. Each field is a "changed" bit, then its value. Names and measured
+     * changes stay behind: they describe one machine. Changing what is written means a new check value.
+     */
     public static String encode(Scenario s) {
-        Scenario shared = new Scenario(s.name(), s.gpuSpeed(), s.cpuSpeed(), s.width(), s.height(), s.fpsCap(),
-                s.heapMb(), List.of());
-        byte[] json = new Gson().toJson(shared).getBytes(StandardCharsets.UTF_8);
-        return PREFIX + Base64.getUrlEncoder().withoutPadding().encodeToString(json) + "." + check(json);
+        ShareCode.Writer out = new ShareCode.Writer();
+        // Speeds travel in hundredths and heap in steps of 256 MB.
+        for (float speed : new float[]{s.gpuSpeed(), s.cpuSpeed()}) {
+            out.bit(speed > 0, 6);
+            if (speed > 0) out.number(Math.round(speed * 100));
+        }
+        out.bit(s.width() > 0, 6);
+        if (s.width() > 0) {
+            out.number(s.width());
+            out.number(s.height());
+        }
+        out.bit(s.fpsCap() != 0, 6);
+        if (s.fpsCap() != 0) out.signed(s.fpsCap());
+        out.bit(s.heapMb() > 0, 6);
+        if (s.heapMb() > 0) out.number(s.heapMb() / 256);
+        BigInteger payload = out.pack();
+        return ShareCode.text(payload.shiftLeft(8).or(BigInteger.valueOf(check(payload))));
     }
 
     /** Throws IllegalArgumentException if it isn't a usable code. */
     public static Scenario decode(String code) {
-        String text = code == null ? "" : code.replaceAll("\\s", "");
-        int dot = text.lastIndexOf('.');
-        if (text.length() > MAX_CODE || !text.startsWith(PREFIX) || dot < 0) {
-            throw new IllegalArgumentException("not a What-If code");
+        // Chat apps wrap long lines.
+        BigInteger number = ShareCode.number(code == null ? "" : code.replaceAll("\\s", ""));
+        BigInteger payload = number.shiftRight(8);
+        if ((number.intValue() & 0xFF) != check(payload)) throw new IllegalArgumentException("not a What-If code");
+        ShareCode.Reader in = new ShareCode.Reader(payload);
+        float gpu = in.bit(6) ? in.number() / 100f : 0;
+        float cpu = in.bit(6) ? in.number() / 100f : 0;
+        int width = 0, height = 0;
+        if (in.bit(6)) {
+            width = in.number();
+            height = in.number();
         }
-        byte[] json = Base64.getUrlDecoder().decode(text.substring(PREFIX.length(), dot));
-        if (!check(json).equals(text.substring(dot + 1))) throw new IllegalArgumentException("damaged code");
-        try {
-            Scenario s = new Gson().fromJson(new String(json, StandardCharsets.UTF_8), Scenario.class);
-            if (s == null) throw new IllegalArgumentException("empty code");
-            return new Scenario(s.name(), s.gpuSpeed(), s.cpuSpeed(), s.width(), s.height(), s.fpsCap(),
-                    s.heapMb(), List.of());
-        } catch (JsonParseException e) {
-            throw new IllegalArgumentException("damaged code", e);
-        }
+        int cap = in.bit(6) ? in.signed() : 0;
+        int heap = in.bit(6) ? in.number() * 256 : 0;
+        if (in.state.signum() != 0) throw new IllegalArgumentException("damaged code");
+        return new Scenario("", gpu, cpu, width, height, cap, heap, List.of());
     }
 
-    private static String check(byte[] bytes) {
-        CRC32 crc = new CRC32();
-        crc.update(bytes);
-        return Long.toHexString(crc.getValue());
+    /** Differs from the list codes' check, so neither kind pastes as the other. */
+    private static int check(BigInteger payload) {
+        return ShareCode.check(ShareCode.VERSION, payload) ^ 0xFF;
     }
 
     /**
