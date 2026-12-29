@@ -86,7 +86,24 @@ final class StatList {
     }
 
     /** Stats matching {@code search}, in the list's order. */
+    /** The last search, and what it was a search of. */
+    private static String cachedSearch, cachedLanguage;
+    private static List<String> cachedOrder, cachedShown;
+
+    /** The names in order that match the search. A fresh list each time, so callers may change it. */
     static List<String> shown(MineTunerConfig.StatListConfig list, String search) {
+        // Any translated string changes with the language, so one stands for all of them.
+        String language = I18n.get("gui.minetuner.stats.search");
+        if (!search.equals(cachedSearch) || !language.equals(cachedLanguage) || !list.statOrder.equals(cachedOrder)) {
+            cachedSearch = search;
+            cachedLanguage = language;
+            cachedOrder = List.copyOf(list.statOrder);
+            cachedShown = matching(list, search);
+        }
+        return new ArrayList<>(cachedShown);
+    }
+
+    private static List<String> matching(MineTunerConfig.StatListConfig list, String search) {
         String needle = search.toLowerCase(Locale.ROOT);
         List<String> out = new ArrayList<>();
         for (String name : list.statOrder) {
