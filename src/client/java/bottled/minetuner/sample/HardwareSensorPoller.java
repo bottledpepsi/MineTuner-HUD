@@ -2,6 +2,7 @@ package bottled.minetuner.sample;
 
 import bottled.minetuner.MineTunerMod;
 import bottled.minetuner.config.MineTunerConfig;
+import bottled.minetuner.core.GpuCardMatcher;
 import bottled.minetuner.core.GpuReading;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
@@ -18,8 +19,12 @@ import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.ArrayDeque;
+import java.util.ArrayList;
 import java.util.Deque;
+import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 
 /**
  * Optional, opt-in bridge to LibreHardwareMonitor's (LHM) built-in "Remote Web
@@ -334,72 +339,86 @@ public final class HardwareSensorPoller {
     }
 
     /**
-     * LHM's tree is a node with a "Children" array, recursively, down to leaf. One
-     * breadth-first walk collects ALL five sensor kinds instead of five separate
-     * BFS passes over the same tree — same first-match-in-BFS-order semantics per
-     * sensor, one queue, one pass. The walk is iterative (not recursive — LHM's
-     * node tree depth isn't bounded by anything MineTuner controls, so recursion
-     * could risk a stack overflow on a deep tree) and capped at MAX_NODES so a
-     * pathological/huge tree can't turn a single poll into an unbounded scan.
+     * LHM's tree is a node with a "Children" array, recursively, down to the leaves:
+     * hardware, then sensor kind, then sensor. One breadth-first walk collects the
+     * sensors per piece of hardware, so readings from two cards are never mixed, and
+     * then one card is picked the same way the OSHI source picks it. The walk is
+     * iterative and capped at MAX_NODES so a huge tree can't stall a poll.
      */
     private GpuReading extractReadings(JsonObject root) {
         final int MAX_NODES = 20_000;
-        Deque<JsonObject> queue = new ArrayDeque<>();
-        queue.add(root);
+        Deque<Node> queue = new ArrayDeque<>();
+        queue.add(new Node(root, null, null));
         int visited = 0;
-        LeafSensor temp = null, clock = null, usage = null, vramUsed = null, vramMax = null;
+        // Keyed by the SensorId without "/<type>/<index>", e.g. "/gpu-nvidia/0".
+        Map<String, Gpu> gpus = new LinkedHashMap<>();
 
         while (!queue.isEmpty() && visited < MAX_NODES) {
-            JsonObject node = queue.poll();
+            Node entry = queue.poll();
+            JsonObject node = entry.json();
             visited++;
 
             JsonElement sensorIdEl = node.get("SensorId");
             if (sensorIdEl != null && sensorIdEl.isJsonPrimitive()) {
-                String type = sensorTypeFromId(sensorIdEl.getAsString());
+                String id = sensorIdEl.getAsString();
+                String type = sensorTypeFromId(id);
                 String text = getString(node, "Text");
                 if (type != null && text != null) {
-                    String textLower = text.toLowerCase(Locale.ROOT);
-                    Double value = parseLeadingNumber(getString(node, "Value"));
+                    int slot = slot(type, text.toLowerCase(Locale.ROOT));
+                    Double value = slot < 0 ? null : parseLeadingNumber(getString(node, "Value"));
                     if (value != null) {
-                        LeafSensor leaf = new LeafSensor(value);
-                        // Fill only still-empty slots, so each kind keeps the same
-                        // "first matching leaf in BFS order" result the old five
-                        // separate searches produced.
-                        if (temp == null && type.equalsIgnoreCase("temperature") && textLower.contains("gpu core")) {
-                            temp = leaf;
-                        } else if (clock == null && type.equalsIgnoreCase("clock") && textLower.contains("gpu core")) {
-                            clock = leaf;
-                        } else if (usage == null && type.equalsIgnoreCase("load") && textLower.contains("gpu core")) {
-                            usage = leaf;
-                        } else if (vramUsed == null && type.equalsIgnoreCase("smalldata") && textLower.contains("gpu memory used")) {
-                            vramUsed = leaf;
-                        } else if (vramMax == null && type.equalsIgnoreCase("smalldata") && textLower.contains("gpu memory total")) {
-                            vramMax = leaf;
-                        }
+                        String hardware = id.substring(0, Math.max(0, id.lastIndexOf('/', id.lastIndexOf('/') - 1)));
+                        Gpu gpu = gpus.computeIfAbsent(hardware, k -> new Gpu(
+                                entry.grandparent() == null ? k : entry.grandparent(), k));
+                        if (gpu.values[slot] < 0) gpu.values[slot] = value;
                     }
                 }
             }
 
-            if (temp != null && clock != null && usage != null && vramUsed != null && vramMax != null) break;
-
             JsonElement childrenEl = node.get("Children");
             if (childrenEl != null && childrenEl.isJsonArray()) {
-                JsonArray children = childrenEl.getAsJsonArray();
-                for (JsonElement child : children) {
-                    if (child.isJsonObject()) queue.add(child.getAsJsonObject());
+                String name = getString(node, "Text");
+                for (JsonElement child : childrenEl.getAsJsonArray()) {
+                    if (child.isJsonObject()) queue.add(new Node(child.getAsJsonObject(), name, entry.parent()));
                 }
             }
         }
 
-        return new GpuReading(
-                temp != null ? temp.value : -1,
-                clock != null ? clock.value : -1,
-                usage != null ? usage.value : -1,
-                vramUsed != null ? vramUsed.value : -1,
-                vramMax != null ? vramMax.value : -1
-        );
+        if (gpus.isEmpty()) return GpuReading.NONE;
+        List<Gpu> found = new ArrayList<>(gpus.values());
+        List<GpuCardMatcher.Card> cards = found.stream()
+                .map(g -> new GpuCardMatcher.Card(g.name, g.id)).toList();
+        int index = GpuCardMatcher.pick(GpuSensors.renderer(), GpuSensors.rendererVendor(), cards,
+                MineTunerConfig.getInstance().gpuName);
+        if (index < 0) return GpuReading.NONE;
+        double[] v = found.get(index).values;
+        return new GpuReading(v[0], v[1], v[2], v[3], v[4]);
     }
 
-    private record LeafSensor(double value) {
+    /** Where a sensor goes in a reading, or -1 if it isn't one MineTuner shows. */
+    private static int slot(String type, String text) {
+        if (text.contains("gpu core")) {
+            if (type.equalsIgnoreCase("temperature")) return 0;
+            if (type.equalsIgnoreCase("clock")) return 1;
+            if (type.equalsIgnoreCase("load")) return 2;
+        }
+        if (type.equalsIgnoreCase("smalldata")) {
+            if (text.contains("gpu memory used")) return 3;
+            if (text.contains("gpu memory total")) return 4;
+        }
+        return -1;
+    }
+
+    private record Node(JsonObject json, String parent, String grandparent) {
+    }
+
+    private static final class Gpu {
+        final String name, id;
+        final double[] values = {-1, -1, -1, -1, -1};
+
+        Gpu(String name, String id) {
+            this.name = name;
+            this.id = id;
+        }
     }
 }
