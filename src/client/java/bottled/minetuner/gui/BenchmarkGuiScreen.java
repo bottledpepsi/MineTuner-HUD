@@ -177,19 +177,36 @@ public class BenchmarkGuiScreen extends Screen {
     }
 
     private void drawResults(GuiGraphicsExtractor g, int x, int w) {
-        double cpu = BenchmarkSession.finalAvgCpuPercent();
+        Results shown = results();
         int half = (w - GAP) / 2;
-        drawTile(g, x, tilesY(), half, "avg_fps", fps(BenchmarkSession.finalAvgFps()));
-        drawTile(g, x + half + GAP, tilesY(), half, "avg_cpu",
-                cpu >= 0 ? String.format(Locale.ROOT, "%.1f%%", cpu) : na());
-        drawTile(g, x, tilesY() + TILE_H + 2, half, "one_pct_low", fps(BenchmarkSession.final1LowFps()));
-        drawTile(g, x + half + GAP, tilesY() + TILE_H + 2, half, "point_one_pct_low",
-                fps(BenchmarkSession.final01LowFps()));
+        drawTile(g, x, tilesY(), half, "avg_fps", shown.avgFps());
+        drawTile(g, x + half + GAP, tilesY(), half, "avg_cpu", shown.avgCpu());
+        drawTile(g, x, tilesY() + TILE_H + 2, half, "one_pct_low", shown.low1());
+        drawTile(g, x + half + GAP, tilesY() + TILE_H + 2, half, "point_one_pct_low", shown.low01());
         Ui.segmented(g, font, "benchmark.graph", List.of(I18n.get("gui.minetuner.benchmark.graph.frametime"),
                 I18n.get("gui.minetuner.benchmark.graph.cpu"), I18n.get("gui.minetuner.benchmark.graph.gpu")),
                 graph, x, graphTabsY(), w);
         int top = graphTabsY() + Ui.CONTROL_H + 2;
         drawGraph(g, x, top, w, doneY() - GAP - top);
+    }
+
+    /** A stopped run's figures as text. They don't change until another run stops. */
+    private record Results(float[] run, String avgFps, String avgCpu, String low1, String low01, String duration) {
+    }
+
+    private Results results;
+
+    private Results results() {
+        // Each run's frametimes are a new array, so it identifies the run.
+        float[] run = BenchmarkSession.finalFrametimeSeriesView();
+        if (results == null || results.run() != run) {
+            double cpu = BenchmarkSession.finalAvgCpuPercent();
+            results = new Results(run, fps(BenchmarkSession.finalAvgFps()),
+                    cpu >= 0 ? String.format(Locale.ROOT, "%.1f%%", cpu) : na(),
+                    fps(BenchmarkSession.final1LowFps()), fps(BenchmarkSession.final01LowFps()),
+                    duration(BenchmarkSession.finalDurationNanos()));
+        }
+        return results;
     }
 
     private static String na() {
@@ -248,7 +265,7 @@ public class BenchmarkGuiScreen extends Screen {
         if (graph != FRAMETIME) top = 100f;
         drawScale(g, x + 4, plotX, plotY, plotW, plotH, top);
         HudShapes.plot(g, values, top, plotX, plotY, plotW, plotH, ModernPalette.ACCENT);
-        String end = duration(BenchmarkSession.finalDurationNanos());
+        String end = results().duration();
         int endW = bottled.minetuner.hud.HudText.width(font, end);
         Ui.text(g, font, "0 s", plotX, y + h - 10, 30, ModernPalette.LABEL);
         Ui.text(g, font, end, x + w - 4 - endW, y + h - 10, endW, ModernPalette.LABEL);
