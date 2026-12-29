@@ -71,7 +71,8 @@ final class LineBuilder {
 
             // getStatSettings() lazily creates settings for any stat, so this
             // is safe even for stats with no settings entry written to disk.
-            boolean asGraph = def.supportsGraph() && cfg.getStatSettings(stat).renderAsGraph;
+            MineTunerConfig.StatSettings settings = cfg.getStatSettings(stat);
+            boolean asGraph = def.supportsGraph() && settings.renderAsGraph;
 
             if (asGraph) {
                 GraphEntry entry = buildGraphEntry(cfg, stat);
@@ -84,16 +85,16 @@ final class LineBuilder {
 
             // Classic text row: formatting and coloring both come from the stat's
             // own definition, so this block never needs a new case.
-            int decimals = cfg.getStatSettings(stat).decimals;
-            String text = def.format(decimals);
-            int color = def.color(cfg.getThreshold(stat));
+            String text = def.format(settings.decimals);
             if (text == null || text.isEmpty()) continue;
+            boolean thresholds = def.supportsThreshold();
+            int color = def.color(cfg.getThreshold(stat));
             // Before any colour override, so crossings are still detected.
-            int band = def.supportsThreshold() ? color : 0;
+            int band = thresholds ? color : 0;
             // Strip the "Label: " prefix when the user has turned it off — via the
             // stat's declared label when it has one (translation-order independent),
             // falling back to the legacy ": " match otherwise.
-            if (!cfg.getStatSettings(stat).showPrefix) {
+            if (!settings.showPrefix) {
                 text = stripLabelPrefix(def, text);
             }
             // Per-list color override replaces threshold coloring.
@@ -101,7 +102,7 @@ final class LineBuilder {
             // Keep labels quiet and reserve the saturated color for the value.
             // It improves scanability.
             int separator = text.indexOf(": ");
-            if (separator >= 0 && cfg.getStatSettings(stat).showPrefix) {
+            if (separator >= 0 && settings.showPrefix) {
                 String label = text.substring(0, separator + 2);
                 String value = text.substring(separator + 2);
                 runs.add(List.of(
@@ -131,7 +132,8 @@ final class LineBuilder {
         // Stats with no threshold of their own (MSPT/Speed) ignore the custom argument
         // or resolve it to a related stat's threshold — see their StatDefinition for
         // specifics.
-        int currentColor = def.color(cfg.getThreshold(stat));
+        MineTunerConfig.ThresholdSettings threshold = cfg.getThreshold(stat);
+        int currentColor = def.color(threshold);
         // Per-list color override beats everything.
         if (cfg.useCustomColor) currentColor = cfg.overrideColor;
 
@@ -150,8 +152,7 @@ final class LineBuilder {
 
         // Same threshold as currentColor above, carried onto the entry so
         // PER_SEGMENT_THRESHOLD coloring uses the same cutoffs for every sample.
-        MineTunerConfig.ThresholdSettings entryThreshold = def.supportsThreshold()
-                ? cfg.getThreshold(stat) : null;
+        MineTunerConfig.ThresholdSettings entryThreshold = def.supportsThreshold() ? threshold : null;
 
         return new GraphEntry(stat, series, currentColor, label, style, entryThreshold);
     }
