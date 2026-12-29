@@ -248,8 +248,9 @@ export function AuthenticHudGraph({
     showPeakMarkers,
   ]);
 
-  const minVal = values.length ? Math.min(...values) : 0;
-  const maxVal = values.length ? Math.max(...values) : 0;
+  const showRange = valueDisplay === 'min_current_max' && values.length >= 2;
+  const minVal = showRange ? Math.min(...values) : 0;
+  const maxVal = showRange ? Math.max(...values) : 0;
 
   return (
     <div
@@ -289,7 +290,7 @@ export function AuthenticHudGraph({
         </span>
       )}
 
-      {valueDisplay === 'min_current_max' && values.length >= 2 && (
+      {showRange && (
         <>
           <span
             className="pointer-events-none absolute whitespace-nowrap"
