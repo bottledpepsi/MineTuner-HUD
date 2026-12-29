@@ -249,6 +249,14 @@ public final class HardwareSensorPoller {
     }
 
     private void runLoop() {
+        try {
+            pollUntilStopped();
+        } finally {
+            client.shutdownNow(); // each restart makes a new client with its own threads
+        }
+    }
+
+    private void pollUntilStopped() {
         while (!stopRequested) {
             try {
                 if (GpuSensors.wanted()) pollOnce();
