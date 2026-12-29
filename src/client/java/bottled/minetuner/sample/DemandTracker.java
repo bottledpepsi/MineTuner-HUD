@@ -27,14 +27,14 @@ public final class DemandTracker {
     private DemandTracker() {
     }
 
-    /**
-     * Live demand from the current config and benchmark state. The returned set is a
-     * shared scratch view valid until the next call — read it, don't retain it (tests
-     * and other long-lived consumers use the pure {@link #compute} instead).
-     */
-    public static Set<MineTunerConfig.Stat> currentDemand() {
+    /** Works out this tick's demand. Called once a tick, before anything reads {@link #currentDemand}. */
+    public static void refresh() {
         SCRATCH.clear();
         fill(SCRATCH, MineTunerConfig.getInstance(), BenchmarkSession.isRecording());
+    }
+
+    /** The set made by the last {@link #refresh}. The next one rewrites it, so don't keep it. */
+    public static Set<MineTunerConfig.Stat> currentDemand() {
         return SCRATCH;
     }
 

@@ -7,6 +7,7 @@ import bottled.minetuner.gui.BenchmarkGuiScreen;
 import bottled.minetuner.gui.MineTunerGuiScreen;
 import bottled.minetuner.gui.PresetScreen;
 import bottled.minetuner.hud.MineTunerRenderer;
+import bottled.minetuner.sample.DemandTracker;
 import bottled.minetuner.sample.GpuSensors;
 import bottled.minetuner.sample.SamplingDriver;
 import bottled.minetuner.sample.StutterMonitor;
@@ -167,6 +168,7 @@ public class MineTunerClient implements ClientModInitializer {
             // one synchronous write per click on the render thread.
             MineTunerConfig.getInstance().tickSave();
             var gpu = RenderSystem.getDevice().getDeviceInfo();
+            DemandTracker.refresh();
             GpuSensors.tick(client.level != null, gpu.name(), gpu.vendorName());
             // Sampling is driven by ticks, not rendering, so histories, CPU and percentile
             // lows keep updating while the overlay is hidden, F3 is open or a screen is up.
