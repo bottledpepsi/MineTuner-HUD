@@ -28,6 +28,10 @@ final class ModernStyle implements HudStyle {
     private record Measured(ModernLayout layout, ModernLayout.Card card) {
     }
 
+    /** What size() worked out, for the draw() that follows it in the same frame. */
+    private LineCache measuredCache;
+    private Measured lastMeasured;
+
     private static boolean vanilla() {
         return MineTunerConfig.getInstance().vanillaFont;
     }
@@ -128,7 +132,10 @@ final class ModernStyle implements HudStyle {
 
     @Override
     public int[] size(Font font, LineCache cache, MineTunerConfig.StatListConfig cfg) {
-        ModernLayout.Card card = measure(font, cache, cfg).card();
+        Measured measured = measure(font, cache, cfg);
+        measuredCache = cache;
+        lastMeasured = measured;
+        ModernLayout.Card card = measured.card();
         int scale = HudText.guiScale();
         return new int[]{(card.width() + scale - 1) / scale, (card.height() + scale - 1) / scale};
     }
@@ -136,7 +143,10 @@ final class ModernStyle implements HudStyle {
     @Override
     public void draw(GuiGraphicsExtractor graphics, Font font, LineCache cache,
                      MineTunerConfig.StatListConfig cfg, int x, int y, boolean animate) {
-        Measured measured = measure(font, cache, cfg);
+        // Used once: a later frame or a changed setting is measured afresh.
+        Measured measured = cache == measuredCache ? lastMeasured : measure(font, cache, cfg);
+        measuredCache = null;
+        lastMeasured = null;
         ModernLayout layout = measured.layout();
         ModernLayout.Card card = measured.card();
         int shadow = cfg.textShadow ? Math.max(1, layout.px(2)) : 0;
