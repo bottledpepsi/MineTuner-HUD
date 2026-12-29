@@ -65,7 +65,8 @@ final class BenchmarkResultWriter {
     static Path write(Result result) {
         Path benchmarksRoot = root();
 
-        String folderName = LocalDateTime.now().format(FOLDER_NAME_FORMAT);
+        String folderName = LocalDateTime.ofInstant(result.startedAt(), ZoneId.systemDefault())
+                .format(FOLDER_NAME_FORMAT);
         Path runDir = benchmarksRoot.resolve(folderName);
         // Extremely unlikely (would need two runs saved within the same second), but
         // cheap to guard: rather than silently overwriting an existing folder's files,
