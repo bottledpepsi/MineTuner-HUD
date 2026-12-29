@@ -79,7 +79,7 @@ export const MOD_META = {
   version: '1.5.0',
   author: 'bottledpepsi',
   minecraftTarget: '26.4.1',
-  minecraftMin: '26.3+',
+  minecraftMin: '26.4.1+',
   loaderTarget: '0.20.1',
   loaderMin: '0.19.5+',
   fabricApi: '0.170.0+26.4.1',
@@ -1357,7 +1357,7 @@ export interface RequirementRow {
 export const REQUIREMENTS: RequirementRow[] = [
   {
     component: 'Minecraft',
-    required: '>= 26.3',
+    required: '>= 26.4.1, < 26.5',
     currentTarget: '26.4.1',
     role: 'Client game',
   },

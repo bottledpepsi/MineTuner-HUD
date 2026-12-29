@@ -7,7 +7,7 @@
 **Customisable performance and stats HUD for Fabric.**
 
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE)
-[![Minecraft](https://img.shields.io/badge/Minecraft-26.3%2B-brightgreen.svg)](https://bottledpepsi.github.io/MineTuner-HUD/usage.html#install)
+[![Minecraft](https://img.shields.io/badge/Minecraft-26.4.1%2B-brightgreen.svg)](https://bottledpepsi.github.io/MineTuner-HUD/usage.html#install)
 [![Fabric Loader](https://img.shields.io/badge/Fabric%20Loader-0.19.5%2B-lightgrey.svg)](https://fabricmc.net/)
 [![Java](https://img.shields.io/badge/Java-25%2B-orange.svg)](https://bottledpepsi.github.io/MineTuner-HUD/usage.html#install)
 
@@ -19,7 +19,7 @@ works on any server.
 
 ## Install
 
-Requires Minecraft 26.3+, Fabric Loader, Fabric API and Java 25+. Drop the jar in your `mods` folder,
+Requires Minecraft 26.4.1 or a later 26.4 release, Fabric Loader, Fabric API and Java 25+. Drop the jar in your `mods` folder,
 launch the game, then press **H** (or run `/minetuner gui`) to open the editor.
 
 ## Documentation

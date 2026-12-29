@@ -45,7 +45,7 @@ export default function BuildingDocsPage() {
           headers={['Property', 'Value', 'Notes']}
           rows={[
             [<DocsInlineCode key="v1">mod_version</DocsInlineCode>, <DocsInlineCode key="vv1">1.5.0</DocsInlineCode>, 'Expanded into fabric.mod.json during processResources.'],
-            [<DocsInlineCode key="v2">minecraft_version</DocsInlineCode>, <DocsInlineCode key="vv2">26.4.1</DocsInlineCode>, 'Compile and test target. fabric.mod.json allows >=26.3.'],
+            [<DocsInlineCode key="v2">minecraft_version</DocsInlineCode>, <DocsInlineCode key="vv2">26.4.1</DocsInlineCode>, 'Compile and test target. fabric.mod.json allows >=26.4.1 <26.5.'],
             [<DocsInlineCode key="v3">loader_version</DocsInlineCode>, <DocsInlineCode key="vv3">0.20.1</DocsInlineCode>, 'Compile target. fabric.mod.json requires >=0.19.5.'],
             [<DocsInlineCode key="v4">loom_version</DocsInlineCode>, <DocsInlineCode key="vv4">1.19-SNAPSHOT</DocsInlineCode>, 'Fabric Loom Gradle plugin.'],
             [<DocsInlineCode key="v5">fabric_api_version</DocsInlineCode>, <DocsInlineCode key="vv5">0.170.0+26.4.1</DocsInlineCode>, 'Fabric API dependency.'],

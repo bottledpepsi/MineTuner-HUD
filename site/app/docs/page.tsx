@@ -36,7 +36,7 @@ export default function DocsIndexPage() {
     <>
       <DocsHeader
         title="MineTuner HUD documentation"
-        summary="MineTuner HUD is a client-side Fabric mod for Minecraft 26.3 and newer. It replaces the F3 screen with movable stat lists, themes, template lines, and frame benchmarks."
+        summary="MineTuner HUD is a client-side Fabric mod for Minecraft 26.4.1 and later 26.4 releases. It replaces the F3 screen with movable stat lists, themes, template lines, and frame benchmarks."
       />
 
       <DocsSection title="What is in these docs">
@@ -94,7 +94,7 @@ export default function DocsIndexPage() {
           Version 1.5.0 targets Minecraft <DocsInlineCode>26.4.1</DocsInlineCode> in{' '}
           <DocsInlineCode>gradle.properties</DocsInlineCode>. The declared minimum in{' '}
           <DocsInlineCode>fabric.mod.json</DocsInlineCode> is Minecraft{' '}
-          <DocsInlineCode>&gt;=26.3</DocsInlineCode>, Fabric Loader{' '}
+          <DocsInlineCode>&gt;=26.4.1 &lt;26.5</DocsInlineCode>, Fabric Loader{' '}
           <DocsInlineCode>&gt;=0.19.5</DocsInlineCode>, Java{' '}
           <DocsInlineCode>&gt;=25</DocsInlineCode>, and Fabric API. ModMenu is optional.
         </p>
