@@ -71,13 +71,6 @@ final class StatList {
     }
 
     /** The reveal of the settings row at {@code index}: its stat is the nearest row above. */
-    float reveal(List<Row> rows, int index) {
-        for (int i = index; i >= 0; i--) {
-            if (rows.get(i).control() instanceof Row.Item item) return reveal(item.stat());
-        }
-        return 1f;
-    }
-
     private void toggleSettings(MineTunerConfig.Stat stat) {
         long now = System.nanoTime();
         if (open != null) rolls.put(open, new Roll(reveal(open), now));

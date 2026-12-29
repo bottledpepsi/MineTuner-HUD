@@ -202,9 +202,11 @@ final class SidePanel {
     /** Top of each row from the top of the list, then the height of them all. */
     private int[] tops(List<Row> rows) {
         int[] tops = new int[rows.size() + 1];
+        float reveal = 1f; // of the stat that the settings rows below belong to
         for (int i = 0; i < rows.size(); i++) {
+            if (rows.get(i).control() instanceof Row.Item item) reveal = stats.reveal(item.stat());
             boolean setting = tab == STATS && rows.get(i).id().startsWith("sub.");
-            tops[i + 1] = tops[i] + (setting ? Math.round(ROW_H * stats.reveal(rows, i)) : ROW_H);
+            tops[i + 1] = tops[i] + (setting ? Math.round(ROW_H * reveal) : ROW_H);
         }
         return tops;
     }
