@@ -7,7 +7,6 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
-import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.OutputStream;
 import java.net.InetSocketAddress;
@@ -166,25 +165,29 @@ class HardwareSensorPollerLiveTest {
     }
 
     @Test
-    void readCappedReturnsFullBodyUnderLimit() throws IOException {
-        String body = "{\"ok\":true}";
-        String out = HardwareSensorPoller.readCapped(
-                new ByteArrayInputStream(body.getBytes(StandardCharsets.UTF_8)), 1024);
-        assertEquals(body, out);
-    }
-
-    // --- readCapped ---
-
-    @Test
-    void readCappedReturnsNullOverLimit() throws IOException {
-        // The cap is inclusive: exactly maxBytes is accepted, one more is not.
+    void cappedBodyReturnsFullBodyUpToLimit() throws Exception {
         byte[] exact = new byte[1024];
         java.util.Arrays.fill(exact, (byte) 'a');
-        assertEquals(new String(exact, StandardCharsets.UTF_8),
-                HardwareSensorPoller.readCapped(new ByteArrayInputStream(exact), 1024));
-        byte[] over = new byte[1025];
-        java.util.Arrays.fill(over, (byte) 'a');
-        assertNull(HardwareSensorPoller.readCapped(new ByteArrayInputStream(over), 1024));
+        assertArrayEquals(exact, capped(exact, 1024));
+    }
+
+    @Test
+    void cappedBodyReturnsNullOverLimit() throws Exception {
+        assertNull(capped(new byte[1025], 1024));
+    }
+
+    private static byte[] capped(byte[] sent, int max) throws Exception {
+        var body = new HardwareSensorPoller.CappedBody(max);
+        body.onSubscribe(new java.util.concurrent.Flow.Subscription() {
+            public void request(long n) {
+            }
+
+            public void cancel() {
+            }
+        });
+        body.onNext(java.util.List.of(java.nio.ByteBuffer.wrap(sent)));
+        body.onComplete();
+        return body.getBody().toCompletableFuture().get();
     }
 
     private interface Condition {

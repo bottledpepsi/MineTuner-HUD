@@ -10,12 +10,11 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 
 import java.io.ByteArrayOutputStream;
-import java.io.IOException;
-import java.io.InputStream;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.ArrayDeque;
@@ -25,6 +24,12 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CompletionStage;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.Flow;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 
 /**
  * Optional, opt-in bridge to LibreHardwareMonitor's (LHM) built-in "Remote Web
@@ -48,6 +53,8 @@ public final class HardwareSensorPoller {
      * Conservative default per-request timeout.
      */
     private static final Duration REQUEST_TIMEOUT_DEFAULT = Duration.ofMillis(300);
+    /** Time allowed for the body, on top of the request timeout. */
+    private static final long BODY_GRACE_MS = 1000;
     private static volatile HardwareSensorPoller RUNNING;
     private final Thread thread;
     private final String baseUrl;
@@ -198,19 +205,55 @@ public final class HardwareSensorPoller {
     }
 
     /**
-     * Reads the stream fully as UTF-8, but returns null once more than {@code maxBytes}
-     * have been received — bounds the memory a misconfigured base URL can make the
-     * poller buffer. Package-private for HardwareSensorPollerLiveTest.
+     * Collects a body in memory, but completes with null once more than
+     * {@code maxBytes} have been received — bounds what a misconfigured base URL can
+     * make the poller buffer. Package-private for HardwareSensorPollerLiveTest.
      */
-    static String readCapped(InputStream in, int maxBytes) throws IOException {
-        ByteArrayOutputStream out = new ByteArrayOutputStream();
-        byte[] chunk = new byte[8192];
-        int read;
-        while ((read = in.read(chunk)) >= 0) {
-            if (out.size() + read > maxBytes) return null;
-            out.write(chunk, 0, read);
+    static final class CappedBody implements HttpResponse.BodySubscriber<byte[]> {
+        private final int maxBytes;
+        private final ByteArrayOutputStream out = new ByteArrayOutputStream();
+        private final CompletableFuture<byte[]> body = new CompletableFuture<>();
+        private Flow.Subscription subscription;
+
+        CappedBody(int maxBytes) {
+            this.maxBytes = maxBytes;
         }
-        return out.toString(StandardCharsets.UTF_8);
+
+        @Override
+        public CompletionStage<byte[]> getBody() {
+            return body;
+        }
+
+        @Override
+        public void onSubscribe(Flow.Subscription s) {
+            subscription = s;
+            s.request(Long.MAX_VALUE);
+        }
+
+        @Override
+        public void onNext(List<ByteBuffer> buffers) {
+            for (ByteBuffer buffer : buffers) {
+                if (body.isDone()) return;
+                if (out.size() + buffer.remaining() > maxBytes) {
+                    subscription.cancel();
+                    body.complete(null);
+                    return;
+                }
+                byte[] chunk = new byte[buffer.remaining()];
+                buffer.get(chunk);
+                out.write(chunk, 0, chunk.length);
+            }
+        }
+
+        @Override
+        public void onError(Throwable failure) {
+            body.completeExceptionally(failure);
+        }
+
+        @Override
+        public void onComplete() {
+            body.complete(out.toByteArray());
+        }
     }
 
     private void runLoop() {
@@ -264,42 +307,31 @@ public final class HardwareSensorPoller {
             return;
         }
 
-        HttpResponse<InputStream> response;
+        // The request timeout only covers the wait for headers, so the whole exchange
+        // gets its own deadline: a stalled body must not hang the poller.
+        CompletableFuture<HttpResponse<byte[]>> pending = client.sendAsync(request,
+                info -> new CappedBody(MAX_RESPONSE_BYTES));
+        HttpResponse<byte[]> response;
         try {
-            // ofInputStream (not ofString) so the body size can be capped below —
-            // ofString would buffer the entire response in memory before any
-            // check, letting a misconfigured base URL pointing at a large
-            // file/endpoint balloon the poller's heap.
-            response = client.send(request, HttpResponse.BodyHandlers.ofInputStream());
+            response = pending.get(requestTimeout.toMillis() + BODY_GRACE_MS, TimeUnit.MILLISECONDS);
         } catch (InterruptedException interrupted) {
-            // stop() interrupts us to exit promptly. Restore the flag and unwind
-            // WITHOUT treating this as an outage — swallowing it here (the old
-            // catch (Exception) did) delayed shutdown by a full poll interval and
-            // logged a bogus "could not reach" line.
+            // stop() interrupts us to exit promptly; that isn't an outage.
+            pending.cancel(true);
             Thread.currentThread().interrupt();
             return;
-        } catch (IOException networkFailure) {
-            // Covers connection refused (LHM not running / remote web server
-            // off), timeout (hung/slow), unknown host, and anything else
-            // java.net.http can throw for a failed request.
-            logOutageOnce("could not reach " + baseUrl + ": " + networkFailure);
+        } catch (ExecutionException | TimeoutException failure) {
+            pending.cancel(true);
+            logOutageOnce("could not reach " + baseUrl + ": " + failure);
             publish(null);
             return;
         }
 
-        String body;
-        try (InputStream in = response.body()) {
-            if (response.statusCode() != 200) {
-                logOutageOnce("unexpected HTTP " + response.statusCode() + " from " + baseUrl);
-                publish(null);
-                return;
-            }
-            body = readCapped(in, MAX_RESPONSE_BYTES);
-        } catch (IOException readFailure) {
-            logOutageOnce("could not read data.json body: " + readFailure);
+        if (response.statusCode() != 200) {
+            logOutageOnce("unexpected HTTP " + response.statusCode() + " from " + baseUrl);
             publish(null);
             return;
         }
+        String body = response.body() == null ? null : new String(response.body(), StandardCharsets.UTF_8);
         if (body == null) {
             logOutageOnce("data.json from " + baseUrl + " exceeded " + MAX_RESPONSE_BYTES
                     + " bytes; ignoring it (check hardwareSensorBaseUrl)");
