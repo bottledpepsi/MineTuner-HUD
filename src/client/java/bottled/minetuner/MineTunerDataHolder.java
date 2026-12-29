@@ -146,7 +146,7 @@ public final class MineTunerDataHolder {
     // three stats use, full stop. Reset on ClientPlayConnectionEvents.JOIN/DISCONNECT (see
     // MineTunerClient) so a HUD showing "Min FPS: 12" from one world doesn't silently carry
     // over and mislead you about a totally different world/server you've since joined.
-    private static double fpsSum = 0.0;
+    private static double fpsTimeMs = 0.0;
     private static long fpsSampleCount = 0L;
     private static float fpsMin = Float.NaN;
     private static float fpsMax = Float.NaN;
@@ -160,7 +160,7 @@ public final class MineTunerDataHolder {
      * join/disconnect is all this feature calls for.
      */
     public static void resetSessionFpsStats() {
-        fpsSum = 0.0;
+        fpsTimeMs = 0.0;
         fpsSampleCount = 0L;
         fpsMin = Float.NaN;
         fpsMax = Float.NaN;
@@ -199,8 +199,8 @@ public final class MineTunerDataHolder {
      * recordFrametime() right after smoothedFps is computed for that frame, reusing that
      * per-frame hook rather than adding a second one.
      */
-    private static void recordSessionFpsSample(float fpsValue) {
-        fpsSum += fpsValue;
+    private static void recordSessionFpsSample(float fpsValue, float deltaMs) {
+        fpsTimeMs += deltaMs;
         fpsSampleCount++;
         if (Float.isNaN(fpsMin) || fpsValue < fpsMin) fpsMin = fpsValue;
         if (Float.isNaN(fpsMax) || fpsValue > fpsMax) fpsMax = fpsValue;
@@ -210,7 +210,8 @@ public final class MineTunerDataHolder {
      * Running session average FPS, or 0 before the first sample lands.
      */
     public static float getSessionAvgFps() {
-        return fpsSampleCount > 0 ? (float) (fpsSum / fpsSampleCount) : 0f;
+        // Frames over time: averaging per-frame readings would weight fast periods more heavily.
+        return fpsTimeMs > 0 ? (float) (1000.0 * fpsSampleCount / fpsTimeMs) : 0f;
     }
 
     /**
@@ -253,7 +254,7 @@ public final class MineTunerDataHolder {
                 // Feed the running session Avg/Min/Max aggregates from the same true
                 // per-frame FPS value FRAMETIME's smoothing window just computed above,
                 // rather than the coarse fps field (Minecraft's own ~once/sec mc.getFps()).
-                if (smoothedFps > 0f) recordSessionFpsSample(smoothedFps);
+                if (smoothedFps > 0f) recordSessionFpsSample(smoothedFps, deltaMs);
             }
         }
 
