@@ -1,6 +1,7 @@
 package bottled.minetuner;
 
 import bottled.minetuner.benchmark.BenchmarkSession;
+import bottled.minetuner.benchmark.ContextRecorder;
 import bottled.minetuner.command.MineTunerCommand;
 import bottled.minetuner.config.MineTunerConfig;
 import bottled.minetuner.gui.BenchmarkGuiScreen;
@@ -128,7 +129,11 @@ public class MineTunerClient implements ClientModInitializer {
             MineTunerDataHolder.recordFrametime(System.nanoTime());
         });
 
-        ClientChunkEvents.CHUNK_LOAD.register((level, chunk) -> StutterMonitor.chunkLoaded());
+        ClientChunkEvents.CHUNK_LOAD.register((level, chunk) -> {
+            StutterMonitor.chunkLoaded();
+            ContextRecorder.chunkArrived();
+        });
+        ContextRecorder.lookUpCpu();
 
         // Session Avg/Min/Max FPS aggregates reset on every world join/disconnect, so a HUD
         // reading like "Min FPS: 12" from one world/server doesn't silently carry over into a

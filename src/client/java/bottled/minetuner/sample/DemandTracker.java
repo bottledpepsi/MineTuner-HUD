@@ -32,7 +32,11 @@ public final class DemandTracker {
     public static void refresh() {
         SCRATCH.clear();
         fill(SCRATCH, MineTunerConfig.getInstance(), BenchmarkSession.isRecording());
-        if (ContextRecorder.live()) SCRATCH.add(MineTunerConfig.Stat.GPU_USAGE);
+        if (BenchmarkSession.isRecording() || ContextRecorder.live()) {
+            SCRATCH.addAll(EnumSet.of(MineTunerConfig.Stat.CPU, MineTunerConfig.Stat.GPU_USAGE,
+                    MineTunerConfig.Stat.GPU_TEMP, MineTunerConfig.Stat.GPU_CLOCK, MineTunerConfig.Stat.VRAM_USED,
+                    MineTunerConfig.Stat.RENDERED_SECTIONS));
+        }
     }
 
     /** Whether this tick needs a stat; lets a source skip the rest of its group. */

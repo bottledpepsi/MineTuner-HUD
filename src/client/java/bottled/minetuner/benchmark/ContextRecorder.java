@@ -5,6 +5,10 @@ import bottled.minetuner.core.RunContext;
 import bottled.minetuner.sample.sources.EnvironmentInfoSource;
 import com.mojang.blaze3d.systems.RenderSystem;
 import net.minecraft.client.Minecraft;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.MobCategory;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.player.Player;
 
 import java.lang.management.GarbageCollectorMXBean;
 import java.lang.management.ManagementFactory;
@@ -14,6 +18,8 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Deque;
 import java.util.List;
+import java.util.concurrent.CompletableFuture;
+import oshi.ffm.SystemInfo;
 
 /** Once a second of a recording, notes what the frames alone don't say. Render thread only. */
 public final class ContextRecorder {
@@ -26,13 +32,14 @@ public final class ContextRecorder {
     /** One second being gathered: the benchmark and the live buffer each have their own. */
     private static final class Window {
         double ms;
-        long cpuStart = -1, gcCount, gcMs;
+        long cpuStart = -1, gcCount, gcMs, chunks;
 
         void reset() {
             ms = 0;
             cpuStart = threadCpuNanos();
             gcCount = gc(false);
             gcMs = gc(true);
+            chunks = chunkArrivals;
         }
     }
 
@@ -41,8 +48,26 @@ public final class ContextRecorder {
     private static int recordingRun = -1;
     private static boolean live;
     private static double liveClockMs;
+    /** Chunks that have arrived since the game started. */
+    private static long chunkArrivals;
+    private static CompletableFuture<String> cpuName = CompletableFuture.completedFuture("");
 
     private ContextRecorder() {
+    }
+
+    public static void chunkArrived() {
+        chunkArrivals++;
+    }
+
+    /** OSHI's first query is slow, so it runs off the render thread, once, from client start. */
+    public static void lookUpCpu() {
+        cpuName = CompletableFuture.supplyAsync(() ->
+                new SystemInfo().getHardware().getProcessor().getProcessorIdentifier().getName());
+    }
+
+    /** Empty until {@link #lookUpCpu} has finished, or if it failed. */
+    public static String cpuName() {
+        return cpuName.isCompletedExceptionally() ? "" : cpuName.getNow("");
     }
 
     public static boolean live() {
@@ -92,7 +117,7 @@ public final class ContextRecorder {
             if (s.atMs() <= start) continue;
             seconds.add(new RunContext.Second(s.atMs() - start, s.gpu(), s.thread(), s.heapUsedMb(), s.gcPauses(),
                     s.gcPauseMs(), s.entities(), s.chunks(), s.renderDist(), s.simDist(), s.width(), s.height(),
-                    s.shaders(), s.mspt()));
+                    s.shaders(), s.mspt(), s.extra()));
         }
         return new Frozen(frames, new RunContext(seconds, meta()));
     }
@@ -131,14 +156,71 @@ public final class ContextRecorder {
                 mc.options.renderDistance().get(), mc.options.simulationDistance().get(),
                 mc.getWindow().getWidth(), mc.getWindow().getHeight(),
                 shaders == null ? -1 : shaders ? 1 : 0, MineTunerDataHolder.mspt < 0 ? Float.NaN
-                : MineTunerDataHolder.mspt);
+                : MineTunerDataHolder.mspt, extra(mc, window.chunks));
+    }
+
+    private static RunContext.Extra extra(Minecraft mc, long chunksBefore) {
+        int hostiles = 0, passives = 0, items = 0, players = 0, other = 0;
+        if (mc.level != null) {
+            // Once a second, so walking the list costs little.
+            for (Entity entity : mc.level.entitiesForRendering()) {
+                if (entity instanceof Player) players++;
+                else if (entity instanceof ItemEntity) items++;
+                else if (entity.getType().getCategory() == MobCategory.MONSTER) hostiles++;
+                else if (entity.getType().getCategory() != MobCategory.MISC) passives++;
+                else other++;
+            }
+        }
+        double cpu = MineTunerDataHolder.cpuPercent;
+        return new RunContext.Extra(
+                reading(MineTunerDataHolder.gpuTempC), reading(MineTunerDataHolder.gpuClockMhz),
+                reading(MineTunerDataHolder.vramUsedMb), reading(MineTunerDataHolder.vramMaxMb),
+                cpu < 0 ? Float.NaN : (float) (cpu / 100),
+                mc.level == null ? Float.NaN : MineTunerDataHolder.renderedSections,
+                chunkArrivals - chunksBefore,
+                hostiles, passives, items, players, other,
+                particles(mc),
+                mc.level == null ? Float.NaN : mc.level.isThundering() ? 2 : mc.level.isRaining() ? 1 : 0,
+                fov(mc),
+                Math.round(mc.getWindow().getWidth() / (float) Math.max(1, mc.getWindow().getGuiScaledWidth())),
+                mc.options.entityDistanceScaling().get().floatValue(),
+                mc.options.particles().get().ordinal());
+    }
+
+    private static float reading(double value) {
+        return value < 0 ? Float.NaN : (float) value;
+    }
+
+    // shortcut: these two names could not be checked against the game's source, so they are looked up
+    // by reflection and read as unknown if missing. Call them directly once a build confirms them.
+
+    /** The particle engine reports its count as text. */
+    private static float particles(Minecraft mc) {
+        try {
+            Object count = mc.particleEngine.getClass().getMethod("countParticles").invoke(mc.particleEngine);
+            return Float.parseFloat(String.valueOf(count));
+        } catch (ReflectiveOperationException | NumberFormatException e) {
+            return Float.NaN;
+        }
+    }
+
+    private static float fov(Minecraft mc) {
+        try {
+            Object option = mc.options.getClass().getMethod("fov").invoke(mc.options);
+            Object value = option.getClass().getMethod("get").invoke(option);
+            return value instanceof Number n ? n.floatValue() : Float.NaN;
+        } catch (ReflectiveOperationException e) {
+            return Float.NaN;
+        }
     }
 
     private static RunContext.Meta meta() {
         Minecraft mc = Minecraft.getInstance();
         int limit = mc.options.framerateLimit().get();
-        return new RunContext.Meta(RenderSystem.getDevice().getDeviceInfo().name(), "",
+        return new RunContext.Meta(RenderSystem.getDevice().getDeviceInfo().name(), cpuName(),
                 (int) (Runtime.getRuntime().maxMemory() / (1024 * 1024)),
-                limit >= 260 ? 0 : limit, mc.options.enableVsync().get()); // 260 is the slider's "unlimited"
+                limit >= 260 ? 0 : limit, mc.options.enableVsync().get(), // 260 is the slider's "unlimited"
+                (int) (((com.sun.management.OperatingSystemMXBean) ManagementFactory.getOperatingSystemMXBean())
+                        .getTotalMemorySize() / (1024 * 1024)));
     }
 }

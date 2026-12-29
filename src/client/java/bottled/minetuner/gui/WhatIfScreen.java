@@ -23,7 +23,6 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.resources.language.I18n;
 import net.minecraft.network.chat.Component;
-import oshi.ffm.SystemInfo;
 
 import java.io.IOException;
 import java.nio.file.Path;
@@ -58,8 +57,6 @@ public class WhatIfScreen extends Screen {
     /** One choice for a hardware row. */
     private record Speed(String label, float speed) {
     }
-
-    private static CompletableFuture<String> cpuName;
 
     private final long openedAt = System.nanoTime();
     private final List<Source> sources = new ArrayList<>();
@@ -104,11 +101,6 @@ public class WhatIfScreen extends Screen {
             parts = HardwareList.load(folder().resolve("hardware.csv"));
         } catch (IOException e) {
             MineTunerMod.LOGGER.warn("Could not read hardware.csv: {}", e.getMessage());
-        }
-        if (cpuName == null) {
-            // OSHI's first query is slow, so it stays off the render thread.
-            cpuName = CompletableFuture.supplyAsync(() ->
-                    new SystemInfo().getHardware().getProcessor().getProcessorIdentifier().getName());
         }
         listSources();
         for (int i = 0; i < sources.size(); i++) {
@@ -265,7 +257,7 @@ public class WhatIfScreen extends Screen {
     private List<Speed> speeds(String kind) {
         List<Speed> out = new ArrayList<>();
         for (float s : SPEEDS) out.add(new Speed(s == 0 ? text("unchanged") : text("times", s), s));
-        String current = kind.equals("cpu") ? cpuName.getNow("")
+        String current = kind.equals("cpu") ? ContextRecorder.cpuName()
                 : data != null && data.context().meta() != null ? data.context().meta().gpu()
                 : RenderSystem.getDevice().getDeviceInfo().name();
         HardwareList.match(parts, kind, current).ifPresent(now -> {
