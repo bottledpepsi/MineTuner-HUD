@@ -1249,7 +1249,7 @@ public class MineTunerConfig {
 
             for (Stat s : Stat.values()) {
                 statEnabled.putIfAbsent(s.name(), false);
-                if (!statOrder.contains(s.name())) statOrder.add(s.name());
+                if (ordered.add(s)) statOrder.add(s.name());
                 StatSettings ss = statSettings.computeIfAbsent(s.name(),
                         k -> {
                             StatSettings fresh = new StatSettings();
@@ -1258,12 +1258,14 @@ public class MineTunerConfig {
                         });
                 if (ss.graphStyle == null) ss.graphStyle = new GraphStyle();
             }
-            // Built once, not per-stat: defaultThresholds() allocates a whole new
-            // map every call, so calling it inside the loop below would
-            // rebuild the whole thing for every missing entry.
-            Map<String, ThresholdSettings> defaults = defaultThresholds();
+            // Only if something is missing, and at most once: the entries go into this list's map.
+            Map<String, ThresholdSettings> defaults = null;
             for (Stat s : THRESHOLD_STATS) {
-                statThresholds.computeIfAbsent(s.name(), defaults::get)
+                if (statThresholds.get(s.name()) == null) {
+                    if (defaults == null) defaults = defaultThresholds();
+                    statThresholds.put(s.name(), defaults.get(s.name()));
+                }
+                statThresholds.get(s.name())
                         .normalize(StatRegistry.get(s).higherIsBetter());
             }
         }
