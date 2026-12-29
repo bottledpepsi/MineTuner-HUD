@@ -394,7 +394,7 @@ public final class HardwareSensorPoller {
                 String id = sensorIdEl.getAsString();
                 String type = sensorTypeFromId(id);
                 String text = getString(node, "Text");
-                if (type != null && text != null) {
+                if (type != null && text != null && isReadType(type)) {
                     int slot = slot(type, text.toLowerCase(Locale.ROOT));
                     Double value = slot < 0 ? null : parseLeadingNumber(getString(node, "Value"));
                     if (value != null) {
@@ -427,6 +427,12 @@ public final class HardwareSensorPoller {
     }
 
     /** Where a sensor goes in a reading, or -1 if it isn't one MineTuner shows. */
+    /** Whether {@link #slot} has any use for sensors of this type. */
+    private static boolean isReadType(String type) {
+        return type.equalsIgnoreCase("temperature") || type.equalsIgnoreCase("clock")
+                || type.equalsIgnoreCase("load") || type.equalsIgnoreCase("smalldata");
+    }
+
     private static int slot(String type, String text) {
         if (text.contains("gpu core")) {
             if (type.equalsIgnoreCase("temperature")) return 0;
