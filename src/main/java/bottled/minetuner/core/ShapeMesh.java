@@ -88,7 +88,7 @@ public final class ShapeMesh {
         float h = width / 2f;
         if (h <= 0f) return;
         float dx = x1 - x0, dy = y1 - y0;
-        float len = (float) Math.hypot(dx, dy);
+        float len = (float) Math.sqrt(dx * dx + dy * dy);
         float tx = len < 1e-4f ? 1f : dx / len, ty = len < 1e-4f ? 0f : dy / len;
         float e = h + PAD, k = e / h;
         float nx = -ty * e, ny = tx * e;
