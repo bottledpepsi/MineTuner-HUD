@@ -106,6 +106,8 @@
   "stat.minetuner.vram_used": "VRAM Used",
   "minetuner.stat.tps": "TPS: %s",
   "minetuner.label.tps": "TPS",
+  "minetuner.stat.tps_target": "Target TPS: %s",
+  "minetuner.label.tps_target": "Target TPS",
   "minetuner.stat.mspt": "MSPT: %s",
   "minetuner.label.mspt": "MSPT",
   "minetuner.stat.fps": "FPS: %s",

@@ -674,7 +674,8 @@ public final class MineTunerDataHolder {
     }
 
     public static String getFormattedTps(int decimals) {
-        return t("minetuner.stat.tps", fmt(getTps(), decimals));
+        // Without a local server only the target tick rate is known, so don't call it TPS.
+        return t(mspt >= 0f ? "minetuner.stat.tps" : "minetuner.stat.tps_target", fmt(getTps(), decimals));
     }
 
     /**
