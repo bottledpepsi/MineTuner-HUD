@@ -21,6 +21,7 @@ import net.minecraft.network.chat.Component;
 
 import java.io.IOException;
 import java.nio.file.Path;
+import java.util.HashMap;
 import java.util.Arrays;
 import java.util.concurrent.CompletableFuture;
 import java.util.List;
@@ -57,7 +58,8 @@ public class CompareScreen extends Screen {
     private static final int TAB_W = 56;
 
     /** {@code graphs} has a bit set for each of {@link #GRAPHS} that has at least one reading. */
-    private record Run(float[] frames, float[][] readings, double totalMs, Map<String, Float> values, int graphs) {
+    private record Run(float[] frames, float[][] readings, double totalMs, Map<String, Float> values, int graphs,
+                       Map<String, String> shown) {
     }
 
     /** The graphs on offer for each combination of CPU (bit 0) and GPU (bit 1) readings. */
@@ -69,6 +71,7 @@ public class CompareScreen extends Screen {
 
     private List<Path> saved = List.of();
     private final int[] picked = new int[2];
+    private final String[] labels = new String[2];
     private final Run[] runs = new Run[2];
     @SuppressWarnings("unchecked")
     private final CompletableFuture<Run>[] loading = new CompletableFuture[2];
@@ -97,6 +100,7 @@ public class CompareScreen extends Screen {
         zoom = ZoomWindow.ALL;
         runs[slot] = NOTHING;
         Path path = saved.get(picked[slot]);
+        labels[slot] = BenchmarkRuns.label(path);
         // A long run is megabytes of text, too much to parse between two frames.
         loading[slot] = CompletableFuture.supplyAsync(() -> read(path));
     }
@@ -125,14 +129,17 @@ public class CompareScreen extends Screen {
         for (int i = 0; i < readings.length; i++) {
             if (hasReading(readings[i])) graphs |= 1 << i;
         }
-        return new Run(frames, readings, total, Map.of(
+        Map<String, Float> values = Map.of(
                 "avg_fps", FpsMath.averageFps(frames),
                 "one_pct_low", lows.low1Pct(),
                 "point_one_pct_low", lows.low01Pct(),
                 "average", frames.length == 0 ? Float.NaN : (float) (total / frames.length),
                 "longest", longest,
                 "length", (float) (total / 1000.0),
-                "frames", (float) frames.length), graphs);
+                "frames", (float) frames.length);
+        Map<String, String> shown = new HashMap<>();
+        values.forEach((key, value) -> shown.put(key, number(key, value)));
+        return new Run(frames, readings, total, values, graphs, shown);
     }
 
     /** Takes in any run that has finished loading. */
@@ -235,11 +242,9 @@ public class CompareScreen extends Screen {
                 Ui.isOver(mx, my, x + 12, y, Ui.CONTROL_H, Ui.CONTROL_H));
         Ui.button(g, font, ">", nextX, y, Ui.CONTROL_H, Ui.CONTROL_H,
                 Ui.isOver(mx, my, nextX, y, Ui.CONTROL_H, Ui.CONTROL_H));
-        String name = I18n.get("gui.minetuner.compare.run_" + (slot == 0 ? "a" : "b"),
-                BenchmarkRuns.label(saved.get(picked[slot])));
-        Map<String, Float> values = runs[slot].values();
-        name = I18n.get("gui.minetuner.compare.run_details", name, number("length", values.get("length")),
-                number("avg_fps", values.get("avg_fps")));
+        String name = I18n.get("gui.minetuner.compare.run_" + (slot == 0 ? "a" : "b"), labels[slot]);
+        Map<String, String> shown = runs[slot].shown();
+        name = I18n.get("gui.minetuner.compare.run_details", name, shown.get("length"), shown.get("avg_fps"));
         Ui.centered(g, font, name, x + 12 + (pickerW() - 12) / 2, y + 4, pickerW() - 52, ModernPalette.VALUE);
     }
 
@@ -273,7 +278,7 @@ public class CompareScreen extends Screen {
         Ui.text(g, font, text(stat.key()), x + 4, y, NAME_W - 4, ModernPalette.LABEL);
         for (int slot = 0; slot < 2; slot++) {
             int cx = x + NAME_W + column * slot;
-            String shown = number(stat.key(), slot == 0 ? first : second) + stat.unit();
+            String shown = runs[slot].shown().get(stat.key()) + stat.unit();
             Ui.text(g, font, shown, cx + 2, y, column - 4, ModernPalette.VALUE);
             if (slot == winner) {
                 HudShapes.roundedRect(g, cx + 2, y + 9, Math.min(column - 4, HudText.width(font, shown)), 1, 0,
