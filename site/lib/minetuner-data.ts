@@ -230,7 +230,7 @@ export const ALL_STATS: StatEntry[] = [
     sampleValue: '19.9',
     sampleNumeric: 19.9,
     goodMin: 18,
-    warnMin: 15,
+    warnMin: 14,
   },
   {
     id: 'mspt',

@@ -78,7 +78,7 @@ export function tryParseTokenBody(
 
       const eqIdx = trimmed.indexOf('=');
       if (eqIdx === -1) {
-        if (!/^\d+$/.test(trimmed)) {
+        if (!/^\+?\d+$/.test(trimmed)) {
           return { warning: { raw, reason: `Invalid decimal modifier "${trimmed}".` } };
         }
         const n = Number.parseInt(trimmed, 10);
@@ -94,15 +94,16 @@ export function tryParseTokenBody(
         const val = trimmed.slice(eqIdx + 1).trim();
 
         if (key === 'graph') {
-          if (val !== 'true' && val !== 'false') {
+          const flag = val.toLowerCase();
+          if (flag !== 'true' && flag !== 'false') {
             return {
               warning: { raw, reason: `graph= expects "true" or "false". Got "${val}".` },
             };
           }
-          if (val === 'true' && !stat.graph) {
+          if (flag === 'true' && !stat.graph) {
             return { warning: { raw, reason: `${stat.label} does not support graphs.` } };
           }
-          graph = val === 'true';
+          graph = flag === 'true';
         } else if (key === 'color') {
           const expanded = expandHexColor(val);
           if (!expanded) {
