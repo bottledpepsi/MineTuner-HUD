@@ -991,11 +991,12 @@ public final class MineTunerDataHolder {
     }
 
     public static String getFormattedDistanceFromSpawn(int decimals) {
-        return t("minetuner.stat.distance_from_spawn", fmt(distanceFromSpawn, decimals));
+        // Negative means spawn is in another dimension: skip the line.
+        return distanceFromSpawn < 0 ? "" : t("minetuner.stat.distance_from_spawn", fmt(distanceFromSpawn, decimals));
     }
 
     public static String getRawDistanceFromSpawn(int decimals) {
-        return fmt(distanceFromSpawn, decimals);
+        return distanceFromSpawn < 0 ? "N/A" : fmt(distanceFromSpawn, decimals);
     }
 
     /**
