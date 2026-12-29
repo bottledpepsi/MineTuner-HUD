@@ -22,7 +22,7 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.resources.language.I18n;
 import net.minecraft.network.chat.Component;
-import oshi.SystemInfo;
+import oshi.ffm.SystemInfo;
 
 import java.io.IOException;
 import java.nio.file.Path;
