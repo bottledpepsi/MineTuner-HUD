@@ -42,6 +42,8 @@ class ProjectorTest {
         var result = Projector.project(frames(3000, 10), context(30, 10, .95f, .55f, 0, 0), gpu(2));
         assertEquals(10 * .55f / .95f, result.frames()[0], 1e-4);
         assertEquals(Projector.Quality.ROUGH, result.quality());
+        assertEquals(.55f, result.load()[0], 1e-4);
+        assertEquals(.95f, result.estimatedLoad()[0], 1e-4);
     }
 
     @Test

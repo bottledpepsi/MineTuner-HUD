@@ -5,6 +5,7 @@ import bottled.minetuner.benchmark.BenchmarkSession;
 import bottled.minetuner.benchmark.ContextRecorder;
 import bottled.minetuner.core.BenchmarkRuns;
 import bottled.minetuner.core.Calibration;
+import bottled.minetuner.core.Controls;
 import bottled.minetuner.core.HardwareList;
 import bottled.minetuner.core.ModernPalette;
 import bottled.minetuner.core.Projector;
@@ -27,6 +28,7 @@ import oshi.ffm.SystemInfo;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.CompletableFuture;
@@ -43,6 +45,8 @@ public class WhatIfScreen extends Screen {
             {3840, 2160}};
     private static final int[] CAPS = {0, -1, 30, 60, 120, 144, 165, 240};
     private static final int[] HEAPS = {0, 2048, 4096, 6144, 8192, 12288, 16384};
+    private static final String[] GRAPHS = {"frametime", "cpu", "fps"};
+    private static final int TABS_W = 150;
     private static final String[] BUTTONS = {"reset", "save", "load", "copy", "paste", "export", "measure", "live"};
 
     private record Data(float[] frames, RunContext context, Projector.Stats stats, double totalMs) {
@@ -71,6 +75,7 @@ public class WhatIfScreen extends Screen {
     private List<Scenario> saved = new ArrayList<>();
     private List<HardwareList.Part> parts = List.of();
     private int loaded = -1;
+    private int graph;
     private Source before;
     private String message = "";
     private boolean writable = true;
@@ -531,20 +536,27 @@ public class WhatIfScreen extends Screen {
         }
         Ui.surface(g, x(), y, w(), h, false, false);
         double from = zoom.start() * data.totalMs(), span = zoom.span() * data.totalMs();
-        Object key = List.of(System.identityHashCode(data), System.identityHashCode(result), from, span, plotW);
+        Object key = List.of(System.identityHashCode(data), System.identityHashCode(result), graph, from, span, plotW);
         if (!key.equals(columnsKey)) {
             columnsKey = key;
-            originalColumns = BenchmarkRuns.columns(data.frames(), from, span, plotW);
+            boolean estimated = result != null && result.quality() != Projector.Quality.NONE;
+            // Recorded load doesn't depend on the scenario, but it arrives with the first projection.
+            originalColumns = graph != 1 ? columns(data.frames(), data.frames(), from, span)
+                    : result == null ? new float[0] : columns(result.load(), data.frames(), from, span);
             // Laid over the original's time axis, so the same moment is in the same place.
-            estimateColumns = result == null || result.quality() == Projector.Quality.NONE ? new float[0]
-                    : BenchmarkRuns.columns(result.frames(), data.frames(), from, span, plotW);
+            estimateColumns = !estimated ? new float[0]
+                    : columns(graph == 1 ? result.estimatedLoad() : result.frames(), data.frames(), from, span);
             peak = 1;
             for (float v : originalColumns) if (v > peak) peak = v;
             for (float v : estimateColumns) if (v > peak) peak = v;
+            if (graph == 1) peak = 100;
         }
-        Ui.text(g, font, text("axis", String.format(Locale.ROOT, "%.1f", peak)), plotX, y + 2, plotW,
-                ModernPalette.LABEL);
-        int top = y + 13, plotH = h - 20;
+        String axis = graph == 1 ? text("axis.cpu")
+                : text("axis." + GRAPHS[graph], String.format(Locale.ROOT, "%.1f", peak));
+        Ui.text(g, font, axis, plotX, y + 6, plotW - TABS_W - GAP, ModernPalette.LABEL);
+        Ui.segmented(g, font, "whatif.graph", Arrays.stream(GRAPHS).map(name -> text("graph." + name)).toList(),
+                graph, tabsX(), y + 2, TABS_W);
+        int top = y + 21, plotH = h - 28;
         HudShapes.plot(g, originalColumns, peak, plotX, top, plotW, plotH, ORIGINAL);
         HudShapes.plot(g, estimateColumns, peak, plotX, top, plotW, plotH, ESTIMATE);
         // What held each second back.
@@ -558,6 +570,21 @@ public class WhatIfScreen extends Screen {
             if (right > left) HudShapes.roundedRect(g, left, y + h - 5, right - left, 3, 0, color);
             start = s.atMs();
         }
+    }
+
+    /**
+     * The graphed value of each column. A column keeps its highest value, so for FPS the longest frame is taken
+     * first and turned into its frame rate, which is the column's lowest.
+     */
+    private float[] columns(float[] values, float[] frames, double from, double span) {
+        float[] out = BenchmarkRuns.columns(values, frames, from, span, plotW);
+        if (graph == 1) for (int i = 0; i < out.length; i++) out[i] *= 100;
+        if (graph == 2) for (int i = 0; i < out.length; i++) out[i] = 1000 / out[i];
+        return out;
+    }
+
+    private int tabsX() {
+        return x() + w() - 2 - TABS_W;
     }
 
     // --- Input ---
@@ -597,6 +624,10 @@ public class WhatIfScreen extends Screen {
             }
         }
         if (!sources.isEmpty()) {
+            if (plotBottom > plotTop && Ui.isOver(mx, my, tabsX(), plotTop + 2, TABS_W, Ui.CONTROL_H)) {
+                graph = Controls.segmentAt(mx, tabsX(), TABS_W, GRAPHS.length);
+                return true;
+            }
             if (Ui.isOver(mx, my, x(), pickerY(), Ui.CONTROL_H, Ui.CONTROL_H)) {
                 pick(picked + 1); // left is older: the list runs newest first
                 return true;

@@ -4,6 +4,7 @@
 - What-If: estimate how a recorded run would have gone with a faster or slower GPU or CPU, another resolution, a frame limit or more memory. Open it from the benchmark or compare screen, or bind a key. Results are estimates, not a simulation of the hardware, and the factors have not yet been checked against real recordings.
 - What-If can time a settings change from a run recorded before it and one recorded after it on the same spot, then apply it to other runs on that graphics card.
 - What-If scenarios can be saved and shared as codes, and an estimate can be saved as a run to compare. Measured changes are not put in codes.
+- The What-If graph switches between frametime, render thread load and FPS.
 - What-If lists parts by name if you write `minetuner/hardware.csv` in the game folder, one `gpu,Name,score` or `cpu,Name,score` per line. Scores only need to be relative to each other. The mod ships none.
 - Saved benchmarks now include `context.csv` and `meta.json`: GPU and render thread load, memory, collection pauses and the settings in use. Load estimates need GPU sensors turned on while recording.
 - 28 stats. Settings and environment: render_dist, sim_dist, server_view, resolution, shaders, mods, mc_version, loader, java, os. Movement and player: sprinting, sneaking, move_state, vehicle, mount_hp, attack_cd, break_progress, absorption, xp_next, xp_total, effects, deaths_session. Items: durability, armor_dur, offhand, stack_size, empty_slots, cooldowns.

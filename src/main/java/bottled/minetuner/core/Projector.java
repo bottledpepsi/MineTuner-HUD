@@ -28,8 +28,13 @@ public final class Projector {
         }
     }
 
-    /** {@code reason} names the weakest input, or is empty. {@code slow} and {@code fast} bound the range. */
-    public record Result(float[] frames, Stats mid, Stats slow, Stats fast, Quality quality, String reason) {
+    /**
+     * {@code reason} names the weakest input, or is empty. {@code slow} and {@code fast} bound the range.
+     * {@code load} and {@code estimatedLoad} are the render thread's busy share (0 to 1) in each frame,
+     * recorded and estimated. {@code NaN} where unknown.
+     */
+    public record Result(float[] frames, Stats mid, Stats slow, Stats fast, Quality quality, String reason,
+                         float[] load, float[] estimatedLoad) {
     }
 
     private Projector() {
@@ -54,6 +59,7 @@ public final class Projector {
         }
 
         float[][] out = new float[SPREAD.length][frames.length];
+        float[] load = new float[frames.length], estimatedLoad = new float[frames.length];
         double total = 0, missing = 0, capped = 0, time = 0;
         int j = 0;
         for (int i = 0; i < frames.length; i++) {
@@ -85,6 +91,9 @@ public final class Projector {
                 if (newPeriod > 0 && (s.fpsCap() != 0 || value != ms)) value = Math.max(value, newPeriod);
                 out[v][i] = (float) value;
             }
+            load[i] = c;
+            // The same work, scaled, over the new frame length.
+            estimatedLoad[i] = (float) Math.min(1, c * cpu * ms / out[0][i]);
         }
 
         boolean moreHeap = meta != null && s.heapMb() > meta.heapMaxMb();
@@ -125,7 +134,8 @@ public final class Projector {
             quality = Quality.FAIR;
             reason = "short";
         }
-        return new Result(out[0], Stats.of(out[0]), Stats.of(slow), Stats.of(fast), quality, reason);
+        return new Result(out[0], Stats.of(out[0]), Stats.of(slow), Stats.of(fast), quality, reason,
+                load, estimatedLoad);
     }
 
     /**
