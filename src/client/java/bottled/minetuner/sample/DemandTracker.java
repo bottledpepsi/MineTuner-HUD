@@ -33,6 +33,11 @@ public final class DemandTracker {
         fill(SCRATCH, MineTunerConfig.getInstance(), BenchmarkSession.isRecording());
     }
 
+    /** Whether this tick needs a stat; lets a source skip the rest of its group. */
+    public static boolean needs(MineTunerConfig.Stat stat) {
+        return SCRATCH.contains(stat);
+    }
+
     /** The set made by the last {@link #refresh}. The next one rewrites it, so don't keep it. */
     public static Set<MineTunerConfig.Stat> currentDemand() {
         return SCRATCH;

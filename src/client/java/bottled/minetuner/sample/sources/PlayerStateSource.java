@@ -3,6 +3,7 @@ package bottled.minetuner.sample.sources;
 import bottled.minetuner.MineTunerDataHolder;
 import bottled.minetuner.config.MineTunerConfig.Stat;
 import bottled.minetuner.core.PlayerMath;
+import bottled.minetuner.sample.DemandTracker;
 import bottled.minetuner.sample.Cadence;
 import bottled.minetuner.sample.SamplingContext;
 import bottled.minetuner.sample.StatSource;
@@ -54,9 +55,13 @@ public final class PlayerStateSource implements StatSource {
         put(Stat.MOVE_STATE, move == null ? null : I18n.get("minetuner.move." + move));
 
         var vehicle = player.getVehicle();
-        put(Stat.VEHICLE, vehicle == null ? null : vehicle.getName().getString());
-        put(Stat.MOUNT_HP, vehicle instanceof LivingEntity mount
-                ? (int) Math.ceil(mount.getHealth()) + "/" + (int) Math.ceil(mount.getMaxHealth()) : null);
+        if (DemandTracker.needs(Stat.VEHICLE)) {
+            put(Stat.VEHICLE, vehicle == null ? null : vehicle.getName().getString());
+        }
+        if (DemandTracker.needs(Stat.MOUNT_HP)) {
+            put(Stat.MOUNT_HP, vehicle instanceof LivingEntity mount
+                    ? (int) Math.ceil(mount.getHealth()) + "/" + (int) Math.ceil(mount.getMaxHealth()) : null);
+        }
 
         put(Stat.ATTACK_CD, 100.0 * player.getAttackStrengthScale(0f));
         var mode = ctx.mc().gameMode;
@@ -66,8 +71,12 @@ public final class PlayerStateSource implements StatSource {
         put(Stat.ABSORPTION, (double) player.getAbsorptionAmount());
         int needed = player.getXpNeededForNextLevel();
         put(Stat.XP_NEXT, Math.max(0, needed - Math.round(player.experienceProgress * needed)));
-        put(Stat.XP_TOTAL, PlayerMath.totalXp(player.experienceLevel, player.experienceProgress, needed));
-        put(Stat.EFFECTS, effects(player.getActiveEffects()));
+        if (DemandTracker.needs(Stat.XP_TOTAL)) {
+            put(Stat.XP_TOTAL, PlayerMath.totalXp(player.experienceLevel, player.experienceProgress, needed));
+        }
+        if (DemandTracker.needs(Stat.EFFECTS)) {
+            put(Stat.EFFECTS, effects(player.getActiveEffects()));
+        }
         put(Stat.DEATHS_SESSION, MineTunerDataHolder.deathsSession);
     }
 
