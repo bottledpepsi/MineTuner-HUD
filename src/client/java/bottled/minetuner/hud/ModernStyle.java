@@ -25,7 +25,9 @@ final class ModernStyle implements HudStyle {
 
     static final ModernStyle INSTANCE = new ModernStyle();
 
-    private record Measured(ModernLayout layout, ModernLayout.Card card) {
+    /** The layout and, so that draw() needn't cut them out again, each row's text. */
+    private record Measured(ModernLayout layout, ModernLayout.Card card,
+                            List<String[]> shown, List<Header> headers) {
     }
 
     /** What size() worked out, for the draw() that follows it in the same frame. */
@@ -90,6 +92,8 @@ final class ModernStyle implements HudStyle {
         List<ModernLayout.Row> rows = new ArrayList<>(cache.rowKinds().size());
         int textIndex = 0;
         int graphIndex = 0;
+        List<String[]> texts = new ArrayList<>();
+        List<Header> headers = new ArrayList<>();
         if (cache.rowKinds().isEmpty()) {
             int width = font.width(label(layout, emptyText(cfg))) * zoom(layout, false);
             rows.add(ModernLayout.Row.text(new int[]{width}, false));
@@ -99,9 +103,10 @@ final class ModernStyle implements HudStyle {
                 MineTunerConfig.GraphStyle style = cache.graphEntries().get(graphIndex++).style();
                 int graph = graphIndex - 1;
                 int width = layout.px(style.width * 2f);
+                Header header = Header.of(cache.graphEntries().get(graph).label());
+                headers.add(header);
                 if (headerHeight(layout, style) > 0) {
                     // The text above the plot must fit inside the card too.
-                    Header header = Header.of(cache.graphEntries().get(graph).label());
                     int valueWidth = HudMotion.reservedWidth(cache.listId(), -1, graph,
                             font.width(value(layout, header.value())) * zoom(layout, true), now);
                     int nameWidth = header.name().isEmpty() ? 0
@@ -115,9 +120,12 @@ final class ModernStyle implements HudStyle {
             List<TemplateEngine.ColoredRun> runs = cache.runs().get(textIndex);
             boolean columns = isColumns(runs, cfg);
             int[] widths = new int[runs.size()];
+            String[] rowTexts = new String[runs.size()];
+            texts.add(rowTexts);
             for (int i = 0; i < widths.length; i++) {
                 TemplateEngine.ColoredRun run = runs.get(i);
                 String shown = display(run, columns);
+                rowTexts[i] = shown;
                 widths[i] = font.width(run.value() ? value(layout, shown) : label(layout, shown))
                         * zoom(layout, run.value());
                 if (run.value()) {
@@ -127,7 +135,7 @@ final class ModernStyle implements HudStyle {
             rows.add(ModernLayout.Row.text(widths, columns));
             textIndex++;
         }
-        return new Measured(layout, layout.place(rows));
+        return new Measured(layout, layout.place(rows), texts, headers);
     }
 
     @Override
@@ -195,7 +203,8 @@ final class ModernStyle implements HudStyle {
         for (int row = 0; row < cache.rowKinds().size(); row++) {
             int top = card.rowTop()[row];
             if (cache.rowKinds().get(row) == LineCache.RowKind.GRAPH) {
-                drawGraph(graphics, font, layout, cache.graphEntries().get(graphIndex++),
+                Header header = measured.headers().get(graphIndex);
+                drawGraph(graphics, font, layout, cache.graphEntries().get(graphIndex++), header,
                         layout.padding, top, card.contentWidth(), card.rowHeight()[row], shadow, labelColor(cfg));
                 continue;
             }
@@ -206,9 +215,8 @@ final class ModernStyle implements HudStyle {
                     : layout.baseline(top, card.rowHeight()[row]);
             for (int i = 0; i < runs.size(); i++) {
                 TemplateEngine.ColoredRun run = runs.get(i);
-                Component shown = run.value()
-                        ? value(layout, display(run, columns))
-                        : label(layout, display(run, columns));
+                String text = measured.shown().get(textIndex)[i];
+                Component shown = run.value() ? value(layout, text) : label(layout, text);
                 int color = run.value() ? valueColor(cfg, cache, run, textIndex, i, animate, now)
                         : labelColor(cfg);
                 int zoom = zoom(layout, run.value());
@@ -289,14 +297,14 @@ final class ModernStyle implements HudStyle {
     }
 
     private static void drawGraph(GuiGraphicsExtractor graphics, Font font, ModernLayout layout,
-                                  LineCache.GraphEntry entry, int x, int y, int w, int h,
+                                  LineCache.GraphEntry entry, Header header, int x, int y, int w, int h,
                                   int shadow, int labelColor) {
         MineTunerConfig.GraphStyle style = entry.style();
         ShapeMesh mesh = new ShapeMesh();
-        int header = headerHeight(layout, style);
+        int headerSpace = headerHeight(layout, style);
         int headerY = y;
-        y += header;
-        h -= header;
+        y += headerSpace;
+        h -= headerSpace;
         if (style.showPanelBackground) {
             mesh.roundedRect(x, y, w, h, layout.innerRadius, 0x14FFFFFF);
         }
@@ -379,18 +387,17 @@ final class ModernStyle implements HudStyle {
         }
         ShapeElement.submit(graphics, mesh);
 
-        if (header == 0) return;
-        drawHeader(graphics, font, layout, entry, data, x, headerY, w, shadow, labelColor);
+        if (headerSpace == 0) return;
+        drawHeader(graphics, font, layout, entry, header, data, x, headerY, w, shadow, labelColor);
     }
 
     /** Name on the left, current value on the right, and the range between them if asked for. */
     private static void drawHeader(GuiGraphicsExtractor graphics, Font font, ModernLayout layout,
-                                   LineCache.GraphEntry entry, GraphData data, int x, int y, int w,
+                                   LineCache.GraphEntry entry, Header header, GraphData data, int x, int y, int w,
                                    int shadow, int labelColor) {
         int valueZoom = zoom(layout, true);
         int labelZoom = zoom(layout, false);
         int baseline = y + (vanilla() ? 7 * valueZoom : Math.round(layout.valuePx * 0.727f));
-        Header header = Header.of(entry.label());
         Component current = value(layout, header.value());
         int currentWidth = font.width(current) * valueZoom;
         // Without a name the value leads, and the range goes on the right.
