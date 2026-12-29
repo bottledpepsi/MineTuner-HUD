@@ -208,12 +208,18 @@ final class Ui {
 
     static void centered(GuiGraphicsExtractor g, Font font, String text, int centerX, int y, int max,
                          int color) {
-        String shown = fit(font, text, max);
-        HudText.draw(g, font, shown, centerX - HudText.width(font, shown) / 2, y, color, false);
+        int full = HudText.width(font, text);
+        // Text that fits has already been measured; only a shortened one needs measuring again.
+        String shown = full <= max ? text : shorten(font, text, max);
+        int width = full <= max ? full : HudText.width(font, shown);
+        HudText.draw(g, font, shown, centerX - width / 2, y, color, false);
     }
 
     private static String fit(Font font, String text, int max) {
-        if (HudText.width(font, text) <= max) return text;
+        return HudText.width(font, text) <= max ? text : shorten(font, text, max);
+    }
+
+    private static String shorten(Font font, String text, int max) {
         // Width only grows with length, so the longest prefix that fits can be searched for.
         int fits = 0, tooLong = text.length();
         while (fits < tooLong) {
