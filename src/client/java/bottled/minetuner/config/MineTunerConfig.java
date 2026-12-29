@@ -1267,8 +1267,8 @@ public class MineTunerConfig {
             if (snapY == null) snapY = SnapY.NONE;
             if (style == null) style = ListStyle.LEGACY;
             textScale = Sanitize.clamp(textScale, textScaleMin, textScaleMax, 1.0f);
-            paddingX = Math.max(0, paddingX);
-            paddingY = Math.max(0, paddingY);
+            paddingX = Sanitize.clamp(paddingX, 0, ListTheme.MAX_PADDING);
+            paddingY = Sanitize.clamp(paddingY, 0, ListTheme.MAX_PADDING);
             anchorFracX = Sanitize.clamp(anchorFracX, 0.0, 1.0, 0.01);
             anchorFracY = Sanitize.clamp(anchorFracY, 0.0, 1.0, 0.01);
             for (StatSettings ss : statSettings.values()) ss.normalize();

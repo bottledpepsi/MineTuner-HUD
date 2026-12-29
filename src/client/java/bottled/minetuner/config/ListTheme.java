@@ -34,6 +34,7 @@ public class ListTheme {
     /**
      * Horizontal and vertical content padding, in GUI pixels at 1x scale.
      */
+    static final int MAX_PADDING = 64;
     public int paddingX = 6;
     public int paddingY = 5;
 
@@ -91,8 +92,8 @@ public class ListTheme {
         graphStyles.values().removeIf(java.util.Objects::isNull);
         for (MineTunerConfig.GraphStyle g : graphStyles.values()) g.normalize();
         textScale = Sanitize.clamp(textScale, textScaleMin, textScaleMax, 1.0f);
-        paddingX = Math.max(0, paddingX);
-        paddingY = Math.max(0, paddingY);
+        paddingX = Math.max(0, Math.min(MAX_PADDING, paddingX));
+        paddingY = Math.max(0, Math.min(MAX_PADDING, paddingY));
     }
 
     /**
