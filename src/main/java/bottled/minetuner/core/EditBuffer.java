@@ -255,15 +255,17 @@ public final class EditBuffer {
         if (clipboard == null || clipboard.isEmpty()) return false;
         if (hasSelection()) deleteSelection();
         boolean inserted = false;
+        int length = length(); // counted once, then kept up to date
         for (int i = 0; i < clipboard.length(); ) {
             int cp = clipboard.codePointAt(i);
             i += Character.charCount(cp);
             if (!isValidInputCodePoint(cp)) continue;
-            if (length() >= maxCodePoints) break;
+            if (length >= maxCodePoints) break;
             int charIdx = text.offsetByCodePoints(0, cursor);
             text.insert(charIdx, Character.toChars(cp));
             cursor++;
             anchor = cursor;
+            length++;
             inserted = true;
         }
         return inserted;
