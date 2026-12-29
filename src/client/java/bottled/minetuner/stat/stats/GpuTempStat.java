@@ -86,6 +86,6 @@ public final class GpuTempStat implements StatDefinition {
 
     @Override
     public String formatAxisValue(float value) {
-        return String.format(java.util.Locale.ROOT, "%.0f°C", value);
+        return StatDefinition.fixed(value, 0) + "°C";
     }
 }

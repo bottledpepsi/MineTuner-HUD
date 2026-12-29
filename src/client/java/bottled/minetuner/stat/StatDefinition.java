@@ -155,4 +155,11 @@ public interface StatDefinition {
     default String formatAxisValue(float value) {
         return Integer.toString(Math.round(value));
     }
+
+    /** {@code value} with a set number of decimals, without the cost of {@code String.format}. */
+    static String fixed(double value, int decimals) {
+        StringBuilder out = new StringBuilder(16);
+        bottled.minetuner.core.FastFormat.appendFixed(out, value, decimals);
+        return out.toString();
+    }
 }

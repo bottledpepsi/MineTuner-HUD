@@ -76,6 +76,6 @@ public final class CpuStat implements StatDefinition {
 
     @Override
     public String formatAxisValue(float value) {
-        return String.format(java.util.Locale.ROOT, "%.1f", value);
+        return StatDefinition.fixed(value, 1);
     }
 }
