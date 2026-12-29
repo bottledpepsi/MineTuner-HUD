@@ -10,6 +10,9 @@ import java.util.function.Consumer;
 /** Color rows that open into sliders, one at a time. */
 final class ColorPicker {
 
+    private int hexColor;
+    private String hex;
+
     private static final int[] SWATCHES = {0xFFFFFFFF, 0xFF55FF55, 0xFFFFFF55, 0xFFFF5555,
             0xFF55FFFF, 0xFFFF55FF, 0xFF5555FF, 0xFFFFAA00};
 
@@ -53,7 +56,7 @@ final class ColorPicker {
         rows.add(slider("brightness", now[2], 0.01f, v -> pick(set, now[0], now[1], v, alpha), null));
         rows.add(slider("opacity", alpha / 255f, 0.01f,
                 v -> pick(set, now[0], now[1], now[2], Math.round(v * 255f)), null));
-        rows.add(new Row("sub.color.hex", "", new Row.Field(String.format(Locale.ROOT, "%08X", argb),
+        rows.add(new Row("sub.color.hex", "", new Row.Field(hex(argb),
                 "AARRGGBB", 9, typed -> {
             Integer parsed = Hsb.parse(typed, argb);
             if (parsed != null) set.accept(parsed);
@@ -76,5 +79,14 @@ final class ColorPicker {
 
     private static String text(String key) {
         return I18n.get("gui.minetuner.look." + key);
+    }
+
+    /** The text for {@code hexColor}, made again only when the color changes. */
+    private String hex(int argb) {
+        if (hex == null || argb != hexColor) {
+            hexColor = argb;
+            hex = String.format(Locale.ROOT, "%08X", argb);
+        }
+        return hex;
     }
 }
