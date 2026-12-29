@@ -164,6 +164,19 @@ export function AuthenticHudGraph({
     const colTopY = new Array<number>(plotW);
     const colRgb = new Array<[number, number, number]>(plotW);
 
+    // These two modes use one colour for every column, so convert it and build its styles once.
+    const flatRgb =
+      colorMode === 'current_threshold'
+        ? hexToRgb(currentColor)
+        : colorMode === 'fixed_accent'
+          ? hexToRgb(accentColor)
+          : null;
+    const flatStyles = flatRgb && {
+      top: rgba(flatRgb, 0xc8),
+      bottom: rgba(flatRgb, 0x60),
+      cap: rgba(brightenRgb(flatRgb), 0xff),
+    };
+
     for (let col = 0; col < plotW; col++) {
       const t = n <= 1 ? 0 : (col / Math.max(1, plotW - 1)) * (n - 1);
       const i0 = Math.floor(t);
@@ -176,10 +189,8 @@ export function AuthenticHudGraph({
 
       const sIdx = Math.round(t);
       const sv = values[Math.max(0, Math.min(n - 1, sIdx))];
-      if (colorMode === 'current_threshold') {
-        colRgb[col] = hexToRgb(currentColor);
-      } else if (colorMode === 'fixed_accent') {
-        colRgb[col] = hexToRgb(accentColor);
+      if (flatRgb) {
+        colRgb[col] = flatRgb;
       } else if (colorMode === 'per_segment_threshold') {
         colRgb[col] = hexToRgb(thresholdHex(sv, goodCutoff, warnCutoff, lowerIsBetter));
       } else {
@@ -194,17 +205,17 @@ export function AuthenticHudGraph({
       const bandH = baseY - topY;
       if (bandH <= 0) continue;
       const split = topY + Math.max(1, Math.floor(bandH / 2));
-      ctx.fillStyle = rgba(colRgb[col], 0xc8);
+      ctx.fillStyle = flatStyles?.top ?? rgba(colRgb[col], 0xc8);
       ctx.fillRect(plotX + col, topY, 1, Math.min(split, baseY) - topY);
       if (split < baseY) {
-        ctx.fillStyle = rgba(colRgb[col], 0x60);
+        ctx.fillStyle = flatStyles?.bottom ?? rgba(colRgb[col], 0x60);
         ctx.fillRect(plotX + col, split, 1, baseY - split);
       }
     }
 
     // Pass 2: 1px brightened top stroke cap (+35% toward white, 0xFF alpha)
     for (let col = 0; col < plotW; col++) {
-      ctx.fillStyle = rgba(brightenRgb(colRgb[col]), 0xff);
+      ctx.fillStyle = flatStyles?.cap ?? rgba(brightenRgb(colRgb[col]), 0xff);
       ctx.fillRect(plotX + col, colTopY[col], 1, 1);
     }
 
