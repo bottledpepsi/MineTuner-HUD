@@ -2,13 +2,12 @@ package bottled.minetuner;
 
 import bottled.minetuner.config.MineTunerConfig;
 import bottled.minetuner.config.MineTunerConfig.ThresholdSettings;
+import bottled.minetuner.core.FrameWindow;
 import bottled.minetuner.core.RingBuffer;
 import bottled.minetuner.core.TickMath;
 import bottled.minetuner.core.TimedSeries;
 
 import java.lang.management.*;
-import java.util.ArrayDeque;
-import java.util.Deque;
 import java.util.List;
 
 public final class MineTunerDataHolder {
@@ -46,7 +45,7 @@ public final class MineTunerDataHolder {
     private static final List<GarbageCollectorMXBean> GC_BEANS =
             ManagementFactory.getGarbageCollectorMXBeans();
     private static final long SMOOTH_WINDOW_NANOS = 500_000_000L;
-    private static final Deque<FrametimeSample> smoothWindow = new ArrayDeque<>();
+    private static final FrameWindow smoothWindow = new FrameWindow(SMOOTH_WINDOW_NANOS);
     // --- Performance ---
     public static float tickRate = 20.0f;
     /**
@@ -140,7 +139,6 @@ public final class MineTunerDataHolder {
     // --- Frametime sampling state ---
     // Fed directly by LevelRenderEvents.START_MAIN (see MineTunerClient), NOT by SamplingDriver
     private static long lastFrameNanos = 0L;
-    private static float smoothWindowSum = 0f;
     // --- Session-scoped FPS aggregates (Avg/Min/Max) ---
     // "Session" here means: from mod load (or the last world join/disconnect reset,
     // whichever is more recent) to now. There's no other pre-existing "session" concept
@@ -170,7 +168,6 @@ public final class MineTunerDataHolder {
         fpsMax = Float.NaN;
         sessionStartNanos = 0L;
         smoothWindow.clear();
-        smoothWindowSum = 0f;
     }
 
     public static void resetPercentileLowFps() {
@@ -256,9 +253,10 @@ public final class MineTunerDataHolder {
                 bottled.minetuner.benchmark.BenchmarkSession.recordFrametimeIfRecording(deltaMs);
                 bottled.minetuner.sample.StutterMonitor.onFrame(deltaMs, nowNanos);
 
-                pushSmoothWindow(nowNanos, deltaMs);
+                smoothWindow.add(nowNanos, deltaMs);
 
                 int sampleCount = smoothWindow.size();
+                float smoothWindowSum = smoothWindow.sum();
 
                 frametimeMs = sampleCount > 0
                         ? smoothWindowSum / sampleCount
@@ -277,20 +275,6 @@ public final class MineTunerDataHolder {
         }
 
         lastFrameNanos = nowNanos;
-    }
-
-    private static void pushSmoothWindow(long nowNanos, float deltaMs) {
-        smoothWindow.addLast(new FrametimeSample(nowNanos, deltaMs));
-        smoothWindowSum += deltaMs;
-
-        long cutoffNanos = nowNanos - SMOOTH_WINDOW_NANOS;
-
-        while (!smoothWindow.isEmpty()
-                && smoothWindow.peekFirst().timestampNanos() < cutoffNanos) {
-
-            FrametimeSample old = smoothWindow.removeFirst();
-            smoothWindowSum -= old.deltaMs();
-        }
     }
 
     public static void updateFastMetrics() {
@@ -1100,9 +1084,6 @@ public final class MineTunerDataHolder {
         return (vramUsedMb >= 0 && vramMaxMb > 0)
                 ? Math.round(vramUsedMb) + "/" + Math.round(vramMaxMb)
                 : "N/A";
-    }
-
-    private record FrametimeSample(long timestampNanos, float deltaMs) {
     }
 
 }
