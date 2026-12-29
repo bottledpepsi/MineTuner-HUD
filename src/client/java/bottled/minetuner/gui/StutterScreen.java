@@ -14,6 +14,8 @@ import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.resources.language.I18n;
 import net.minecraft.network.chat.Component;
 
+import java.util.HashMap;
+import java.util.Map;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -47,6 +49,10 @@ public class StutterScreen extends Screen {
     private int cardW() {
         return Math.min(MAX_W, width - MARGIN * 2);
     }
+
+    /** Each hitch's description as wrapped to the current width. */
+    private final Map<StutterMonitor.Stutter, List<String>> wrapped = new HashMap<>();
+    private int wrappedW;
 
     private int innerX() {
         return (width - cardW()) / 2 + PADDING;
@@ -92,8 +98,16 @@ public class StutterScreen extends Screen {
         HudShapes.clip(x, top, w, h);
         int y = top - scroll;
         long now = System.nanoTime();
+        if (w != wrappedW) {
+            wrapped.clear();
+            wrappedW = w;
+        }
         for (StutterMonitor.Stutter stutter : StutterMonitor.recent()) {
-            y = drawEntry(g, stutter, now, x, y, w) + GAP;
+            List<String> also = wrapped.computeIfAbsent(stutter, s -> wrap(sameFrame(s), w - PADDING * 2));
+            int height = entryHeight(also);
+            // Entries wholly outside the clipped area only take up their space.
+            if (y + height > top && y < top + h) drawEntry(g, stutter, also, now, x, y, w);
+            y += height + GAP;
         }
         if (y == top - scroll) {
             y = paragraph(g, I18n.get("gui.minetuner.stutter.none"), x, y, w, ModernPalette.LABEL);
@@ -103,11 +117,15 @@ public class StutterScreen extends Screen {
         g.disableScissor();
     }
 
-    /** Draws one hitch and returns where it ends. */
-    private int drawEntry(GuiGraphicsExtractor g, StutterMonitor.Stutter stutter, long now, int x, int y, int w) {
+    private static int entryHeight(List<String> also) {
+        return PADDING + LINE * (1 + also.size());
+    }
+
+    /** Draws one hitch. */
+    private void drawEntry(GuiGraphicsExtractor g, StutterMonitor.Stutter stutter, List<String> also, long now,
+                           int x, int y, int w) {
         long secondsAgo = Math.max(0, (now - stutter.nanos()) / 1_000_000_000L);
-        List<String> also = wrap(sameFrame(stutter), w - PADDING * 2);
-        int h = PADDING + LINE * (1 + also.size());
+        int h = entryHeight(also);
         Ui.surface(g, x, y, w, h, false, false);
         int ty = y + PADDING / 2;
         String title = I18n.get("gui.minetuner.stutter.title", Math.round(stutter.frameMs()));
@@ -118,7 +136,6 @@ public class StutterScreen extends Screen {
         for (int i = 0; i < also.size(); i++) {
             Ui.text(g, font, also.get(i), x + PADDING, ty + LINE * (1 + i), w - PADDING * 2, ModernPalette.VALUE);
         }
-        return y + h;
     }
 
     private static String ago(long seconds) {
