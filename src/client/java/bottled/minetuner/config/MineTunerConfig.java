@@ -1186,10 +1186,13 @@ public class MineTunerConfig {
          * Gets (or lazily creates) the settings for a stat.
          */
         public StatSettings getStatSettings(Stat stat) {
-            boolean isNew = !statSettings.containsKey(stat.name());
-            StatSettings ss = statSettings.computeIfAbsent(stat.name(), k -> new StatSettings());
+            StatSettings ss = statSettings.get(stat.name());
+            if (ss == null) {
+                ss = new StatSettings();
+                ss.decimals = StatRegistry.get(stat).defaultDecimals();
+                statSettings.put(stat.name(), ss);
+            }
             if (ss.graphStyle == null) ss.graphStyle = new GraphStyle();
-            if (isNew) ss.decimals = StatRegistry.get(stat).defaultDecimals();
             return ss;
         }
 
