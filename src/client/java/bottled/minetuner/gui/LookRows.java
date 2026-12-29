@@ -6,7 +6,6 @@ import bottled.minetuner.core.ModernPalette;
 import net.minecraft.client.resources.language.I18n;
 
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import java.util.function.Consumer;
@@ -121,11 +120,15 @@ final class LookRows {
                                   Consumer<String> refused) {
         MineTunerConfig config = MineTunerConfig.getInstance();
         rows.add(Row.info("themes", text("look.themes"), true));
-        config.themes.entrySet().stream()
-                .sorted(Comparator.comparing((java.util.Map.Entry<String, ListTheme> e) -> !e.getValue().builtin))
-                .forEach(e -> rows.add(new Row("theme." + e.getKey(), e.getKey(), new Row.Pick(
-                        () -> e.getValue().applyTo(list),
-                        e.getValue().builtin ? null : () -> config.deleteTheme(e.getKey())))));
+        for (boolean builtin : new boolean[]{true, false}) { // built-in themes first
+            for (var theme : config.themes.entrySet()) {
+                if (theme.getValue().builtin != builtin) continue;
+                String name = theme.getKey();
+                ListTheme colors = theme.getValue();
+                rows.add(new Row("theme." + name, name, new Row.Pick(() -> colors.applyTo(list),
+                        builtin ? null : () -> config.deleteTheme(name))));
+            }
+        }
         rows.add(new Row("themeName", "", new Row.Field("", text("look.save_theme"), THEME_NAME_MAX, typed -> {
             String name = typed.trim();
             if (!name.isEmpty() && !config.saveTheme(name, list)) refused.accept(text("look.theme_taken"));
