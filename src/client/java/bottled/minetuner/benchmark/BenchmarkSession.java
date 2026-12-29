@@ -2,10 +2,8 @@ package bottled.minetuner.benchmark;
 
 import bottled.minetuner.MineTunerDataHolder;
 import bottled.minetuner.MineTunerMod;
-import bottled.minetuner.core.CpuMath;
 import bottled.minetuner.core.FpsMath;
 import bottled.minetuner.core.PercentileLowFps;
-import bottled.minetuner.core.SeriesPlot;
 
 import java.nio.file.Path;
 import java.time.Instant;
@@ -63,6 +61,11 @@ public final class BenchmarkSession {
     private static float[] gpuCapture = new float[INITIAL_CAPACITY];
     private static int captureSize = 0;
     private static double capturedMs = 0;
+    /** Kept up to date while capturing, so stop() needn't walk the series again. */
+    private static double cpuWeighted = 0;
+    private static double cpuMs = 0;
+    private static boolean sawCpu = false;
+    private static boolean sawGpu = false;
 
     private static long startNanos = 0L;
     private static long stopNanos = 0L;
@@ -153,6 +156,15 @@ public final class BenchmarkSession {
         capture[captureSize] = deltaMs;
         cpuCapture[captureSize] = (float) MineTunerDataHolder.cpuPercent;
         gpuCapture[captureSize] = (float) MineTunerDataHolder.gpuUsagePercent;
+        float cpu = cpuCapture[captureSize];
+        if (cpu >= 0f) {
+            sawCpu = true;
+            if (deltaMs > 0f) {
+                cpuWeighted += (double) cpu * deltaMs;
+                cpuMs += deltaMs;
+            }
+        }
+        sawGpu |= gpuCapture[captureSize] >= 0f;
         captureSize++;
         capturedMs += deltaMs;
     }
@@ -250,6 +262,10 @@ public final class BenchmarkSession {
         autoStopped = false;
         capturedMs = 0;
         captureSize = 0;
+        cpuWeighted = 0;
+        cpuMs = 0;
+        sawCpu = false;
+        sawGpu = false;
         startNanos = System.nanoTime();
         stopNanos = 0L;
         startedAt = Instant.now();
@@ -306,7 +322,7 @@ public final class BenchmarkSession {
 
         // True average: frames / elapsed time (not the mean of per-frame FPS, which
         // overstates the average whenever frame times vary). Matches the session Avg FPS stat.
-        finalAvgFps = FpsMath.averageFps(window);
+        finalAvgFps = FpsMath.averageFps(captureSize, capturedMs);
         PercentileLowFps.Lows lows = PercentileLowFps.computeLows(window,
                 MineTunerDataHolder.FPS_1LOW_MIN_SAMPLES, MineTunerDataHolder.FPS_01LOW_MIN_SAMPLES);
         final1LowFps = lows.low1Pct();
@@ -314,9 +330,9 @@ public final class BenchmarkSession {
 
         // Process CPU load averaged over the whole run: each frame's reading is held for
         // that frame's duration, unavailable (-1) frames are ignored.
-        finalAvgCpuPercent = CpuMath.timeWeightedAverage(window, finalCpuSeries);
-        finalHasCpuData = SeriesPlot.hasAvailableData(finalCpuSeries);
-        finalHasGpuData = SeriesPlot.hasAvailableData(finalGpuSeries);
+        finalAvgCpuPercent = cpuMs > 0.0 ? cpuWeighted / cpuMs : -1.0;
+        finalHasCpuData = sawCpu;
+        finalHasGpuData = sawGpu;
 
         state = State.STOPPED;
     }
