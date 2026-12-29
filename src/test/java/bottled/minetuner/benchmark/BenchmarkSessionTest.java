@@ -75,7 +75,7 @@ class BenchmarkSessionTest {
         assertTrue(BenchmarkSession.hasFrozenResult());
         assertEquals(5, BenchmarkSession.finalSampleCount());
         assertArrayEquals(new float[]{16.6f, 16.6f, 16.6f, 16.6f, 16.6f},
-                BenchmarkSession.finalFrametimeSeries());
+                BenchmarkSession.finalFrametimeSeriesView());
         // True average: frames * 1000 / sum(ms) — 5 frames at 16.6ms each.
         assertEquals(5 * 1000.0 / (5 * 16.6), BenchmarkSession.finalAvgFps(), 1e-3);
     }
@@ -127,19 +127,17 @@ class BenchmarkSessionTest {
         BenchmarkSession.recordFrametimeIfRecording(30f);
         BenchmarkSession.stop();
 
-        float[] snapshot = BenchmarkSession.finalFrametimeSeries();
         float[] view = BenchmarkSession.finalFrametimeSeriesView();
 
         // Starting a new run must not disturb the previous run's frozen array...
         BenchmarkSession.start();
-        assertArrayEquals(new float[]{10, 20, 30}, snapshot, 1e-6f);
         assertArrayEquals(new float[]{10, 20, 30}, view, 1e-6f);
 
         // ...and stopping the new run replaces (not edits) the published array.
         BenchmarkSession.recordFrametimeIfRecording(50f);
         BenchmarkSession.recordFrametimeIfRecording(60f);
         BenchmarkSession.stop();
-        assertArrayEquals(new float[]{50, 60}, BenchmarkSession.finalFrametimeSeries(), 1e-6f);
+        assertArrayEquals(new float[]{50, 60}, BenchmarkSession.finalFrametimeSeriesView(), 1e-6f);
         assertArrayEquals(new float[]{10, 20, 30}, view, 1e-6f);
     }
 
@@ -202,7 +200,7 @@ class BenchmarkSessionTest {
         assertFalse(BenchmarkSession.hasFrozenResult());
         assertEquals(0, BenchmarkSession.liveSampleCount());
         assertEquals(0, BenchmarkSession.finalSampleCount());
-        assertEquals(0, BenchmarkSession.finalFrametimeSeries().length);
+        assertEquals(0, BenchmarkSession.finalFrametimeSeriesView().length);
         assertEquals(0L, BenchmarkSession.elapsedNanos());
     }
 }

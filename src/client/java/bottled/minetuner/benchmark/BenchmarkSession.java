@@ -48,18 +48,19 @@ public final class BenchmarkSession {
     // grown/reset together, rather than one array-of-records — keeps each series a plain
     // float[] for cheap graphing (MineTunerDataHolder.RingBuffer#snapshot()-style copy-out)
     // and for the CSV writer, with no per-sample object/boxing overhead either way.
-    private static float[] capture = new float[4096];
+    private static final int INITIAL_CAPACITY = 4096;
+    private static float[] capture = new float[INITIAL_CAPACITY];
     /**
      * CPU% at each sample's frame, or -1f where CPU% was unavailable that frame — same
      * sentinel convention as MineTunerDataHolder#cpuPercent itself. Parallel to capture.
      */
-    private static float[] cpuCapture = new float[4096];
+    private static float[] cpuCapture = new float[INITIAL_CAPACITY];
     /**
      * GPU usage% at each sample's frame, or -1f where unavailable (hardware sensors off,
      * or not yet polled) — same sentinel convention as MineTunerDataHolder#gpuUsagePercent.
      * Parallel to capture.
      */
-    private static float[] gpuCapture = new float[4096];
+    private static float[] gpuCapture = new float[INITIAL_CAPACITY];
     private static int captureSize = 0;
     private static double capturedMs = 0;
 
@@ -239,43 +240,6 @@ public final class BenchmarkSession {
     // graphing code never needs a null check before reading length/iterating.
 
     /**
-     * Every raw per-frame frametime (ms) captured this run, oldest-first, exactly
-     * {@link #finalSampleCount()} long. This is the results screen's Frametime graph's
-     * data source, drawn directly in its native ms unit — frametime, not FPS, is the
-     * quantity actually captured per frame, and the graph shows it as such rather than
-     * converting to FPS the way the live section's graph (drawFrametimeGraph, fed from
-     * MineTunerDataHolder's own rolling window, not this method) still does. The headline
-     * Avg FPS / 1% Low / 0.1% Low stats shown alongside the graph are unaffected by this —
-     * see finalAvgFps()/final1LowFps()/final01LowFps(), each already derived from this same
-     * underlying frametime data inside stop(), not from this getter. Returns a fresh copy
-     * each call so callers can't mutate the frozen backing array.
-     */
-    public static float[] finalFrametimeSeries() {
-        return Arrays.copyOf(finalFrametimes, finalFrametimes.length);
-    }
-
-    /**
-     * Every per-frame CPU% reading captured this run, oldest-first, exactly
-     * {@link #finalSampleCount()} long. A given entry is -1f where CPU% was unavailable
-     * on that frame (see MineTunerDataHolder#cpuPercent's own sentinel). Returns a fresh
-     * copy each call so callers can't mutate the frozen backing array.
-     */
-    public static float[] finalCpuSeries() {
-        return Arrays.copyOf(finalCpuSeries, finalCpuSeries.length);
-    }
-
-    /**
-     * Every per-frame GPU usage% reading captured this run, oldest-first, exactly
-     * {@link #finalSampleCount()} long. A given entry is -1f where GPU usage was
-     * unavailable on that frame (GPU source off, or no source can read it; see
-     * MineTunerDataHolder#gpuUsagePercent's own sentinel). Returns a fresh copy each call
-     * so callers can't mutate the frozen backing array.
-     */
-    public static float[] finalGpuSeries() {
-        return Arrays.copyOf(finalGpuSeries, finalGpuSeries.length);
-    }
-
-    /**
      * Starts a fresh benchmark, discarding any previous run's results — matches RTSS's
      * F9 "start/reset" semantics: pressing Start while a previous run is STOPPED (still
      * showing old results) clearly discards those results and begins fresh rather than
@@ -285,11 +249,7 @@ public final class BenchmarkSession {
     public static void start() {
         autoStopped = false;
         capturedMs = 0;
-        captureSize = 0; // Retains the backing arrays (no reallocation) — the same
-        // "just reset the count" reasoning MineTunerDataHolder's ring buffers use on
-        // clear(): stale float values beyond captureSize are never read by anything
-        // that inspects capture/cpuCapture/gpuCapture, since every reader is bounded
-        // by captureSize.
+        captureSize = 0;
         startNanos = System.nanoTime();
         stopNanos = 0L;
         startedAt = Instant.now();
@@ -322,8 +282,8 @@ public final class BenchmarkSession {
 
     /**
      * Stops recording and computes final avg/1%-low/0.1%-low over exactly the recorded
-     * window, freezing them (and the full per-sample series behind {@link #finalFrametimeSeries()}
-     * / {@link #finalCpuSeries()} / {@link #finalGpuSeries()}) for display until the next
+     * window, freezing them (and the full per-sample series behind {@link #finalFrametimeSeriesView()}
+     * / {@link #finalCpuSeriesView()} / {@link #finalGpuSeriesView()}) for display until the next
      * {@link #start()}. A no-op if not currently RECORDING (e.g. a stray Stop keypress
      * while IDLE/STOPPED).
      */
@@ -338,6 +298,11 @@ public final class BenchmarkSession {
         finalFrametimes = window;
         finalCpuSeries = Arrays.copyOf(cpuCapture, captureSize);
         finalGpuSeries = Arrays.copyOf(gpuCapture, captureSize);
+        // The frozen copies are all that is read from here on, so a long run's much larger
+        // capture buffers don't need to stay allocated.
+        capture = new float[INITIAL_CAPACITY];
+        cpuCapture = new float[INITIAL_CAPACITY];
+        gpuCapture = new float[INITIAL_CAPACITY];
 
         // True average: frames / elapsed time (not the mean of per-frame FPS, which
         // overstates the average whenever frame times vary). Matches the session Avg FPS stat.
