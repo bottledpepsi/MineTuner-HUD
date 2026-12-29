@@ -2,6 +2,7 @@ package bottled.minetuner.hud;
 
 import bottled.minetuner.config.MineTunerConfig;
 import bottled.minetuner.hud.LineCache.GraphEntry;
+import bottled.minetuner.stat.StatDefinition;
 import bottled.minetuner.stat.StatRegistry;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 
@@ -105,7 +106,7 @@ final class GraphRenderer {
             }
             yTop[col] = toY(data, data.max[col], baseY, plotH);
             yBottom[col] = toY(data, data.min[col], baseY, plotH);
-            colColor[col] = colorFor(entry, style, higherIsBetter ? data.min[col] : data.max[col],
+            colColor[col] = colorFor(def, entry, style, higherIsBetter ? data.min[col] : data.max[col],
                     data.scaleMin, data.scaleMax);
         }
 
@@ -163,12 +164,12 @@ final class GraphRenderer {
                 Math.min(plotX + plotW, cx + 2), Math.min(plotY + plotH, cy + 2), color);
     }
 
-    private static int colorFor(GraphEntry entry, MineTunerConfig.GraphStyle style, float value,
+    private static int colorFor(StatDefinition def, GraphEntry entry, MineTunerConfig.GraphStyle style, float value,
                                 float scaleMin, float scaleMax) {
         return switch (style.colorMode) {
             case CURRENT_THRESHOLD -> entry.color();
             case FIXED_ACCENT -> style.accentColor;
-            case PER_SEGMENT_THRESHOLD -> StatRegistry.get(entry.stat()).colorFor(value, entry.threshold());
+            case PER_SEGMENT_THRESHOLD -> def.colorFor(value, entry.threshold());
             case GRADIENT -> gradientColorForValue(value, scaleMin, scaleMax);
         };
     }

@@ -6,6 +6,7 @@ import bottled.minetuner.core.ModernPalette;
 import bottled.minetuner.core.ShapeMesh;
 import bottled.minetuner.core.TimedSeries;
 import bottled.minetuner.sample.StutterMonitor;
+import bottled.minetuner.stat.StatDefinition;
 import bottled.minetuner.stat.StatRegistry;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -257,12 +258,12 @@ final class ModernStyle implements HudStyle {
         return color;
     }
 
-    private static int lineColor(LineCache.GraphEntry entry, GraphData data, int column, boolean worstIsMin) {
+    private static int lineColor(StatDefinition def, LineCache.GraphEntry entry, GraphData data, int column, boolean worstIsMin) {
         MineTunerConfig.GraphStyle style = entry.style();
         return switch (style.colorMode) {
             case FIXED_ACCENT -> style.accentColor;
             case CURRENT_THRESHOLD -> ModernPalette.graph(entry.color());
-            case PER_SEGMENT_THRESHOLD -> ModernPalette.graph(StatRegistry.get(entry.stat())
+            case PER_SEGMENT_THRESHOLD -> ModernPalette.graph(def
                     .colorFor(worstIsMin ? data.min[column] : data.max[column], entry.threshold()));
             case GRADIENT -> GraphRenderer.gradientColorForValue(
                     worstIsMin ? data.min[column] : data.max[column], data.scaleMin, data.scaleMax);
@@ -339,7 +340,7 @@ final class ModernStyle implements HudStyle {
                 float cx = plotX + (i + 0.5f) * step;
                 float high = base - data.normalize(data.max[i]) * plotH;
                 float low = base - data.normalize(data.min[i]) * plotH;
-                int color = lineColor(entry, data, i, worstIsMin) | 0xFF000000;
+                int color = lineColor(def, entry, data, i, worstIsMin) | 0xFF000000;
                 mesh.solid(plotX + i * step, high, plotX + (i + 1) * step, base,
                         ColorMath.withAlpha(color, 0x40), ColorMath.withAlpha(color, 0x05));
                 // Meet the previous column at whichever end is nearer.
