@@ -185,6 +185,14 @@ public final class MineTunerDataHolder {
         values.clear();
         serverViewDistance = serverSimDistance = -1;
         deathsSession = 0;
+        tickRate = 20.0f;
+        ping = -1;
+        mspt = -1f;
+        for (TimedSeries series : new TimedSeries[]{tpsHistory, msptHistory, fpsHistory, cpuHistory,
+                pingHistory, memHistory, speedHistory, healthHistory, hungerHistory, armorHistory,
+                gpuTempHistory, gpuClockHistory, gpuUsageHistory, vramUsedHistory}) {
+            series.clear();
+        }
     }
 
     public static void updatePercentileLowFps(float fps1Low, float fps01Low) {
