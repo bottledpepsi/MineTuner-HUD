@@ -157,8 +157,9 @@ final class Ui {
         left = left(drop, whole);
         String shownLeft = left;
         int after = right.codePointCount(0, right.length());
-        int cut = fewest(after, n -> HudText.width(font, shownLeft + right.substring(0,
-                right.offsetByCodePoints(right.length(), -n))) <= room);
+        String wholeRight = right;
+        int cut = fewest(after, n -> HudText.width(font, shownLeft + wholeRight.substring(0,
+                wholeRight.offsetByCodePoints(wholeRight.length(), -n))) <= room);
         right = right.substring(0, right.offsetByCodePoints(right.length(), -cut));
         String shown = left + right;
         if (focused && buffer.hasSelection()) {
