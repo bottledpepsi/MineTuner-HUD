@@ -3,6 +3,7 @@ package bottled.minetuner.stat;
 import bottled.minetuner.config.MineTunerConfig;
 import bottled.minetuner.stat.stats.*;
 
+import java.util.EnumMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -12,7 +13,7 @@ import java.util.Map;
  */
 public final class StatRegistry {
 
-    private static final Map<MineTunerConfig.Stat, StatDefinition> BY_KEY = new LinkedHashMap<>();
+    private static final Map<MineTunerConfig.Stat, StatDefinition> BY_KEY = new EnumMap<>(MineTunerConfig.Stat.class);
     private static final Map<String, StatDefinition> BY_TOKEN = new LinkedHashMap<>();
 
     static {
@@ -151,15 +152,7 @@ public final class StatRegistry {
         return BY_TOKEN.get(token);
     }
 
-    /**
-     * All registered definitions, in registration order — which mirrors the {@link
-     * MineTunerConfig.Stat} enum's grouping by category but isn't guaranteed identical to
-     * the enum's exact declaration order stat-for-stat (e.g. VERTICAL_SPEED is
-     * registered alongside the other player-vitals stats here, but declared later,
-     * grouped with PLAYERS_ONLINE/CHUNK_POS/etc., in the enum itself). Order only
-     * matters here insofar as {@link ReorderPanel}'s category grouping cares about
-     * it; {@link #get}/{@link #byToken} are order-independent map lookups.
-     */
+    /** Every definition, in {@link MineTunerConfig.Stat} order. */
     public static List<StatDefinition> all() {
         return List.copyOf(BY_KEY.values());
     }
