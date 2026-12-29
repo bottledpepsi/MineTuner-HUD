@@ -28,20 +28,16 @@ final class ModernStyle implements HudStyle {
     private record Measured(ModernLayout layout, ModernLayout.Card card) {
     }
 
-    private static Component text(boolean bold, int size, String content) {
-        return Component.literal(content).withStyle(HudFonts.inter(bold, size));
-    }
-
     private static boolean vanilla() {
         return MineTunerConfig.getInstance().vanillaFont;
     }
 
     private static Component value(ModernLayout layout, String content) {
-        return vanilla() ? Component.literal(content) : text(true, layout.valuePx, content);
+        return vanilla() ? Component.literal(content) : HudFonts.text(true, layout.valuePx, content);
     }
 
     private static Component label(ModernLayout layout, String content) {
-        return vanilla() ? Component.literal(content) : text(false, layout.labelPx, content);
+        return vanilla() ? Component.literal(content) : HudFonts.text(false, layout.labelPx, content);
     }
 
     /** Extra scale on the text: Inter has a font per size, Minecraft's font is enlarged. */

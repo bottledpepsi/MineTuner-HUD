@@ -26,7 +26,7 @@ public final class HudText {
     }
 
     private static Component inter(String content, boolean bold, int scale) {
-        return Component.literal(content).withStyle(HudFonts.inter(bold, 9 * scale));
+        return HudFonts.text(bold, 9 * scale, content);
     }
 
     public static int width(Font font, String content) {
