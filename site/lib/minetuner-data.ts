@@ -170,7 +170,7 @@ export const SCENE_BACKDROPS: SceneBackdrop[] = [
     light: 12,
     skyLight: 12,
     blockLight: 9,
-    image: `${BASE_PATH}/images/scene-valley.jpg`,
+    image: `${BASE_PATH}/images/scene-valley.webp`,
     alt: 'Voxel pine mountain valley at dusk with a lantern-lit cliffside timber cabin',
   },
   {
@@ -183,7 +183,7 @@ export const SCENE_BACKDROPS: SceneBackdrop[] = [
     light: 14,
     skyLight: 14,
     blockLight: 7,
-    image: `${BASE_PATH}/images/scene-alpine.jpg`,
+    image: `${BASE_PATH}/images/scene-alpine.webp`,
     alt: 'Voxel alpine lake reflecting snow-capped peaks and a cobblestone bridge at golden hour',
   },
   {
@@ -196,7 +196,7 @@ export const SCENE_BACKDROPS: SceneBackdrop[] = [
     light: 11,
     skyLight: 0,
     blockLight: 11,
-    image: `${BASE_PATH}/images/scene-nether.jpg`,
+    image: `${BASE_PATH}/images/scene-nether.webp`,
     alt: 'Voxel volcanic basalt cavern with a stone bridge spanning glowing amber lava',
   },
   {
@@ -209,7 +209,7 @@ export const SCENE_BACKDROPS: SceneBackdrop[] = [
     light: 8,
     skyLight: 0,
     blockLight: 8,
-    image: `${BASE_PATH}/images/scene-cave.jpg`,
+    image: `${BASE_PATH}/images/scene-cave.webp`,
     alt: 'Dark voxel deepslate cave illuminated by amethyst clusters and hanging lanterns',
   },
 ];

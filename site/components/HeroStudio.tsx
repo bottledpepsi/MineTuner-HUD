@@ -344,6 +344,7 @@ export function HeroStudio() {
   const [themes, setThemes] = useState<StudioTheme[]>(INITIAL_THEMES);
   const [sceneId, setSceneId] = useState(SCENE_BACKDROPS[1].id);
   const [live, setLive] = useState(true);
+  const [onScreen, setOnScreen] = useState(true);
 
   const [hoveredListId, setHoveredListId] = useState<number | null>(null);
   const [draggingListId, setDraggingListId] = useState<number | null>(null);
@@ -386,8 +387,27 @@ export function HeroStudio() {
     return () => ro.disconnect();
   }, []);
 
+  // Track whether anyone can see the studio: scrolled into view and in a visible tab.
   useEffect(() => {
-    if (!live) return;
+    const el = viewportRef.current;
+    if (!el) return;
+    let intersecting = true;
+    const update = () => setOnScreen(intersecting && !document.hidden);
+    const observer = new IntersectionObserver((entries) => {
+      intersecting = entries[entries.length - 1].isIntersecting;
+      update();
+    });
+    observer.observe(el);
+    document.addEventListener('visibilitychange', update);
+    update();
+    return () => {
+      observer.disconnect();
+      document.removeEventListener('visibilitychange', update);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!live || !onScreen) return;
     const prefersReduced =
       typeof window !== 'undefined' &&
       window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -401,7 +421,7 @@ export function HeroStudio() {
       setGraphHistory((hist) => appendGraphHistory(hist, simNext));
     }, 950);
     return () => window.clearInterval(id);
-  }, [live, scene]);
+  }, [live, onScreen, scene]);
 
   // Real MineTunerGuiScreen shortcuts: Esc closes menus then edit mode; H toggles edit mode
   useEffect(() => {
