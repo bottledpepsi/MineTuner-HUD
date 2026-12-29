@@ -41,7 +41,7 @@ public final class HudShapes {
     public static void plot(GuiGraphicsExtractor graphics, float[] values, float top,
                             int x, int y, int w, int h, int color) {
         float scale = HudText.guiScale();
-        ShapeMesh mesh = new ShapeMesh();
+        ShapeMesh mesh = new ShapeMesh(values.length * 12);
         float step = w * scale / Math.max(1, values.length);
         float base = (y + h) * scale;
         float lastY = Float.NaN;

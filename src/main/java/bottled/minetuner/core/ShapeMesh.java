@@ -23,6 +23,17 @@ public final class ShapeMesh {
     private float minX = Float.MAX_VALUE, minY = Float.MAX_VALUE;
     private float maxX = -Float.MAX_VALUE, maxY = -Float.MAX_VALUE;
 
+    public ShapeMesh() {
+    }
+
+    /** Sized for about this many vertices, so that a large mesh isn't copied as it grows. */
+    public ShapeMesh(int expectedVertices) {
+        if (expectedVertices > colors.length) {
+            colors = new int[expectedVertices];
+            data = new float[expectedVertices * FLOATS_PER_VERTEX];
+        }
+    }
+
     public int vertexCount() {
         return vertices;
     }
