@@ -81,6 +81,8 @@ jobs:
           files: build/libs/*.jar
 
   dependency-submission:
+    # Needs write access, so never run it for pull requests.
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
       contents: write
