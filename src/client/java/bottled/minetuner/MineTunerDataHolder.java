@@ -17,27 +17,29 @@ public final class MineTunerDataHolder {
     public static final int FPS_01LOW_MIN_SAMPLES = 2000;
     // --- Graph history ring buffers ---
     private static final int HISTORY_SIZE = 2000;
-    private static final TimedSeries tpsHistory = new TimedSeries();
-    private static final TimedSeries msptHistory = new TimedSeries();
-    private static final TimedSeries fpsHistory = new TimedSeries();
+    /** A minute of samples that arrive once a tick at most, with a little to spare. */
+    private static final int GAUGE_SLOTS = 1_300;
+    private static final TimedSeries tpsHistory = new TimedSeries(GAUGE_SLOTS);
+    private static final TimedSeries msptHistory = new TimedSeries(GAUGE_SLOTS);
+    private static final TimedSeries fpsHistory = new TimedSeries(GAUGE_SLOTS);
     private static final TimedSeries frametimeHistory = new TimedSeries();
-    private static final TimedSeries cpuHistory = new TimedSeries();
-    private static final TimedSeries pingHistory = new TimedSeries();
-    private static final TimedSeries memHistory = new TimedSeries();
-    private static final TimedSeries speedHistory = new TimedSeries();
-    private static final TimedSeries healthHistory = new TimedSeries();
-    private static final TimedSeries hungerHistory = new TimedSeries();
-    private static final TimedSeries armorHistory = new TimedSeries();
-    private static final TimedSeries gpuTempHistory = new TimedSeries();
-    private static final TimedSeries gpuClockHistory = new TimedSeries();
-    private static final TimedSeries gpuUsageHistory = new TimedSeries();
-    private static final TimedSeries vramUsedHistory = new TimedSeries();
+    private static final TimedSeries cpuHistory = new TimedSeries(GAUGE_SLOTS);
+    private static final TimedSeries pingHistory = new TimedSeries(GAUGE_SLOTS);
+    private static final TimedSeries memHistory = new TimedSeries(GAUGE_SLOTS);
+    private static final TimedSeries speedHistory = new TimedSeries(GAUGE_SLOTS);
+    private static final TimedSeries healthHistory = new TimedSeries(GAUGE_SLOTS);
+    private static final TimedSeries hungerHistory = new TimedSeries(GAUGE_SLOTS);
+    private static final TimedSeries armorHistory = new TimedSeries(GAUGE_SLOTS);
+    private static final TimedSeries gpuTempHistory = new TimedSeries(GAUGE_SLOTS);
+    private static final TimedSeries gpuClockHistory = new TimedSeries(GAUGE_SLOTS);
+    private static final TimedSeries gpuUsageHistory = new TimedSeries(GAUGE_SLOTS);
+    private static final TimedSeries vramUsedHistory = new TimedSeries(GAUGE_SLOTS);
     // --- Percentile-low FPS (1%/0.1%) ---
     // Separate from frametimeHistory above: the lows are computed over the last N frames,
     // while the graph series is bounded by time.
     private static final RingBuffer rawFrametimeHistory = new RingBuffer(HISTORY_SIZE);
-    private static final TimedSeries fps1LowGraphHistory = new TimedSeries();
-    private static final TimedSeries fps01LowGraphHistory = new TimedSeries();
+    private static final TimedSeries fps1LowGraphHistory = new TimedSeries(GAUGE_SLOTS);
+    private static final TimedSeries fps01LowGraphHistory = new TimedSeries(GAUGE_SLOTS);
     // --- JVM/OS metric sources ---
     private static final MemoryMXBean MEM_BEAN = ManagementFactory.getMemoryMXBean();
     private static final OperatingSystemMXBean OS_BEAN = ManagementFactory.getOperatingSystemMXBean();

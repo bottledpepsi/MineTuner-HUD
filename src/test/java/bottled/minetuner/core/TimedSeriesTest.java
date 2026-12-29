@@ -17,6 +17,13 @@ class TimedSeriesTest {
     }
 
     @Test
+    void smallCapacityKeepsTheNewestSamples() {
+        TimedSeries s = new TimedSeries(3);
+        for (int i = 1; i <= 5; i++) s.push(i, i * TimedSeries.SLOT_NANOS);
+        org.junit.jupiter.api.Assertions.assertArrayEquals(new float[]{3, 4, 5}, s.snapshot());
+    }
+
+    @Test
     void oneSpikeSurvivesDownsampling() {
         TimedSeries s = new TimedSeries();
         for (int i = 0; i < 6000; i++) s.push(i == 3000 ? 250f : 5f, i * 10 * MS);

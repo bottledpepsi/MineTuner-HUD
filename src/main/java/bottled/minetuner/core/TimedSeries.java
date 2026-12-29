@@ -8,11 +8,25 @@ package bottled.minetuner.core;
 public final class TimedSeries {
 
     public static final long SLOT_NANOS = 10_000_000L;
-    private static final int CAPACITY = 6_200;
+    public TimedSeries() {
+        this(DEFAULT_CAPACITY);
+    }
 
-    private final long[] slot = new long[CAPACITY];
-    private final float[] lo = new float[CAPACITY];
-    private final float[] hi = new float[CAPACITY];
+    public TimedSeries(int capacity) {
+        if (capacity <= 0) throw new IllegalArgumentException("capacity must be > 0");
+        this.capacity = capacity;
+        slot = new long[capacity];
+        lo = new float[capacity];
+        hi = new float[capacity];
+    }
+
+    /** Enough slots for the longest window when a value arrives every frame. */
+    private static final int DEFAULT_CAPACITY = 6_200;
+
+    private final int capacity;
+    private final long[] slot;
+    private final float[] lo;
+    private final float[] hi;
     private int count;
     private int head; // next write index
     private long version;
@@ -32,8 +46,8 @@ public final class TimedSeries {
             slot[head] = s;
             lo[head] = value;
             hi[head] = value;
-            head = (head + 1) % CAPACITY;
-            if (count < CAPACITY) count++;
+            head = (head + 1) % capacity;
+            if (count < capacity) count++;
         }
         latest = value;
         version++;
@@ -41,7 +55,7 @@ public final class TimedSeries {
 
     /** Ring index of the i-th entry, 0 being the oldest. */
     private int index(int i) {
-        return Math.floorMod(head - count + i, CAPACITY);
+        return Math.floorMod(head - count + i, capacity);
     }
 
     public void clear() {
@@ -110,7 +124,7 @@ public final class TimedSeries {
         long colStart = Long.MAX_VALUE;
         int col = n - 1;
         int k = index(count - 1);
-        for (int i = count - 1; i >= 0; i--, k = k == 0 ? CAPACITY - 1 : k - 1) {
+        for (int i = count - 1; i >= 0; i--, k = k == 0 ? capacity - 1 : k - 1) {
             long time = slot[k] * SLOT_NANOS;
             if (time < colStart) {
                 long absolute = Math.floorDiv(time, colNanos);
