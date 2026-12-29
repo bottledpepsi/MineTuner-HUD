@@ -55,9 +55,13 @@ final class GraphData {
             System.arraycopy(smoothMax, 0, max, 0, columns);
         }
 
+        // The peaks are needed for markers, the range labels and auto-scaling. Otherwise any
+        // column with data will do: peakMax >= 0 still says there is something to draw.
+        boolean wanted = style.autoScale || style.showPeakMarkers
+                || style.valueDisplay == MineTunerConfig.GraphValueDisplay.MIN_CURRENT_MAX;
         peakMin = -1;
         peakMax = -1;
-        for (int i = 0; i < columns; i++) {
+        for (int i = 0; i < columns && (wanted || peakMax < 0); i++) {
             if (Float.isNaN(max[i])) continue;
             if (peakMin < 0 || min[i] < min[peakMin]) peakMin = i;
             if (peakMax < 0 || max[i] > max[peakMax]) peakMax = i;
