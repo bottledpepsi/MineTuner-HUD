@@ -192,9 +192,14 @@ final class Ui {
 
     private static String fit(Font font, String text, int max) {
         if (HudText.width(font, text) <= max) return text;
-        int end = text.length();
-        while (end > 0 && HudText.width(font, text.substring(0, end) + "…") > max) end--;
-        return text.substring(0, end) + "…";
+        // Width only grows with length, so the longest prefix that fits can be searched for.
+        int fits = 0, tooLong = text.length();
+        while (fits < tooLong) {
+            int mid = (fits + tooLong + 1) >>> 1;
+            if (HudText.width(font, text.substring(0, mid) + "…") <= max) fits = mid;
+            else tooLong = mid - 1;
+        }
+        return text.substring(0, fits) + "…";
     }
 
     static boolean isOver(int mx, int my, int x, int y, int w, int h) {
