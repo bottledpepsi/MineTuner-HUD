@@ -8,7 +8,6 @@ import bottled.minetuner.core.TimedSeries;
 import bottled.minetuner.sample.StutterMonitor;
 import bottled.minetuner.stat.StatDefinition;
 import bottled.minetuner.stat.StatRegistry;
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.resources.language.I18n;
@@ -81,11 +80,6 @@ final class ModernStyle implements HudStyle {
     }
 
     /** Real pixels per GUI pixel. */
-    private static int guiScale() {
-        var window = Minecraft.getInstance().getWindow();
-        return Math.max(1, Math.round(window.getWidth() / (float) Math.max(1, window.getGuiScaledWidth())));
-    }
-
     /** A classic label run is "Name: "; Modern separates it from the value by space instead. */
     private static String display(TemplateEngine.ColoredRun run, boolean columns) {
         String s = run.text();
@@ -148,7 +142,7 @@ final class ModernStyle implements HudStyle {
     @Override
     public int[] size(Font font, LineCache cache, MineTunerConfig.StatListConfig cfg) {
         ModernLayout.Card card = measure(font, cache, cfg).card();
-        int scale = guiScale();
+        int scale = HudText.guiScale();
         return new int[]{(card.width() + scale - 1) / scale, (card.height() + scale - 1) / scale};
     }
 
@@ -165,7 +159,7 @@ final class ModernStyle implements HudStyle {
         var pose = graphics.pose();
         pose.pushMatrix();
         pose.translate(x, y);
-        float unit = 1f / guiScale(); // from here on, one unit is one screen pixel
+        float unit = 1f / HudText.guiScale(); // from here on, one unit is one screen pixel
         pose.scale(unit, unit);
 
         if (cfg.showBackground) {
