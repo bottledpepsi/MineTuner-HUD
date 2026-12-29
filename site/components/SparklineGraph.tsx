@@ -116,7 +116,20 @@ export function SparklineGraph({
       ? (accentColor ?? fallbackAccent)
       : resolveThreshold(data.latest, goodMin, warnMin, lowerIsBetter);
 
-  const polyline = data.pts.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ');
+  // Per-segment mode draws one path per colour; the other modes draw a single polyline.
+  const segmentPaths = new Map<string, string>();
+  let polyline = '';
+  if (colorMode === 'per_segment_threshold') {
+    for (let i = 1; i < data.pts.length; i++) {
+      const prev = data.pts[i - 1];
+      const pt = data.pts[i];
+      const color = resolveThreshold(pt.val, goodMin, warnMin, lowerIsBetter);
+      const segment = `M${prev.x.toFixed(1)} ${prev.y.toFixed(1)}L${pt.x.toFixed(1)} ${pt.y.toFixed(1)}`;
+      segmentPaths.set(color, (segmentPaths.get(color) ?? '') + segment);
+    }
+  } else {
+    polyline = data.pts.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ');
+  }
   const gradId = `mt-grad-${(label ?? 'plot').replace(/[^a-zA-Z0-9]/g, '')}`;
 
   const panelBg = showPanelBackground
@@ -171,20 +184,9 @@ export function SparklineGraph({
 
         {colorMode === 'per_segment_threshold' ? (
           <g fill="none" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
-            {data.pts.slice(1).map((pt, i) => {
-              const prev = data.pts[i];
-              const segColor = resolveThreshold(pt.val, goodMin, warnMin, lowerIsBetter);
-              return (
-                <line
-                  key={i}
-                  x1={prev.x.toFixed(1)}
-                  y1={prev.y.toFixed(1)}
-                  x2={pt.x.toFixed(1)}
-                  y2={pt.y.toFixed(1)}
-                  stroke={segColor}
-                />
-              );
-            })}
+            {Array.from(segmentPaths, ([color, d]) => (
+              <path key={color} d={d} stroke={color} />
+            ))}
           </g>
         ) : colorMode === 'gradient' ? (
           <polyline
