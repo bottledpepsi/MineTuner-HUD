@@ -20,6 +20,13 @@ const FILTER_TABS: ('all' | StatCategory)[] = [
   'position',
 ];
 
+const TAB_COUNTS = new Map(
+  FILTER_TABS.map((cat) => [
+    cat,
+    cat === 'all' ? ALL_STATS.length : ALL_STATS.filter((s) => s.category === cat).length,
+  ])
+);
+
 function StatGroup({
   title,
   items,
@@ -165,10 +172,7 @@ export function StatCatalog() {
         <div className="mt-7 flex flex-col gap-3 border-b border-hairline pb-3 sm:flex-row sm:items-center sm:justify-between">
           <div role="tablist" aria-label="Stat categories" className="flex flex-wrap items-center gap-x-5 gap-y-2">
             {FILTER_TABS.map((cat) => {
-              const count =
-                cat === 'all'
-                  ? ALL_STATS.length
-                  : ALL_STATS.filter((s) => s.category === cat).length;
+              const count = TAB_COUNTS.get(cat);
               const active = cat === category;
               return (
                 <button
