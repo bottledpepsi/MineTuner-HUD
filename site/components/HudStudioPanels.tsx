@@ -199,6 +199,8 @@ export function ListEditorPanel({
   const [editingLineIdx, setEditingLineIdx] = useState<number | null>(null);
   const [lineDraft, setLineDraft] = useState('');
 
+  const enabledSet = useMemo(() => new Set(list.enabledStats), [list.enabledStats]);
+
   const groupedStats = useMemo(() => {
     const map: Record<StatCategory, string[]> = {
       performance: [],
@@ -355,7 +357,7 @@ export function ListEditorPanel({
           >
             {CATEGORY_ORDER.map((cat) => {
               const tokens = groupedStats[cat];
-              const enabledCount = tokens.filter((t) => list.enabledStats.includes(t)).length;
+              const enabledCount = tokens.filter((t) => enabledSet.has(t)).length;
               const matches = query
                 ? tokens.filter((t) => {
                     const def = STAT_BY_TOKEN.get(t);
@@ -389,7 +391,7 @@ export function ListEditorPanel({
                     matches.map((token) => {
                       const def = STAT_BY_TOKEN.get(token);
                       if (!def) return null;
-                      const isOn = list.enabledStats.includes(token);
+                      const isOn = enabledSet.has(token);
                       const catIdx = tokens.indexOf(token);
                       const canUp = catIdx > 0;
                       const canDown = catIdx < tokens.length - 1;
