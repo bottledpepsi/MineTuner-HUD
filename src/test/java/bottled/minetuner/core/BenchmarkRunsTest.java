@@ -14,6 +14,17 @@ import static org.junit.jupiter.api.Assertions.*;
 class BenchmarkRunsTest {
 
     @Test
+    void sortsSameSecondSuffixesAsNumbers(@org.junit.jupiter.api.io.TempDir java.nio.file.Path dir) throws java.io.IOException {
+        for (String name : new String[]{"2026-01-01_10-00-00-2", "2026-01-01_10-00-00-10", "2026-01-01_10-00-00"}) {
+            java.nio.file.Files.createDirectories(dir.resolve(name));
+            java.nio.file.Files.writeString(dir.resolve(name).resolve("samples.csv"), "");
+        }
+        org.junit.jupiter.api.Assertions.assertEquals(
+                java.util.List.of("2026-01-01_10-00-00-10", "2026-01-01_10-00-00-2", "2026-01-01_10-00-00"),
+                BenchmarkRuns.list(dir).stream().map(p -> p.getFileName().toString()).toList());
+    }
+
+    @Test
     void readsWhatTheReportWrites(@TempDir Path dir) throws IOException {
         float[] frames = {8f, 16f, 100f};
         float[] none = {-1f, -1f, -1f};

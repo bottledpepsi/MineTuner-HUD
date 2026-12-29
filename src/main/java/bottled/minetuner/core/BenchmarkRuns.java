@@ -27,9 +27,18 @@ public final class BenchmarkRuns {
         if (!Files.isDirectory(root)) return List.of();
         try (Stream<Path> dirs = Files.list(root)) {
             return dirs.filter(d -> Files.isRegularFile(d.resolve(SAMPLES)))
-                    .sorted(Comparator.comparing((Path d) -> d.getFileName().toString()).reversed())
+                    .sorted(Comparator.comparing((Path d) -> d.getFileName().toString(), BenchmarkRuns::compareNames)
+                            .reversed())
                     .toList();
         }
+    }
+
+    /** By the 19-character time, then by the "-2", "-10" suffix as a number. */
+    private static int compareNames(String a, String b) {
+        int time = a.substring(0, Math.min(19, a.length())).compareTo(b.substring(0, Math.min(19, b.length())));
+        if (time != 0) return time;
+        // With equal times, a longer suffix is a larger number.
+        return a.length() != b.length() ? Integer.compare(a.length(), b.length()) : a.compareTo(b);
     }
 
     /** Frametimes in ms from a run folder, taken from the fps column. Damaged lines are skipped. */
