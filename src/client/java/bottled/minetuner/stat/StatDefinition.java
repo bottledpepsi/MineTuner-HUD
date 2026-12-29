@@ -27,14 +27,18 @@ public interface StatDefinition {
 
     /**
      * The bare value with no label and no unit suffix, e.g. {@code "18"} rather than
-     * {@code "Air: 18"}. Defaults to {@link #format(int)} unmodified — note that for
-     * most stats format() itself already includes a label (e.g. TPS's format() is
-     * "TPS: 20.0"), so most stats need a real override here (typically delegating to
-     * a dedicated label-free getter) to produce a genuinely bare value; only stats
-     * whose format() has no label to begin with can safely rely on this default.
+     * {@code "Air: 18"}. Defaults to {@link #format(int)} without its "Label: " prefix.
+     * Callers use the result as is, so an override must return a bare value, which
+     * may itself contain ": " (an entity named "Shop: Bob").
      */
     default String rawValue(int decimals) {
-        return format(decimals);
+        String text = format(decimals);
+        String label = label();
+        if (label != null && !label.isEmpty() && text.startsWith(label + ": ")) {
+            return text.substring(label.length() + 2);
+        }
+        int separator = text.indexOf(": ");
+        return separator >= 0 ? text.substring(separator + 2) : text;
     }
 
     /**

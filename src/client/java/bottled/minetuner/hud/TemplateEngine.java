@@ -222,15 +222,7 @@ public final class TemplateEngine {
     private static String renderStat(StatToken token) {
         StatDefinition def = StatRegistry.get(token.stat());
         int decimals = token.decimals() >= 0 ? token.decimals() : def.defaultDecimals();
-        String text = def.rawValue(decimals);
-        // Safety net: rawValue() is supposed to already be label-free (see
-        // StatDefinition#rawValue's contract), but a stat implementation could forget to
-        // override it, which bakes in a "Label: " prefix from format() instead.
-        // Strip it the same way LineBuilder does for showPrefix=off — via the stat's
-        // declared label when available (translation-order independent), with the
-        // legacy ": " match as the fallback — so a stat that forgets to override
-        // rawValue() still degrades cleanly to a bare value in a template line.
-        return LineBuilder.stripLabelPrefix(def, text);
+        return def.rawValue(decimals);
     }
 
     /**
