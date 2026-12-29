@@ -69,6 +69,20 @@ public class CompareScreen extends Screen {
     /** Shown while a run is loading, or if it can't be read. */
     private static final Run NOTHING = summarize(new float[0], new float[GRAPHS.length][0]);
 
+    /** Everything the graph's columns depend on. Runs are compared by identity. */
+    private record GraphKey(Run first, Run second, int graph, double from, double span, int width) {
+        @Override
+        public boolean equals(Object other) {
+            return other instanceof GraphKey key && first == key.first && second == key.second
+                    && graph == key.graph && from == key.from && span == key.span && width == key.width;
+        }
+
+        @Override
+        public int hashCode() {
+            return System.identityHashCode(first) * 31 + graph;
+        }
+    }
+
     private List<Path> saved = List.of();
     private final int[] picked = new int[2];
     private final String[] labels = new String[2];
@@ -76,6 +90,9 @@ public class CompareScreen extends Screen {
     @SuppressWarnings("unchecked")
     private final CompletableFuture<Run>[] loading = new CompletableFuture[2];
     private int graph;
+    private GraphKey graphKey;
+    private final float[][] graphData = new float[2][];
+    private float peak;
     private ZoomWindow zoom = ZoomWindow.ALL;
     /** Where the graph was last drawn, for scrolling and dragging on it. */
     private int plotX, plotY0, plotW, plotBottom;
@@ -310,19 +327,23 @@ public class CompareScreen extends Screen {
         double from = zoom.start() * whole, span = zoom.span() * whole;
         List<Integer> graphs = graphs();
         if (!graphs.contains(graph)) graph = 0;
-        float[][] data = new float[2][];
-        float top = 1f;
-        for (int slot = 0; slot < 2; slot++) {
-            Run run = runs[slot];
-            // A run whose file couldn't be read has no frames to lay readings over.
-            data[slot] = run.readings()[graph].length == run.frames().length
-                    ? BenchmarkRuns.columns(run.readings()[graph], run.frames(), from, span, w - 8)
-                    : new float[0];
-            for (float v : data[slot]) {
-                if (v > top) top = v;
+        // Every sample is read to make these, so they are kept until what they show changes.
+        GraphKey key = new GraphKey(runs[0], runs[1], graph, from, span, w - 8);
+        if (!key.equals(graphKey)) {
+            graphKey = key;
+            peak = 1f;
+            for (int slot = 0; slot < 2; slot++) {
+                Run run = runs[slot];
+                // A run whose file couldn't be read has no frames to lay readings over.
+                graphData[slot] = run.readings()[graph].length == run.frames().length
+                        ? BenchmarkRuns.columns(run.readings()[graph], run.frames(), from, span, w - 8)
+                        : new float[0];
+                for (float v : graphData[slot]) {
+                    if (v > peak) peak = v;
+                }
             }
         }
-        if (graph != 0) top = 100f;
+        float top = graph != 0 ? 100f : peak;
         int tabsW = graphs.size() > 1 ? graphs.size() * TAB_W : 0;
         Ui.text(g, font, text("axis." + GRAPHS[graph]), x + 4, y + 2, w - 12 - tabsW, ModernPalette.VALUE);
         if (graph == 0) {
@@ -338,7 +359,7 @@ public class CompareScreen extends Screen {
         int plotY = y + 22, plotH = h - 34;
         HudShapes.roundedRect(g, x + 4, plotY + plotH, w - 8, 1, 0, 0x40FFFFFF);
         for (int slot = 0; slot < 2; slot++) {
-            HudShapes.plot(g, data[slot], top, x + 4, plotY, w - 8, plotH, COLORS[slot]);
+            HudShapes.plot(g, graphData[slot], top, x + 4, plotY, w - 8, plotH, COLORS[slot]);
         }
         String end = I18n.get("gui.minetuner.compare.axis.end", number("", (float) ((from + span) / 1000.0)));
         int endW = HudText.width(font, end);
