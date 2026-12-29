@@ -140,6 +140,7 @@ export function HeroStudio() {
 
   const [viewportWidth, setViewportWidth] = useState(1152);
   const [tick, setTick] = useState(0);
+  const tickRef = useRef(0);
 
   const scene = SCENE_BACKDROPS.find((s) => s.id === sceneId) ?? SCENE_BACKDROPS[1];
   const [graphHistory, setGraphHistory] = useState<Record<string, number[]>>(() =>
@@ -168,12 +169,11 @@ export function HeroStudio() {
     if (prefersReduced) return;
 
     const id = window.setInterval(() => {
-      setTick((prev) => {
-        const next = prev + 1;
-        const simNext = simulateTick(next, scene);
-        setGraphHistory((hist) => appendGraphHistory(hist, simNext));
-        return next;
-      });
+      // Updaters must be pure, so the tick is counted in a ref.
+      const next = ++tickRef.current;
+      const simNext = simulateTick(next, scene);
+      setTick(next);
+      setGraphHistory((hist) => appendGraphHistory(hist, simNext));
     }, 950);
     return () => window.clearInterval(id);
   }, [live, scene]);
