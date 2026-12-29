@@ -1,6 +1,7 @@
 package bottled.minetuner.sample;
 
 import bottled.minetuner.benchmark.BenchmarkSession;
+import bottled.minetuner.benchmark.ContextRecorder;
 import bottled.minetuner.config.MineTunerConfig;
 import bottled.minetuner.hud.TemplateEngine;
 
@@ -31,6 +32,7 @@ public final class DemandTracker {
     public static void refresh() {
         SCRATCH.clear();
         fill(SCRATCH, MineTunerConfig.getInstance(), BenchmarkSession.isRecording());
+        if (ContextRecorder.live()) SCRATCH.add(MineTunerConfig.Stat.GPU_USAGE);
     }
 
     /** Whether this tick needs a stat; lets a source skip the rest of its group. */
