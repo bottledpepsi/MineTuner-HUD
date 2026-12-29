@@ -84,8 +84,9 @@ public final class PlayerVitalsSource implements StatSource {
 
         MineTunerDataHolder.health = player.getHealth();
         MineTunerDataHolder.maxHealth = player.getMaxHealth();
-        MineTunerDataHolder.hunger = player.getFoodData().getFoodLevel();
-        MineTunerDataHolder.saturation = player.getFoodData().getSaturationLevel();
+        var food = player.getFoodData();
+        MineTunerDataHolder.hunger = food.getFoodLevel();
+        MineTunerDataHolder.saturation = food.getSaturationLevel();
         MineTunerDataHolder.armor = player.getArmorValue();
         MineTunerDataHolder.air = player.getAirSupply();
         MineTunerDataHolder.maxAir = player.getMaxAirSupply();
@@ -93,13 +94,14 @@ public final class PlayerVitalsSource implements StatSource {
         MineTunerDataHolder.xpLevel = player.experienceLevel;
         MineTunerDataHolder.xpProgress = player.experienceProgress;
 
-        MineTunerDataHolder.gameMode = ctx.mc().gameMode != null && ctx.mc().gameMode.getPlayerMode() != null
-                ? gameTypeName(ctx.mc().gameMode.getPlayerMode())
-                : "";
+        var interaction = ctx.mc().gameMode;
+        var mode = interaction != null ? interaction.getPlayerMode() : null;
+        MineTunerDataHolder.gameMode = mode != null ? gameTypeName(mode) : "";
 
-        MineTunerDataHolder.selectedSlot = player.getInventory().getSelectedSlot();
+        int slot = player.getInventory().getSelectedSlot();
+        MineTunerDataHolder.selectedSlot = slot;
         ItemStack held = player.getMainHandItem();
-        MineTunerDataHolder.heldItemName = heldItemName(held, player.getInventory().getSelectedSlot());
+        MineTunerDataHolder.heldItemName = heldItemName(held, slot);
 
         // Vertical speed lives here (not in PlayerPositionSource, which computes
         // horizontal-only speed from dx/dz) since it's grouped with the other
