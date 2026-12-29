@@ -1,0 +1,80 @@
+package bottled.minetuner.core;
+
+import org.junit.jupiter.api.Test;
+
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
+class ProjectorTest {
+
+    static float[] frames(int n, float ms) {
+        float[] frames = new float[n];
+        Arrays.fill(frames, ms);
+        return frames;
+    }
+
+    static RunContext context(int count, float frameMs, float gpu, float thread, int cap, int gcPauseMs) {
+        List<RunContext.Second> seconds = new ArrayList<>();
+        for (int i = 1; i <= count; i++) {
+            seconds.add(new RunContext.Second(i * 1000.0, gpu, thread, 0, gcPauseMs > 0 ? 1 : 0, gcPauseMs,
+                    100, 100, 12, 8, 1920, 1080, 0, Float.NaN));
+        }
+        return new RunContext(seconds, new RunContext.Meta("card", "", 4096, cap, false));
+    }
+
+    private static Scenario gpu(float speed) {
+        return new Scenario("", speed, 0, 0, 0, 0, 0, List.of());
+    }
+
+    @Test
+    void noChangeReturnsTheSameFrames() {
+        float[] in = {5, 20, 16, 7};
+        assertArrayEquals(in, Projector.project(in, context(1, 10, .9f, .5f, 60, 0), Scenario.NONE).frames());
+        assertArrayEquals(in, Projector.project(in, RunContext.EMPTY, Scenario.NONE).frames());
+    }
+
+    @Test
+    void theCpuBecomesTheLimitWhenTheGpuGetsFaster() {
+        var result = Projector.project(frames(3000, 10), context(30, 10, .95f, .55f, 0, 0), gpu(2));
+        assertEquals(10 * .55f / .95f, result.frames()[0], 1e-4);
+        assertEquals(Projector.Quality.ROUGH, result.quality());
+    }
+
+    @Test
+    void withoutSignalsNothingIsInvented() {
+        var result = Projector.project(frames(10, 10), RunContext.EMPTY, gpu(2));
+        assertEquals(10, result.frames()[0]);
+        assertEquals(Projector.Quality.NONE, result.quality());
+    }
+
+    @Test
+    void liftingACapUsesTheMeasuredWork() {
+        Scenario uncapped = new Scenario("", 0, 0, 0, 0, -1, 0, List.of());
+        var result = Projector.project(frames(100, 20), context(2, 20, .25f, .5f, 50, 0), uncapped);
+        assertEquals(10, result.frames()[0], 1e-4);
+        Scenario capped = new Scenario("", 0, 0, 0, 0, 25, 0, List.of());
+        assertEquals(40, Projector.project(frames(100, 20), context(2, 20, .9f, .5f, 0, 0), capped).frames()[0]);
+    }
+
+    @Test
+    void moreHeapShortensStuttersThatHadAPause() {
+        float[] in = frames(400, 10);
+        in[300] = 100;
+        Scenario heap = new Scenario("", 0, 0, 0, 0, 0, 8192, List.of());
+        var result = Projector.project(in, context(5, 10, .5f, .5f, 0, 60), heap);
+        assertEquals(40, result.frames()[300], 1e-4);
+        assertEquals(0, result.mid().stutters());
+    }
+
+    @Test
+    void aMeasurementFromAnotherCardIsNotApplied() {
+        Scenario s = new Scenario("", 0, 0, 0, 0, 0, 0, List.of(new Scenario.Measured("x", .5f, .5f, "other")));
+        var result = Projector.project(frames(10, 10), context(1, 10, .9f, .5f, 0, 0), s);
+        assertEquals(10, result.frames()[0]);
+        assertEquals(Projector.Quality.NONE, result.quality());
+    }
+}
