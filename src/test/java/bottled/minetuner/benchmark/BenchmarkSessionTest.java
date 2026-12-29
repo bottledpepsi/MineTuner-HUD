@@ -148,7 +148,7 @@ class BenchmarkSessionTest {
         BenchmarkSession.start();
         MineTunerDataHolder.cpuPercent = 25.0;
         for (int i = 0; i < BenchmarkSession.MAX_SAMPLES + 5; i++) {
-            BenchmarkSession.recordFrametimeIfRecording(16.6f);
+            BenchmarkSession.recordFrametimeIfRecording(0.5f);
         }
         assertEquals(BenchmarkSession.State.STOPPED, BenchmarkSession.state());
         assertEquals(BenchmarkSession.MAX_SAMPLES, BenchmarkSession.finalSampleCount());
@@ -157,8 +157,16 @@ class BenchmarkSessionTest {
                 "a run that hit the cap must report wasAutoStopped() so the GUI can surface it");
         // Further samples after the auto-stop are ignored, not appended.
         int count = BenchmarkSession.finalSampleCount();
-        BenchmarkSession.recordFrametimeIfRecording(16.6f);
+        BenchmarkSession.recordFrametimeIfRecording(0.5f);
         assertEquals(count, BenchmarkSession.finalSampleCount());
+    }
+
+    @Test
+    void autoStopsAfterThirtyMinutesAtAnyFrameRate() {
+        BenchmarkSession.start();
+        for (int i = 0; i < 1801; i++) BenchmarkSession.recordFrametimeIfRecording(1000f);
+        assertTrue(BenchmarkSession.wasAutoStopped());
+        assertEquals(1800, BenchmarkSession.finalSampleCount());
     }
 
     @Test
@@ -173,7 +181,7 @@ class BenchmarkSessionTest {
     void startingANewRunClearsTheAutoStoppedFlag() {
         BenchmarkSession.start();
         for (int i = 0; i < BenchmarkSession.MAX_SAMPLES + 5; i++) {
-            BenchmarkSession.recordFrametimeIfRecording(16.6f);
+            BenchmarkSession.recordFrametimeIfRecording(0.5f);
         }
         assertTrue(BenchmarkSession.wasAutoStopped());
         BenchmarkSession.start();

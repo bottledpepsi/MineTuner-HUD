@@ -21,7 +21,10 @@ public final class BenchmarkSession {
      * GUI can explain an auto-stop if it ever observes one (state flips STOPPED with no
      * user Stop keypress).
      */
-    public static final int MAX_SAMPLES = 240 /* fps */ * 60 /* sec */ * 30 /* min */;
+    /** A run stops after this much captured frame time. */
+    static final double MAX_CAPTURE_MS = 30 * 60 * 1000.0;
+    /** Bounds memory if frames are very short: 30 minutes at 1,000 FPS. */
+    public static final int MAX_SAMPLES = 1000 * 60 * 30;
     private static final ExecutorService SAVE_EXECUTOR = Executors.newSingleThreadExecutor(r -> {
         Thread t = new Thread(r, "MineTuner-BenchmarkSave");
         t.setDaemon(true);
@@ -58,6 +61,7 @@ public final class BenchmarkSession {
      */
     private static float[] gpuCapture = new float[4096];
     private static int captureSize = 0;
+    private static double capturedMs = 0;
 
     private static long startNanos = 0L;
     private static long stopNanos = 0L;
@@ -126,15 +130,15 @@ public final class BenchmarkSession {
     public static void recordFrametimeIfRecording(float deltaMs) {
         if (state != State.RECORDING) return;
 
-        if (captureSize >= MAX_SAMPLES) {
+        if (captureSize >= MAX_SAMPLES || capturedMs >= MAX_CAPTURE_MS) {
             // Auto-stop cleanly rather than growing the buffers indefinitely — see the
             // class doc's "Cap" section. This still computes a valid final result over
             // the (very long) capped window; it just means "you forgot this was running."
             autoStopped = true;
             MineTunerMod.LOGGER.warn(
-                    "MineTuner benchmark hit its {} sample cap and was auto-stopped — "
+                    "MineTuner benchmark hit its length limit after {} samples and was auto-stopped — "
                             + "if this wasn't intentional, remember to press Stop/Freeze "
-                            + "when a benchmark run is done.", MAX_SAMPLES);
+                            + "when a benchmark run is done.", captureSize);
             stop();
             return;
         }
@@ -149,6 +153,7 @@ public final class BenchmarkSession {
         cpuCapture[captureSize] = (float) MineTunerDataHolder.cpuPercent;
         gpuCapture[captureSize] = (float) MineTunerDataHolder.gpuUsagePercent;
         captureSize++;
+        capturedMs += deltaMs;
     }
 
     // --- Live/state getters, for the GUI ---
@@ -279,6 +284,7 @@ public final class BenchmarkSession {
      */
     public static void start() {
         autoStopped = false;
+        capturedMs = 0;
         captureSize = 0; // Retains the backing arrays (no reallocation) — the same
         // "just reset the count" reasoning MineTunerDataHolder's ring buffers use on
         // clear(): stale float values beyond captureSize are never read by anything
@@ -360,6 +366,7 @@ public final class BenchmarkSession {
     public static void reset() {
         autoStopped = false;
         captureSize = 0;
+        capturedMs = 0;
         startNanos = 0L;
         stopNanos = 0L;
         startedAt = Instant.EPOCH;

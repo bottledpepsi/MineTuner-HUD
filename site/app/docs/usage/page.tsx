@@ -171,7 +171,7 @@ export default function UsageDocsPage() {
           <li>Elapsed duration and total captured frame count.</li>
         </ul>
         <p>
-          Capture stops automatically at 432,000 frames, which is 30 minutes at 240 FPS. Saving
+          Capture stops automatically after 30 minutes, or 1,800,000 frames if that comes first. Saving
           writes <DocsInlineCode>summary.txt</DocsInlineCode> and{' '}
           <DocsInlineCode>samples.csv</DocsInlineCode> on a background thread into{' '}
           <DocsInlineCode>.minecraft/minetuner/benchmarks/</DocsInlineCode>.
