@@ -59,19 +59,7 @@ public final class BenchmarkRuns {
                     for (int c = 0; c < readings.length; c++) readings[c] = Arrays.copyOf(readings[c], n * 2);
                 }
                 frames[n] = 1000f / fps;
-                if (columns.length > 0) {
-                    String[] cells = line.split(",", -1);
-                    for (int c = 0; c < columns.length; c++) {
-                        readings[c][n] = Float.NaN;
-                        if (columns[c] < cells.length) {
-                            try {
-                                readings[c][n] = Float.parseFloat(cells[columns[c]]);
-                            } catch (NumberFormatException ignored) {
-                                // blank or damaged: no reading
-                            }
-                        }
-                    }
-                }
+                for (int c = 0; c < columns.length; c++) readings[c][n] = number(line, columns[c]);
                 n++;
             }
         }
@@ -84,12 +72,25 @@ public final class BenchmarkRuns {
     }
 
     private static float fps(String line) {
-        String[] cells = line.split(",", 4);
-        if (cells.length < 3) return 0f;
+        float fps = number(line, 2);
+        return Float.isNaN(fps) ? 0f : fps;
+    }
+
+    /** The number in a line's column, found without splitting the line; NaN if there is none. */
+    private static float number(String line, int column) {
+        int from = 0;
+        for (int i = 0; i < column; i++) {
+            int comma = line.indexOf(',', from);
+            if (comma < 0) return Float.NaN;
+            from = comma + 1;
+        }
+        int to = line.indexOf(',', from);
+        if (to < 0) to = line.length();
+        if (from == to) return Float.NaN;
         try {
-            return Float.parseFloat(cells[2]);
+            return Float.parseFloat(line.substring(from, to));
         } catch (NumberFormatException e) {
-            return 0f;
+            return Float.NaN;
         }
     }
 
