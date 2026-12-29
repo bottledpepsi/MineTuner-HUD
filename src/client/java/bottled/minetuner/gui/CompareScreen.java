@@ -21,6 +21,8 @@ import net.minecraft.network.chat.Component;
 
 import java.io.IOException;
 import java.nio.file.Path;
+import java.util.Arrays;
+import java.util.concurrent.CompletableFuture;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -58,9 +60,14 @@ public class CompareScreen extends Screen {
     private record Run(float[] frames, float[][] readings, double totalMs, Map<String, Float> values) {
     }
 
+    /** Shown while a run is loading, or if it can't be read. */
+    private static final Run NOTHING = summarize(new float[0], new float[GRAPHS.length][0]);
+
     private List<Path> saved = List.of();
     private final int[] picked = new int[2];
     private final Run[] runs = new Run[2];
+    @SuppressWarnings("unchecked")
+    private final CompletableFuture<Run>[] loading = new CompletableFuture[2];
     private int graph;
     private ZoomWindow zoom = ZoomWindow.ALL;
     /** Where the graph was last drawn, for scrolling and dragging on it. */
@@ -84,23 +91,33 @@ public class CompareScreen extends Screen {
     private void load(int slot, int index) {
         picked[slot] = Math.floorMod(index, saved.size());
         zoom = ZoomWindow.ALL;
-        float[] frames = new float[0];
-        float[][] readings = new float[GRAPHS.length][0];
+        runs[slot] = NOTHING;
+        Path path = saved.get(picked[slot]);
+        // A long run is megabytes of text, too much to parse between two frames.
+        loading[slot] = CompletableFuture.supplyAsync(() -> read(path));
+    }
+
+    private static Run read(Path path) {
         try {
-            frames = BenchmarkRuns.frametimes(saved.get(picked[slot]));
-            readings[0] = frames;
-            for (int i = 1; i < GRAPHS.length; i++) {
-                readings[i] = BenchmarkRuns.readings(saved.get(picked[slot]), CSV_COLUMN[i]);
-            }
+            BenchmarkRuns.Samples samples = BenchmarkRuns.read(path,
+                    Arrays.copyOfRange(CSV_COLUMN, 1, CSV_COLUMN.length));
+            float[][] readings = new float[GRAPHS.length][];
+            readings[0] = samples.frames();
+            System.arraycopy(samples.readings(), 0, readings, 1, GRAPHS.length - 1);
+            return summarize(samples.frames(), readings);
         } catch (IOException e) {
             MineTunerMod.LOGGER.error("Could not read benchmark: {}", e.getMessage());
+            return NOTHING;
         }
+    }
+
+    private static Run summarize(float[] frames, float[][] readings) {
         double total = BenchmarkRuns.totalMs(frames);
         var lows = PercentileLowFps.computeLows(frames,
                 MineTunerDataHolder.FPS_1LOW_MIN_SAMPLES, MineTunerDataHolder.FPS_01LOW_MIN_SAMPLES);
         float longest = frames.length == 0 ? Float.NaN : 0f;
         for (float ms : frames) longest = Math.max(longest, ms);
-        runs[slot] = new Run(frames, readings, total, Map.of(
+        return new Run(frames, readings, total, Map.of(
                 "avg_fps", FpsMath.averageFps(frames),
                 "one_pct_low", lows.low1Pct(),
                 "point_one_pct_low", lows.low01Pct(),
@@ -108,6 +125,16 @@ public class CompareScreen extends Screen {
                 "longest", longest,
                 "length", (float) (total / 1000.0),
                 "frames", (float) frames.length));
+    }
+
+    /** Takes in any run that has finished loading. */
+    private void collectLoaded() {
+        for (int slot = 0; slot < 2; slot++) {
+            if (loading[slot] != null && loading[slot].isDone()) {
+                runs[slot] = loading[slot].join();
+                loading[slot] = null;
+            }
+        }
     }
 
     private static String number(String key, float value) {
@@ -174,6 +201,7 @@ public class CompareScreen extends Screen {
         if (saved.isEmpty()) {
             Ui.centered(g, font, text("none"), width / 2, height / 2 - 4, w, ModernPalette.LABEL);
         } else {
+            collectLoaded();
             Ui.text(g, font, text("hint"), x, MARGIN + PADDING + 11, w, ModernPalette.LABEL);
             for (int slot = 0; slot < 2; slot++) drawPicker(g, mx, my, slot);
             int top = pickerY(2) + 2;

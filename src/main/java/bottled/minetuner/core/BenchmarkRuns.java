@@ -41,45 +41,46 @@ public final class BenchmarkRuns {
         return a.length() != b.length() ? Integer.compare(a.length(), b.length()) : a.compareTo(b);
     }
 
-    /** Frametimes in ms from a run folder, taken from the fps column. Damaged lines are skipped. */
-    public static float[] frametimes(Path run) throws IOException {
-        float[] out = new float[1024];
+    /** A run's frametimes, and for each column asked for, its value at each of those frames. */
+    public record Samples(float[] frames, float[][] readings) {
+    }
+
+    /** Reads samples.csv once. A reading that is blank, missing or damaged is NaN. */
+    public static Samples read(Path run, int... columns) throws IOException {
+        float[] frames = new float[1024];
+        float[][] readings = new float[columns.length][1024];
         int n = 0;
         try (BufferedReader reader = Files.newBufferedReader(run.resolve(SAMPLES))) {
             for (String line = reader.readLine(); line != null; line = reader.readLine()) {
                 float fps = fps(line);
                 if (!(fps > 0f)) continue; // the header, or a damaged line
-                if (n == out.length) out = Arrays.copyOf(out, n * 2);
-                out[n++] = 1000f / fps;
-            }
-        }
-        return Arrays.copyOf(out, n);
-    }
-
-    /**
-     * One value of {@code column} per frame of {@link #frametimes}, in the same order.
-     * {@code NaN} where the run has none, such as a CPU reading that wasn't available.
-     */
-    public static float[] readings(Path run, int column) throws IOException {
-        float[] out = new float[1024];
-        int n = 0;
-        try (BufferedReader reader = Files.newBufferedReader(run.resolve(SAMPLES))) {
-            for (String line = reader.readLine(); line != null; line = reader.readLine()) {
-                if (!(fps(line) > 0f)) continue;
-                if (n == out.length) out = Arrays.copyOf(out, n * 2);
-                String[] cells = line.split(",", -1);
-                out[n] = Float.NaN;
-                if (column < cells.length) {
-                    try {
-                        out[n] = Float.parseFloat(cells[column]);
-                    } catch (NumberFormatException ignored) {
-                        // blank or damaged: no reading
+                if (n == frames.length) {
+                    frames = Arrays.copyOf(frames, n * 2);
+                    for (int c = 0; c < readings.length; c++) readings[c] = Arrays.copyOf(readings[c], n * 2);
+                }
+                frames[n] = 1000f / fps;
+                if (columns.length > 0) {
+                    String[] cells = line.split(",", -1);
+                    for (int c = 0; c < columns.length; c++) {
+                        readings[c][n] = Float.NaN;
+                        if (columns[c] < cells.length) {
+                            try {
+                                readings[c][n] = Float.parseFloat(cells[columns[c]]);
+                            } catch (NumberFormatException ignored) {
+                                // blank or damaged: no reading
+                            }
+                        }
                     }
                 }
                 n++;
             }
         }
-        return Arrays.copyOf(out, n);
+        for (int c = 0; c < readings.length; c++) readings[c] = Arrays.copyOf(readings[c], n);
+        return new Samples(Arrays.copyOf(frames, n), readings);
+    }
+
+    public static float[] frametimes(Path run) throws IOException {
+        return read(run).frames();
     }
 
     private static float fps(String line) {

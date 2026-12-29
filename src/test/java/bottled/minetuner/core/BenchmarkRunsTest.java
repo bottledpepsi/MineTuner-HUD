@@ -32,6 +32,10 @@ class BenchmarkRunsTest {
             BenchmarkReport.writeCsv(w, frames, none, none, frames.length);
         }
         assertArrayEquals(frames, BenchmarkRuns.frametimes(dir), 0.05f);
+        BenchmarkRuns.Samples samples = BenchmarkRuns.read(dir, 3, 99);
+        assertArrayEquals(BenchmarkRuns.frametimes(dir), samples.frames(), 0f);
+        assertEquals(samples.frames().length, samples.readings()[0].length);
+        assertTrue(Float.isNaN(samples.readings()[1][0])); // no such column
     }
 
     @Test
