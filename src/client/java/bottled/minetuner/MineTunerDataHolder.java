@@ -666,14 +666,17 @@ public final class MineTunerDataHolder {
         return net.minecraft.client.resources.language.I18n.get(key, args);
     }
 
+    /** Reused by {@link #fmt}; only the client thread formats. */
+    private static final StringBuilder FORMAT_BUFFER = new StringBuilder(32);
+
     private static String fmt(double value, int decimals) {
         // FastFormat is proven byte-identical to String.format(Locale.ROOT, "%.<n>f")
         // by FastFormatMatchesStringFormat (incl. tie rounding), and routes
         // NaN/Infinity through the same slow path — this just skips the
         // format-string machinery on the hot per-frame HUD formatting path.
-        StringBuilder sb = new StringBuilder(16);
-        bottled.minetuner.core.FastFormat.appendFixed(sb, value, Math.max(0, Math.min(6, decimals)));
-        return sb.toString();
+        FORMAT_BUFFER.setLength(0);
+        bottled.minetuner.core.FastFormat.appendFixed(FORMAT_BUFFER, value, Math.max(0, Math.min(6, decimals)));
+        return FORMAT_BUFFER.toString();
     }
 
     public static String getFormattedTps(int decimals) {
