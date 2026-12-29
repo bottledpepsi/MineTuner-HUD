@@ -86,11 +86,8 @@ public final class HardwareSensorPoller {
         MineTunerConfig cfg = MineTunerConfig.getInstance();
         if (!cfg.usesLhm()) return;
         if (RUNNING != null) return;
-        Duration connectTimeout = cfg.hardwareSensorRequestTimeoutMs > 0
-                ? Duration.ofMillis(cfg.hardwareSensorRequestTimeoutMs)
-                : REQUEST_TIMEOUT_DEFAULT;
         HardwareSensorPoller poller = new HardwareSensorPoller(
-                normalizeBaseUrl(cfg.hardwareSensorBaseUrl), connectTimeout);
+                normalizeBaseUrl(cfg.hardwareSensorBaseUrl), requestTimeout(cfg));
         RUNNING = poller;
         poller.thread.start();
     }
@@ -121,13 +118,7 @@ public final class HardwareSensorPoller {
             return;
         }
         String normalized = normalizeBaseUrl(cfg.hardwareSensorBaseUrl);
-        // Compare against the SAME normalization startIfEnabled() applies (a
-        // non-positive config value becomes REQUEST_TIMEOUT_DEFAULT), otherwise a
-        // raw 0 in config would compare unequal to the running poller's effective
-        // 300ms and restart the poller on every reconcile.
-        Duration expectedTimeout = cfg.hardwareSensorRequestTimeoutMs > 0
-                ? Duration.ofMillis(cfg.hardwareSensorRequestTimeoutMs)
-                : REQUEST_TIMEOUT_DEFAULT;
+        Duration expectedTimeout = requestTimeout(cfg);
         if (RUNNING == null) {
             startIfEnabled();
         } else if (!RUNNING.baseUrl.equals(normalized)
@@ -139,6 +130,12 @@ public final class HardwareSensorPoller {
             stop();
             startIfEnabled();
         }
+    }
+
+    /** The one timeout for connecting and for requests. */
+    private static Duration requestTimeout(MineTunerConfig cfg) {
+        int ms = cfg.hardwareSensorRequestTimeoutMs;
+        return ms > 0 ? Duration.ofMillis(Math.max(50, ms)) : REQUEST_TIMEOUT_DEFAULT;
     }
 
     private static String normalizeBaseUrl(String raw) {
@@ -289,8 +286,7 @@ public final class HardwareSensorPoller {
 
     private void pollOnce() {
         HttpRequest request;
-        Duration requestTimeout = Duration.ofMillis(
-                Math.max(50, MineTunerConfig.getInstance().hardwareSensorRequestTimeoutMs));
+        Duration requestTimeout = requestTimeout(MineTunerConfig.getInstance());
         try {
             request = HttpRequest.newBuilder()
                     .uri(URI.create(baseUrl + "/data.json"))
