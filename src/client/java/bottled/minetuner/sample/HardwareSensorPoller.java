@@ -153,10 +153,12 @@ public final class HardwareSensorPoller {
      */
     static String sensorTypeFromId(String sensorId) {
         if (sensorId == null || sensorId.isEmpty()) return null;
-        String[] parts = sensorId.split("/");
+        int end = sensorId.length();
+        while (end > 0 && sensorId.charAt(end - 1) == '/') end--;
         // Expect at least ./<type>/<index>.
-        if (parts.length < 2) return null;
-        return parts[parts.length - 2];
+        int last = sensorId.lastIndexOf('/', end - 1);
+        if (last < 0) return null;
+        return sensorId.substring(sensorId.lastIndexOf('/', last - 1) + 1, last);
     }
 
     /**
