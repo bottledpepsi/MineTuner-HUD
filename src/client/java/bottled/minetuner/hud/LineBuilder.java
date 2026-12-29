@@ -183,7 +183,13 @@ final class LineBuilder {
     static float[] applySmoothing(float[] raw, int window) {
         if (window <= 1 || raw.length < 2) return raw;
         float[] out = new float[raw.length];
-        for (int i = 0; i < raw.length; i++) {
+        smooth(raw, raw.length, window, out);
+        return out;
+    }
+
+    /** The trailing average of the first {@code n} entries of {@code raw}, written to {@code out}. */
+    static void smooth(float[] raw, int n, int window, float[] out) {
+        for (int i = 0; i < n; i++) {
             float sum = 0f;
             int count = 0;
             for (int j = Math.max(0, i - window + 1); j <= i; j++) {
@@ -193,6 +199,5 @@ final class LineBuilder {
             }
             out[i] = Float.isNaN(raw[i]) ? Float.NaN : sum / count;
         }
-        return out;
     }
 }

@@ -2,7 +2,6 @@ package bottled.minetuner.hud;
 
 import bottled.minetuner.config.MineTunerConfig;
 
-import java.util.Arrays;
 
 /**
  * One graph's columns and scale for this frame, shared by both styles. A single reused
@@ -26,8 +25,17 @@ final class GraphData {
     float scaleMin;
     float scaleMax;
     private float inverseRange;
+    private float[] unsmoothed = new float[0];
 
     private GraphData() {
+    }
+
+    /** Smooths a row in place, through a copy that is kept from one frame to the next. */
+    private void smooth(float[] row, int columns, int window) {
+        if (columns < 2) return;
+        if (unsmoothed.length < columns) unsmoothed = new float[columns];
+        System.arraycopy(row, 0, unsmoothed, 0, columns);
+        LineBuilder.smooth(unsmoothed, columns, window, row);
     }
 
     static GraphData load(LineCache.GraphEntry entry, int columns) {
@@ -49,10 +57,8 @@ final class GraphData {
         entry.series().columns(now, style.window.nanos(), columns,
                 perFrame ? FRAME_GAP_NANOS : SAMPLE_GAP_NANOS, perFrame, min, max);
         if (style.smoothing > 1) {
-            float[] smoothMin = LineBuilder.applySmoothing(Arrays.copyOf(min, columns), style.smoothing);
-            float[] smoothMax = LineBuilder.applySmoothing(Arrays.copyOf(max, columns), style.smoothing);
-            System.arraycopy(smoothMin, 0, min, 0, columns);
-            System.arraycopy(smoothMax, 0, max, 0, columns);
+            smooth(min, columns, style.smoothing);
+            smooth(max, columns, style.smoothing);
         }
 
         // The peaks are needed for markers, the range labels and auto-scaling. Otherwise any
