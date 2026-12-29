@@ -90,14 +90,15 @@ public class MineTunerRenderer {
     public void render(GuiGraphicsExtractor graphics) {
         long started = TIMING ? System.nanoTime() : 0L;
         Minecraft mc = Minecraft.getInstance();
-        if (!MineTunerConfig.getInstance().overlayEnabled || mc.getDebugOverlay().showDebugScreen()
-                || mc.getConnection() == null || mc.gui.screen() instanceof bottled.minetuner.gui.MineTunerGuiScreen
-                || mc.gui.screen() instanceof bottled.minetuner.gui.PresetScreen)
+        MineTunerConfig root = MineTunerConfig.getInstance();
+        var screen = mc.gui.screen();
+        if (!root.overlayEnabled || mc.getDebugOverlay().showDebugScreen()
+                || mc.getConnection() == null || screen instanceof bottled.minetuner.gui.MineTunerGuiScreen
+                || screen instanceof bottled.minetuner.gui.PresetScreen)
             return;
 
         LineCache.tickCache();
 
-        MineTunerConfig root = MineTunerConfig.getInstance();
         Font font = mc.font;
         for (MineTunerConfig.StatListConfig listCfg : root.lists) {
             LineCache cache = LineCache.getCachedLines(listCfg);
