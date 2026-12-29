@@ -9,6 +9,7 @@ import bottled.minetuner.hud.HudText;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 
+import java.util.function.IntPredicate;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -148,17 +149,22 @@ final class Ui {
             return;
         }
         String left = buffer.textBeforeCursor(), right = buffer.textAfterCursor();
-        while (!left.isEmpty() && HudText.width(font, left) > room) {
-            left = left.substring(left.offsetByCodePoints(0, 1));
-        }
-        while (!right.isEmpty() && HudText.width(font, left + right) > room) {
-            right = right.substring(0, right.offsetByCodePoints(right.length(), -1));
-        }
+        // Drop from the start until the caret fits, then from the end until the rest does.
+        String whole = left;
+        int before = left.codePointCount(0, left.length());
+        int drop = fewest(before, n -> HudText.width(font, left(n, whole)) <= room);
+        left = left(drop, whole);
+        String shownLeft = left;
+        int after = right.codePointCount(0, right.length());
+        int cut = fewest(after, n -> HudText.width(font, shownLeft + right.substring(0,
+                right.offsetByCodePoints(right.length(), -n))) <= room);
+        right = right.substring(0, right.offsetByCodePoints(right.length(), -cut));
+        String shown = left + right;
         if (focused && buffer.hasSelection()) {
-            int all = Math.min(room, HudText.width(font, left + right));
+            int all = Math.min(room, HudText.width(font, shown));
             HudShapes.roundedRect(g, x + 3, y + 3, all + 2, CONTROL_H - 6, 2, 0x660A84FF);
         }
-        HudText.draw(g, font, left + right, x + 4, y + 4, ModernPalette.VALUE, false);
+        HudText.draw(g, font, shown, x + 4, y + 4, ModernPalette.VALUE, false);
         if (focused && System.nanoTime() / CARET_BLINK_NANOS % 2 == 0) {
             HudShapes.roundedRect(g, x + 4 + HudText.width(font, left), y + 3, 1, CONTROL_H - 6, 0,
                     ModernPalette.VALUE);
@@ -166,6 +172,22 @@ final class Ui {
     }
 
     /** A minus on the left, a plus on the right, the value between. */
+    /** The text before the caret without its first {@code dropped} characters. */
+    private static String left(int dropped, String left) {
+        return left.substring(left.offsetByCodePoints(0, dropped));
+    }
+
+    /** The smallest number from 0 to {@code max} that fits, given that every larger one does too. */
+    private static int fewest(int max, IntPredicate fits) {
+        int low = 0, high = max;
+        while (low < high) {
+            int mid = (low + high) >>> 1;
+            if (fits.test(mid)) high = mid;
+            else low = mid + 1;
+        }
+        return low;
+    }
+
     static void stepper(GuiGraphicsExtractor g, Font font, String value, int x, int y, int w) {
         surface(g, x, y, w, CONTROL_H, false, false);
         centered(g, font, "\u2212", x + CONTROL_H / 2, y + 4, CONTROL_H, ModernPalette.VALUE);
