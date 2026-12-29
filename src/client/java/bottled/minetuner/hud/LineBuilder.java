@@ -8,10 +8,16 @@ import bottled.minetuner.hud.LineCache.RowKind;
 import bottled.minetuner.stat.StatDefinition;
 import bottled.minetuner.stat.StatRegistry;
 
+import java.util.ArrayList;
+import java.util.EnumSet;
 import java.util.List;
 
 
 final class LineBuilder {
+
+    /** Reused between lists and frames; render thread only. */
+    private static final List<MineTunerConfig.Stat> VISIBLE = new ArrayList<>();
+    private static final EnumSet<MineTunerConfig.Stat> SEEN = EnumSet.noneOf(MineTunerConfig.Stat.class);
 
     private LineBuilder() {
     }
@@ -57,7 +63,8 @@ final class LineBuilder {
     private static void buildClassicLines(MineTunerConfig.StatListConfig cfg,
                                           List<List<TemplateEngine.ColoredRun>> runs,
                                           List<GraphEntry> graphEntries, List<RowKind> rowKinds) {
-        for (MineTunerConfig.Stat stat : cfg.getVisibleStats()) {
+        cfg.fillVisibleStats(VISIBLE, SEEN);
+        for (MineTunerConfig.Stat stat : VISIBLE) {
             // Every stat's behavior comes from its StatDefinition now — no
             // per-stat switch here, so a new stat needs no changes in this file.
             StatDefinition def = StatRegistry.get(stat);

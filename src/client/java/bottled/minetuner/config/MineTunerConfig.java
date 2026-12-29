@@ -1184,12 +1184,18 @@ public class MineTunerConfig {
          */
         public List<Stat> getVisibleStats() {
             List<Stat> result = new ArrayList<>();
-            EnumSet<Stat> seen = EnumSet.noneOf(Stat.class);
+            fillVisibleStats(result, EnumSet.noneOf(Stat.class));
+            return result;
+        }
+
+        /** {@link #getVisibleStats()} into collections the caller keeps, which it empties first. */
+        public void fillVisibleStats(List<Stat> out, EnumSet<Stat> seen) {
+            out.clear();
+            seen.clear();
             for (String n : statOrder) {
                 Stat s = Stat.byName(n);
-                if (s != null && isEnabled(s) && seen.add(s)) result.add(s);
+                if (s != null && isEnabled(s) && seen.add(s)) out.add(s);
             }
-            return result;
         }
 
         /**
