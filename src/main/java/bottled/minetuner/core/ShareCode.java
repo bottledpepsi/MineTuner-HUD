@@ -419,30 +419,30 @@ public final class ShareCode {
      */
     private static Type strings() {
         return of((v, out) -> {
-            int[] seen = model();
+            Model model = new Model();
             for (JsonElement line : v.getAsJsonArray()) {
                 out.bit(true, 8);
                 line.getAsString().codePoints().forEach(c -> {
                     int symbol = c >= 32 && c < 127 ? c - 31 : 96;
-                    out.symbol(Arrays.stream(seen, 0, symbol).sum(), seen[symbol], Arrays.stream(seen).sum());
-                    seen[symbol] += 32;
+                    out.symbol(model.below(symbol), model.count[symbol], model.total);
+                    model.add(symbol);
                     if (symbol == 96) out.number(c);
                 });
-                out.symbol(0, seen[0], Arrays.stream(seen).sum());
-                seen[0] += 32;
+                out.symbol(0, model.count[0], model.total);
+                model.add(0);
             }
             out.bit(false, 8);
         }, in -> {
-            int[] seen = model();
+            Model model = new Model();
             JsonArray lines = new JsonArray();
             while (in.bit(8)) {
                 if (lines.size() >= MAX_LINES) throw new IllegalArgumentException("damaged share code");
                 StringBuilder line = new StringBuilder();
                 while (true) {
-                    int total = Arrays.stream(seen).sum(), slot = in.peek(total), symbol = 0, start = 0;
-                    while (start + seen[symbol] <= slot) start += seen[symbol++];
-                    in.take(start, seen[symbol], total);
-                    seen[symbol] += 32;
+                    int total = model.total, slot = in.peek(total), symbol = 0, start = 0;
+                    while (start + model.count[symbol] <= slot) start += model.count[symbol++];
+                    in.take(start, model.count[symbol], total);
+                    model.add(symbol);
                     if (symbol == 0) break;
                     if (line.length() >= MAX_LINE_CHARS) throw new IllegalArgumentException("damaged share code");
                     line.appendCodePoint(symbol == 96 ? in.number() : symbol + 31);
@@ -453,9 +453,25 @@ public final class ShareCode {
         });
     }
 
-    private static int[] model() {
-        int[] seen = new int[97];
-        Arrays.fill(seen, 1);
-        return seen;
+    /** How often each symbol has been seen, with the sum kept as it changes. */
+    private static final class Model {
+        final int[] count = new int[97];
+        int total = count.length;
+
+        Model() {
+            Arrays.fill(count, 1);
+        }
+
+        /** The combined count of every symbol before this one. */
+        int below(int symbol) {
+            int sum = 0;
+            for (int i = 0; i < symbol; i++) sum += count[i];
+            return sum;
+        }
+
+        void add(int symbol) {
+            count[symbol] += 32;
+            total += 32;
+        }
     }
 }
