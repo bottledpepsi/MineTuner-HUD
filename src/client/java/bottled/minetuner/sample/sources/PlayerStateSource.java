@@ -10,10 +10,17 @@ import net.minecraft.client.resources.language.I18n;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.LivingEntity;
 
+import java.util.Collections;
+import java.util.EnumSet;
 import java.util.Set;
 
 /** Movement state, mount, attack and mining progress, XP and effects. */
 public final class PlayerStateSource implements StatSource {
+
+    private static final Set<Stat> FEEDS = Collections.unmodifiableSet(EnumSet.of(
+            Stat.SPRINTING, Stat.SNEAKING, Stat.MOVE_STATE, Stat.VEHICLE, Stat.MOUNT_HP, Stat.ATTACK_CD,
+            Stat.BREAK_PROGRESS, Stat.ABSORPTION, Stat.XP_NEXT, Stat.XP_TOTAL, Stat.EFFECTS,
+            Stat.DEATHS_SESSION));
 
     @Override
     public String id() {
@@ -22,9 +29,7 @@ public final class PlayerStateSource implements StatSource {
 
     @Override
     public Set<Stat> feeds() {
-        return Set.of(Stat.SPRINTING, Stat.SNEAKING, Stat.MOVE_STATE, Stat.VEHICLE, Stat.MOUNT_HP,
-                Stat.ATTACK_CD, Stat.BREAK_PROGRESS, Stat.ABSORPTION, Stat.XP_NEXT, Stat.XP_TOTAL,
-                Stat.EFFECTS, Stat.DEATHS_SESSION);
+        return FEEDS;
     }
 
     @Override

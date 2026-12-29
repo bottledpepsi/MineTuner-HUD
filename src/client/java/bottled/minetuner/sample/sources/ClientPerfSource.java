@@ -6,12 +6,17 @@ import bottled.minetuner.sample.Cadence;
 import bottled.minetuner.sample.SamplingContext;
 import bottled.minetuner.sample.StatSource;
 
+import java.util.Collections;
+import java.util.EnumSet;
 import java.util.Set;
 
 /**
  * Client-reported frames per second.
  */
 public final class ClientPerfSource implements StatSource {
+
+    private static final Set<MineTunerConfig.Stat> FEEDS = Collections.unmodifiableSet(EnumSet.of(
+            MineTunerConfig.Stat.FPS));
     @Override
     public String id() {
         return "client_perf";
@@ -19,7 +24,7 @@ public final class ClientPerfSource implements StatSource {
 
     @Override
     public Set<MineTunerConfig.Stat> feeds() {
-        return Set.of(MineTunerConfig.Stat.FPS);
+        return FEEDS;
     }
 
     @Override

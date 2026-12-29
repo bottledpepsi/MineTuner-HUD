@@ -10,12 +10,17 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
 
+import java.util.Collections;
+import java.util.EnumSet;
 import java.util.Set;
 
 /**
  * What's under the crosshair (block or entity), plus whether the player is.
  */
 public final class TargetingSource implements StatSource {
+
+    private static final Set<MineTunerConfig.Stat> FEEDS = Collections.unmodifiableSet(EnumSet.of(
+            MineTunerConfig.Stat.LOOKING_AT, MineTunerConfig.Stat.MOVING));
     /**
      * Below this speed (in bps), floating-point jitter from slope/edge physics can
      * make a genuinely stationary player flicker "moving" — hence the epsilon.
@@ -39,7 +44,7 @@ public final class TargetingSource implements StatSource {
 
     @Override
     public Set<MineTunerConfig.Stat> feeds() {
-        return Set.of(MineTunerConfig.Stat.LOOKING_AT, MineTunerConfig.Stat.MOVING);
+        return FEEDS;
     }
 
     @Override

@@ -7,12 +7,17 @@ import bottled.minetuner.sample.SamplingContext;
 import bottled.minetuner.sample.StatSource;
 import net.minecraft.client.multiplayer.PlayerInfo;
 
+import java.util.Collections;
+import java.util.EnumSet;
 import java.util.Set;
 
 /**
  * Network round-trip latency to the server, as reported in the player list.
  */
 public final class PingSource implements StatSource {
+
+    private static final Set<MineTunerConfig.Stat> FEEDS = Collections.unmodifiableSet(EnumSet.of(
+            MineTunerConfig.Stat.PING));
     @Override
     public String id() {
         return "ping";
@@ -20,7 +25,7 @@ public final class PingSource implements StatSource {
 
     @Override
     public Set<MineTunerConfig.Stat> feeds() {
-        return Set.of(MineTunerConfig.Stat.PING);
+        return FEEDS;
     }
 
     @Override

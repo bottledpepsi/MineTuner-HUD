@@ -8,12 +8,21 @@ import bottled.minetuner.sample.StatSource;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.GameType;
 
+import java.util.Collections;
+import java.util.EnumSet;
 import java.util.Set;
 
 /**
  * Player vital stats.
  */
 public final class PlayerVitalsSource implements StatSource {
+
+    private static final Set<MineTunerConfig.Stat> FEEDS = Collections.unmodifiableSet(EnumSet.of(
+            MineTunerConfig.Stat.HEALTH, MineTunerConfig.Stat.HUNGER, MineTunerConfig.Stat.SATURATION,
+            MineTunerConfig.Stat.ARMOR, MineTunerConfig.Stat.AIR, MineTunerConfig.Stat.XP_LEVEL,
+            MineTunerConfig.Stat.XP_PROGRESS, MineTunerConfig.Stat.GAME_MODE,
+            MineTunerConfig.Stat.SELECTED_SLOT, MineTunerConfig.Stat.HELD_ITEM,
+            MineTunerConfig.Stat.VERTICAL_SPEED));
     /**
      * Converting the hover-name Component to a String allocates, so it is cached by
      * (slot, item) and refreshed every {@link #NAME_REFRESH_TICKS} ticks to pick up a rename.
@@ -55,7 +64,7 @@ public final class PlayerVitalsSource implements StatSource {
 
     @Override
     public Set<MineTunerConfig.Stat> feeds() {
-        return Set.of(MineTunerConfig.Stat.HEALTH, MineTunerConfig.Stat.HUNGER, MineTunerConfig.Stat.SATURATION, MineTunerConfig.Stat.ARMOR, MineTunerConfig.Stat.AIR, MineTunerConfig.Stat.XP_LEVEL, MineTunerConfig.Stat.XP_PROGRESS, MineTunerConfig.Stat.GAME_MODE, MineTunerConfig.Stat.SELECTED_SLOT, MineTunerConfig.Stat.HELD_ITEM, MineTunerConfig.Stat.VERTICAL_SPEED);
+        return FEEDS;
     }
 
     @Override

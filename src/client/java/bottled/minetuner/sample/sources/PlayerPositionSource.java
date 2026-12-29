@@ -6,12 +6,19 @@ import bottled.minetuner.sample.Cadence;
 import bottled.minetuner.sample.SamplingContext;
 import bottled.minetuner.sample.StatSource;
 
+import java.util.Collections;
+import java.util.EnumSet;
 import java.util.Set;
 
 /**
  * Player position, facing, orientation, and horizontal speed.
  */
 public final class PlayerPositionSource implements StatSource {
+
+    private static final Set<MineTunerConfig.Stat> FEEDS = Collections.unmodifiableSet(EnumSet.of(
+            MineTunerConfig.Stat.COORDS, MineTunerConfig.Stat.X, MineTunerConfig.Stat.Y,
+            MineTunerConfig.Stat.Z, MineTunerConfig.Stat.FACING, MineTunerConfig.Stat.YAW,
+            MineTunerConfig.Stat.PITCH, MineTunerConfig.Stat.SPEED));
     @Override
     public String id() {
         return "player_position";
@@ -19,7 +26,7 @@ public final class PlayerPositionSource implements StatSource {
 
     @Override
     public Set<MineTunerConfig.Stat> feeds() {
-        return Set.of(MineTunerConfig.Stat.COORDS, MineTunerConfig.Stat.X, MineTunerConfig.Stat.Y, MineTunerConfig.Stat.Z, MineTunerConfig.Stat.FACING, MineTunerConfig.Stat.YAW, MineTunerConfig.Stat.PITCH, MineTunerConfig.Stat.SPEED);
+        return FEEDS;
     }
 
     @Override

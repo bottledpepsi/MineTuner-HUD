@@ -7,12 +7,17 @@ import bottled.minetuner.sample.SamplingContext;
 import bottled.minetuner.sample.StatSource;
 import net.minecraft.core.BlockPos;
 
+import java.util.Collections;
+import java.util.EnumSet;
 import java.util.Set;
 
 /**
  * Environmental readings at the player's current block.
  */
 public final class PlayerEnvironmentSource implements StatSource {
+
+    private static final Set<MineTunerConfig.Stat> FEEDS = Collections.unmodifiableSet(EnumSet.of(
+            MineTunerConfig.Stat.LIGHT_LEVEL, MineTunerConfig.Stat.BIOME));
     @Override
     public String id() {
         return "player_environment";
@@ -20,7 +25,7 @@ public final class PlayerEnvironmentSource implements StatSource {
 
     @Override
     public Set<MineTunerConfig.Stat> feeds() {
-        return Set.of(MineTunerConfig.Stat.LIGHT_LEVEL, MineTunerConfig.Stat.BIOME);
+        return FEEDS;
     }
 
     @Override

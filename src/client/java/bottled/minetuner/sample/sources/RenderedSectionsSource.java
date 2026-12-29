@@ -6,12 +6,17 @@ import bottled.minetuner.sample.Cadence;
 import bottled.minetuner.sample.SamplingContext;
 import bottled.minetuner.sample.StatSource;
 
+import java.util.Collections;
+import java.util.EnumSet;
 import java.util.Set;
 
 /**
  * Number of level-renderer sections currently rendered.
  */
 public final class RenderedSectionsSource implements StatSource {
+
+    private static final Set<MineTunerConfig.Stat> FEEDS = Collections.unmodifiableSet(EnumSet.of(
+            MineTunerConfig.Stat.RENDERED_SECTIONS));
     @Override
     public String id() {
         return "rendered_sections";
@@ -19,7 +24,7 @@ public final class RenderedSectionsSource implements StatSource {
 
     @Override
     public Set<MineTunerConfig.Stat> feeds() {
-        return Set.of(MineTunerConfig.Stat.RENDERED_SECTIONS);
+        return FEEDS;
     }
 
     @Override

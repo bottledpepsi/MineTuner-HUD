@@ -10,12 +10,20 @@ import net.minecraft.world.Difficulty;
 import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.storage.LevelData;
 
+import java.util.Collections;
+import java.util.EnumSet;
 import java.util.Set;
 
 /**
  * World/session-level readings that aren't tied to the player's exact block.
  */
 public final class WorldStateSource implements StatSource {
+
+    private static final Set<MineTunerConfig.Stat> FEEDS = Collections.unmodifiableSet(EnumSet.of(
+            MineTunerConfig.Stat.WEATHER, MineTunerConfig.Stat.DIFFICULTY, MineTunerConfig.Stat.SKY_LIGHT,
+            MineTunerConfig.Stat.BLOCK_LIGHT, MineTunerConfig.Stat.CAN_SEE_SKY,
+            MineTunerConfig.Stat.PLAYERS_ONLINE, MineTunerConfig.Stat.DISTANCE_FROM_SPAWN,
+            MineTunerConfig.Stat.CHUNK_POS));
     /**
      * Lowercase name for a {@link Difficulty}, matching vanilla's own lowercase
      * naming convention for difficulty levels (as used by e.g. the /difficulty
@@ -32,7 +40,7 @@ public final class WorldStateSource implements StatSource {
 
     @Override
     public Set<MineTunerConfig.Stat> feeds() {
-        return Set.of(MineTunerConfig.Stat.WEATHER, MineTunerConfig.Stat.DIFFICULTY, MineTunerConfig.Stat.SKY_LIGHT, MineTunerConfig.Stat.BLOCK_LIGHT, MineTunerConfig.Stat.CAN_SEE_SKY, MineTunerConfig.Stat.PLAYERS_ONLINE, MineTunerConfig.Stat.DISTANCE_FROM_SPAWN, MineTunerConfig.Stat.CHUNK_POS);
+        return FEEDS;
     }
 
     @Override

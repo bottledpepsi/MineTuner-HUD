@@ -9,6 +9,8 @@ import bottled.minetuner.sample.StatSource;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ItemStack;
 
+import java.util.Collections;
+import java.util.EnumSet;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -16,6 +18,10 @@ import java.util.Set;
 
 /** The player's own inventory. */
 public final class ItemSource implements StatSource {
+
+    private static final Set<Stat> FEEDS = Collections.unmodifiableSet(EnumSet.of(
+            Stat.DURABILITY, Stat.ARMOR_DUR, Stat.OFFHAND, Stat.STACK_SIZE, Stat.EMPTY_SLOTS,
+            Stat.COOLDOWNS));
 
     private static final EquipmentSlot[] ARMOR =
             {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET};
@@ -27,8 +33,7 @@ public final class ItemSource implements StatSource {
 
     @Override
     public Set<Stat> feeds() {
-        return Set.of(Stat.DURABILITY, Stat.ARMOR_DUR, Stat.OFFHAND, Stat.STACK_SIZE,
-                Stat.EMPTY_SLOTS, Stat.COOLDOWNS);
+        return FEEDS;
     }
 
     @Override

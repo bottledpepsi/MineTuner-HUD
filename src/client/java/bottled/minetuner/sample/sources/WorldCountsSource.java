@@ -6,12 +6,17 @@ import bottled.minetuner.sample.Cadence;
 import bottled.minetuner.sample.SamplingContext;
 import bottled.minetuner.sample.StatSource;
 
+import java.util.Collections;
+import java.util.EnumSet;
 import java.util.Set;
 
 /**
  * Loaded-level counters.
  */
 public final class WorldCountsSource implements StatSource {
+
+    private static final Set<MineTunerConfig.Stat> FEEDS = Collections.unmodifiableSet(EnumSet.of(
+            MineTunerConfig.Stat.ENTITIES, MineTunerConfig.Stat.CHUNKS, MineTunerConfig.Stat.DIMENSION));
     @Override
     public String id() {
         return "world_counts";
@@ -19,7 +24,7 @@ public final class WorldCountsSource implements StatSource {
 
     @Override
     public Set<MineTunerConfig.Stat> feeds() {
-        return Set.of(MineTunerConfig.Stat.ENTITIES, MineTunerConfig.Stat.CHUNKS, MineTunerConfig.Stat.DIMENSION);
+        return FEEDS;
     }
 
     @Override

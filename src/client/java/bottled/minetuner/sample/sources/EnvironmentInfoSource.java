@@ -8,10 +8,16 @@ import bottled.minetuner.sample.StatSource;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.resources.language.I18n;
 
+import java.util.Collections;
+import java.util.EnumSet;
 import java.util.Set;
 
 /** Settings, window, versions and installed mods. */
 public final class EnvironmentInfoSource implements StatSource {
+
+    private static final Set<Stat> FEEDS = Collections.unmodifiableSet(EnumSet.of(
+            Stat.RENDER_DIST, Stat.SIM_DIST, Stat.SERVER_VIEW, Stat.RESOLUTION, Stat.SHADERS, Stat.MODS,
+            Stat.MC_VERSION, Stat.LOADER, Stat.JAVA, Stat.OS));
 
     private Integer modCount;
 
@@ -22,8 +28,7 @@ public final class EnvironmentInfoSource implements StatSource {
 
     @Override
     public Set<Stat> feeds() {
-        return Set.of(Stat.RENDER_DIST, Stat.SIM_DIST, Stat.SERVER_VIEW, Stat.RESOLUTION, Stat.SHADERS,
-                Stat.MODS, Stat.MC_VERSION, Stat.LOADER, Stat.JAVA, Stat.OS);
+        return FEEDS;
     }
 
     @Override
