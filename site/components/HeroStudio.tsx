@@ -1,7 +1,7 @@
 'use client';
 
 import Image from 'next/image';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { motion } from 'motion/react';
 import { ArrowUpRight, Pause, Play, RotateCcw } from 'lucide-react';
 import {
@@ -101,6 +101,18 @@ function rgbWithAlpha(hex: string, alpha: number): string {
   const n = Number.parseInt(full, 16);
   if (Number.isNaN(n)) return `rgba(255, 255, 255, ${alpha})`;
   return `rgba(${(n >> 16) & 0xff}, ${(n >> 8) & 0xff}, ${n & 0xff}, ${alpha})`;
+}
+
+/** Parsed template lines, keyed by the line array so each list is parsed only when its text changes. */
+const PARSED_TEMPLATES = new WeakMap<string[], ReturnType<typeof parseTemplateLine>[]>();
+
+function parsedTemplate(lines: string[]) {
+  let parsed = PARSED_TEMPLATES.get(lines);
+  if (!parsed) {
+    parsed = lines.map((line) => parseTemplateLine(line));
+    PARSED_TEMPLATES.set(lines, parsed);
+  }
+  return parsed;
 }
 
 export function HeroStudio() {
@@ -213,8 +225,8 @@ export function HeroStudio() {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [menu, emptyMenu, editMode]);
 
-  const sim = simulateTick(tick, scene);
-  const templateOverrides = buildTemplateOverrides(sim);
+  const sim = useMemo(() => simulateTick(tick, scene), [tick, scene]);
+  const templateOverrides = useMemo(() => buildTemplateOverrides(sim), [sim]);
 
   const openListMenu = useCallback((listId: number, clientX: number, clientY: number) => {
     const container = viewportRef.current;
@@ -658,8 +670,7 @@ export function HeroStudio() {
                         textShadow: shadowStyle,
                       }}
                     >
-                      {list.templateLines.map((rawLine, idx) => {
-                        const parsed = parseTemplateLine(rawLine);
+                      {parsedTemplate(list.templateLines).map((parsed, idx) => {
                         const baseColor = list.useCustomColor ? list.overrideColor : MC_COLORS.white;
                         const runs = renderRuns(parsed.tokens, baseColor, templateOverrides);
                         return (
