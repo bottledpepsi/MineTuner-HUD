@@ -25,6 +25,7 @@ final class GraphData {
     int peakMax;
     float scaleMin;
     float scaleMax;
+    private float inverseRange;
 
     private GraphData() {
     }
@@ -72,10 +73,11 @@ final class GraphData {
             scaleMax = high + pad;
         }
         if (scaleMax - scaleMin < 1e-4f) scaleMax = scaleMin + 1f;
+        inverseRange = 1f / (scaleMax - scaleMin);
     }
 
     /** 0 at the bottom of the scale, 1 at the top, clamped. */
     float normalize(float value) {
-        return Math.max(0f, Math.min(1f, (value - scaleMin) / (scaleMax - scaleMin)));
+        return Math.max(0f, Math.min(1f, (value - scaleMin) * inverseRange));
     }
 }
