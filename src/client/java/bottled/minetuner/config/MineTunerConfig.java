@@ -18,7 +18,6 @@ import net.fabricmc.loader.api.FabricLoader;
 
 import java.io.IOException;
 import java.io.Reader;
-import java.io.Writer;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.*;
@@ -717,12 +716,20 @@ public class MineTunerConfig {
         }
     }
 
+    private static boolean holds(Path file, String content) {
+        try {
+            return Files.isRegularFile(file) && Files.readString(file).equals(content);
+        } catch (IOException e) {
+            return false; // unreadable or not text: write it again
+        }
+    }
+
     private static boolean write(Path file, JsonObject tree) {
         Path tmp = file.resolveSibling(file.getFileName() + ".tmp");
+        String json = GSON.toJson(tree);
+        if (holds(file, json)) return true;
         try {
-            try (Writer w = Files.newBufferedWriter(tmp)) {
-                GSON.toJson(tree, w);
-            }
+            Files.writeString(tmp, json);
             try {
                 Files.move(tmp, file,
                         java.nio.file.StandardCopyOption.REPLACE_EXISTING,
