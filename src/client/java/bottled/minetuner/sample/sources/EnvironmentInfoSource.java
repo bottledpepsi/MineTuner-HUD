@@ -8,6 +8,7 @@ import bottled.minetuner.sample.StatSource;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.resources.language.I18n;
 
+import java.lang.reflect.Method;
 import java.util.Collections;
 import java.util.EnumSet;
 import java.util.Set;
@@ -19,7 +20,16 @@ public final class EnvironmentInfoSource implements StatSource {
             Stat.RENDER_DIST, Stat.SIM_DIST, Stat.SERVER_VIEW, Stat.RESOLUTION, Stat.SHADERS, Stat.MODS,
             Stat.MC_VERSION, Stat.LOADER, Stat.JAVA, Stat.OS));
 
+    private static final String JAVA_VERSION = System.getProperty("java.version");
+    private static final String OS_NAME = System.getProperty("os.name");
+
     private Integer modCount;
+    private boolean fixedRead;
+    private String minecraftVersion;
+    private String loaderVersion;
+    private boolean irisLookedUp;
+    private Object iris;
+    private Method shaderPackInUse;
 
     @Override
     public String id() {
@@ -48,10 +58,15 @@ public final class EnvironmentInfoSource implements StatSource {
         put(Stat.SHADERS, shaders());
         if (modCount == null) modCount = countMods();
         put(Stat.MODS, modCount);
-        put(Stat.MC_VERSION, version("minecraft"));
-        put(Stat.LOADER, version("fabricloader"));
-        put(Stat.JAVA, System.getProperty("java.version"));
-        put(Stat.OS, System.getProperty("os.name"));
+        if (!fixedRead) { // none of these change while the game runs
+            fixedRead = true;
+            minecraftVersion = version("minecraft");
+            loaderVersion = version("fabricloader");
+        }
+        put(Stat.MC_VERSION, minecraftVersion);
+        put(Stat.LOADER, loaderVersion);
+        put(Stat.JAVA, JAVA_VERSION);
+        put(Stat.OS, OS_NAME);
     }
 
     private static void put(Stat stat, Object value) {
@@ -75,15 +90,28 @@ public final class EnvironmentInfoSource implements StatSource {
     }
 
     /** Null without Iris. Reflection keeps Iris from becoming a dependency. */
-    private static String shaders() {
-        if (!FabricLoader.getInstance().isModLoaded("iris")) return null;
+    private String shaders() {
+        if (!irisLookedUp) {
+            irisLookedUp = true;
+            findIris();
+        }
+        if (shaderPackInUse == null) return null;
         try {
-            Class<?> api = Class.forName("net.irisshaders.iris.api.v0.IrisApi");
-            Object iris = api.getMethod("getInstance").invoke(null);
-            boolean on = (boolean) api.getMethod("isShaderPackInUse").invoke(iris);
+            boolean on = (boolean) shaderPackInUse.invoke(iris);
             return I18n.get(on ? "gui.minetuner.menu.on" : "gui.minetuner.menu.off");
         } catch (ReflectiveOperationException e) {
             return null;
+        }
+    }
+
+    private void findIris() {
+        if (!FabricLoader.getInstance().isModLoaded("iris")) return;
+        try {
+            Class<?> api = Class.forName("net.irisshaders.iris.api.v0.IrisApi");
+            iris = api.getMethod("getInstance").invoke(null);
+            shaderPackInUse = api.getMethod("isShaderPackInUse");
+        } catch (ReflectiveOperationException e) {
+            shaderPackInUse = null;
         }
     }
 }
