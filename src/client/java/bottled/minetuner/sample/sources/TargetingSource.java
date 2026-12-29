@@ -96,6 +96,7 @@ public final class TargetingSource implements StatSource {
         var motion = SourceMath.effectiveDeltaMovement(player);
         double dx = motion.x;
         double dz = motion.z;
-        MineTunerDataHolder.isMoving = Math.sqrt(dx * dx + dz * dz) * 20.0 > MOVING_EPSILON;
+        MineTunerDataHolder.isMoving = (dx * dx + dz * dz) * (20.0 * 20.0)
+                > MOVING_EPSILON * MOVING_EPSILON;
     }
 }
