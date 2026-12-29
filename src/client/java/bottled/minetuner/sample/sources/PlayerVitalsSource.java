@@ -8,6 +8,7 @@ import bottled.minetuner.sample.StatSource;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.GameType;
 
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.EnumSet;
 import java.util.Set;
@@ -33,12 +34,12 @@ public final class PlayerVitalsSource implements StatSource {
     private String cachedName = "";
     private int ticksSinceNameRefresh = 0;
 
-    /**
-     * Lowercase name for a {@link GameType}, matching vanilla's own lowercase
-     * naming convention for game modes (as used by e.g. the /gamemode command).
-     */
+    /** Lower-cased once, not every tick. */
+    private static final String[] GAME_TYPE_NAMES = Arrays.stream(GameType.values())
+            .map(value -> value.name().toLowerCase(java.util.Locale.ROOT)).toArray(String[]::new);
+
     private static String gameTypeName(GameType type) {
-        return type.name().toLowerCase(java.util.Locale.ROOT);
+        return GAME_TYPE_NAMES[type.ordinal()];
     }
 
     private String heldItemName(ItemStack held, int slot) {

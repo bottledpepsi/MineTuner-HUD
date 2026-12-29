@@ -10,6 +10,7 @@ import net.minecraft.world.Difficulty;
 import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.storage.LevelData;
 
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.EnumSet;
 import java.util.Set;
@@ -24,13 +25,12 @@ public final class WorldStateSource implements StatSource {
             MineTunerConfig.Stat.BLOCK_LIGHT, MineTunerConfig.Stat.CAN_SEE_SKY,
             MineTunerConfig.Stat.PLAYERS_ONLINE, MineTunerConfig.Stat.DISTANCE_FROM_SPAWN,
             MineTunerConfig.Stat.CHUNK_POS));
-    /**
-     * Lowercase name for a {@link Difficulty}, matching vanilla's own lowercase
-     * naming convention for difficulty levels (as used by e.g. the /difficulty
-     * command). Capitalized for display later, in MineTunerDataHolder.getFormattedDifficulty().
-     */
+    /** Lower-cased once, not every tick. */
+    private static final String[] DIFFICULTY_NAMES = Arrays.stream(Difficulty.values())
+            .map(value -> value.name().toLowerCase(java.util.Locale.ROOT)).toArray(String[]::new);
+
     private static String difficultyName(Difficulty difficulty) {
-        return difficulty.name().toLowerCase(java.util.Locale.ROOT);
+        return DIFFICULTY_NAMES[difficulty.ordinal()];
     }
 
     @Override
