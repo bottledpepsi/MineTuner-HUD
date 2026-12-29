@@ -14,6 +14,19 @@ public final class GpuCardMatcher {
 
     private static final Pattern BRACKETED = Pattern.compile("\\[([^\\]]+)]");
 
+    /** Cut from a renderer name in this order; the last turns what is left into spaces. */
+    private static final Pattern[] NOISE = {
+            Pattern.compile("\\((r|tm)\\)"),
+            Pattern.compile("/.*"),        // OpenGL: ".../PCIe/SSE2"
+            Pattern.compile("\\(.*"),      // Mesa: "(radeonsi, ...)"
+            Pattern.compile("\\b(nvidia|amd|mesa)\\b"),
+            Pattern.compile("[^a-z0-9]+")};
+
+    private static final Pattern NVIDIA = Pattern.compile("nvidia|geforce|quadro|0x10de");
+    private static final Pattern AMD = Pattern.compile("\\bamd\\b|\\bati\\b|radeon|advanced micro|0x1002");
+    private static final Pattern INTEL = Pattern.compile("\\bintel\\b|0x8086");
+    private static final Pattern APPLE = Pattern.compile("\\bapple\\b");
+
     private GpuCardMatcher() {
     }
 
@@ -70,20 +83,18 @@ public final class GpuCardMatcher {
         String s = name.toLowerCase(Locale.ROOT);
         Matcher bracket = BRACKETED.matcher(s); // lspci: "TU106 [GeForce RTX 2060]"
         if (bracket.find()) s = bracket.group(1);
-        return s.replaceAll("\\((r|tm)\\)", "")
-                .replaceAll("/.*", "")          // OpenGL: ".../PCIe/SSE2"
-                .replaceAll("\\(.*", "")        // Mesa: "(radeonsi, ...)"
-                .replaceAll("\\b(nvidia|amd|mesa)\\b", "")
-                .replaceAll("[^a-z0-9]+", " ")
-                .trim();
+        for (int step = 0; step < NOISE.length; step++) {
+            s = NOISE[step].matcher(s).replaceAll(step == NOISE.length - 1 ? " " : "");
+        }
+        return s.trim();
     }
 
     private static String vendorOf(String text) {
         String s = text.toLowerCase(Locale.ROOT);
-        if (s.matches("(?s).*(nvidia|geforce|quadro|0x10de).*")) return "nvidia";
-        if (s.matches("(?s).*(\\bamd\\b|\\bati\\b|radeon|advanced micro|0x1002).*")) return "amd";
-        if (s.matches("(?s).*(\\bintel\\b|0x8086).*")) return "intel";
-        if (s.matches("(?s).*\\bapple\\b.*")) return "apple";
+        if (NVIDIA.matcher(s).find()) return "nvidia";
+        if (AMD.matcher(s).find()) return "amd";
+        if (INTEL.matcher(s).find()) return "intel";
+        if (APPLE.matcher(s).find()) return "apple";
         return null;
     }
 }

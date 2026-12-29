@@ -6,6 +6,7 @@ import bottled.minetuner.config.MineTunerConfig.Stat;
 import bottled.minetuner.stat.StatDefinition;
 import bottled.minetuner.stat.StatRegistry;
 
+import java.util.regex.Pattern;
 import java.util.function.Function;
 import java.util.*;
 
@@ -14,6 +15,7 @@ import java.util.*;
  */
 public final class TemplateEngine {
 
+    private static final Pattern HEX_COLOR = Pattern.compile("[0-9a-fA-F]{3}|[0-9a-fA-F]{6}");
     private static final Map<Integer, CacheEntry> PARSE_CACHE = new HashMap<>();
 
     /**
@@ -188,7 +190,7 @@ public final class TemplateEngine {
     private static Integer parseHexColor(String raw) {
         if (raw.length() < 2 || raw.charAt(0) != '#') return null;
         String hex = raw.substring(1);
-        if (!hex.matches("[0-9a-fA-F]{3}|[0-9a-fA-F]{6}")) return null;
+        if (!HEX_COLOR.matcher(hex).matches()) return null;
         if (hex.length() == 3) {
             StringBuilder expanded = new StringBuilder(6);
             for (char c : hex.toCharArray()) {

@@ -1,7 +1,11 @@
 package bottled.minetuner.core;
 
+import java.util.regex.Pattern;
+
 /** Hue, saturation and brightness for the color picker, each from 0 to 1. */
 public final class Hsb {
+
+    private static final Pattern HEX = Pattern.compile("[0-9a-fA-F]{6}([0-9a-fA-F]{2})?");
 
     private Hsb() {
     }
@@ -36,7 +40,7 @@ public final class Hsb {
     public static Integer parse(String typed, int current) {
         String hex = typed.trim();
         if (hex.startsWith("#")) hex = hex.substring(1);
-        if (!hex.matches("[0-9a-fA-F]{6}([0-9a-fA-F]{2})?")) return null;
+        if (!HEX.matcher(hex).matches()) return null;
         int value = (int) Long.parseLong(hex, 16);
         return hex.length() == 8 ? value : current & 0xFF000000 | value;
     }
