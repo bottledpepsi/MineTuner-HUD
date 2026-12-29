@@ -4,10 +4,13 @@ import bottled.minetuner.MineTunerDataHolder;
 import bottled.minetuner.MineTunerMod;
 import bottled.minetuner.core.FpsMath;
 import bottled.minetuner.core.PercentileLowFps;
+import bottled.minetuner.core.RunContext;
 
 import java.nio.file.Path;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
@@ -106,7 +109,32 @@ public final class BenchmarkSession {
     private static volatile int runId = 0;
     private static volatile SaveState saveState = SaveState.IDLE;
     private static volatile Path lastSavedPath = null;
+    private static final List<RunContext.Second> seconds = new ArrayList<>();
+    private static RunContext.Meta meta;
+    private static RunContext finalContext = RunContext.EMPTY;
+
     private BenchmarkSession() {
+    }
+
+    static int runId() {
+        return runId;
+    }
+
+    static double capturedMs() {
+        return capturedMs;
+    }
+
+    static void setMeta(RunContext.Meta setup) {
+        meta = setup;
+    }
+
+    static void addSecond(RunContext.Second second) {
+        if (state == State.RECORDING) seconds.add(second);
+    }
+
+    /** The stopped run's context, empty before any run has stopped. */
+    public static RunContext finalContext() {
+        return finalContext;
     }
 
     // --- Per-frame hook ---
@@ -270,6 +298,8 @@ public final class BenchmarkSession {
         stopNanos = 0L;
         startedAt = Instant.now();
         runId++;
+        seconds.clear();
+        meta = null;
         saveState = SaveState.IDLE;
         lastSavedPath = null;
         finalAvgFps = 0f;
@@ -334,6 +364,7 @@ public final class BenchmarkSession {
         finalHasCpuData = sawCpu;
         finalHasGpuData = sawGpu;
 
+        finalContext = new RunContext(List.copyOf(seconds), meta);
         state = State.STOPPED;
     }
 
@@ -369,6 +400,9 @@ public final class BenchmarkSession {
         finalFrametimes = new float[0];
         finalCpuSeries = new float[0];
         finalGpuSeries = new float[0];
+        seconds.clear();
+        meta = null;
+        finalContext = RunContext.EMPTY;
         state = State.IDLE;
     }
 
@@ -434,7 +468,7 @@ public final class BenchmarkSession {
         final BenchmarkResultWriter.Result result = new BenchmarkResultWriter.Result(
                 finalDurationNanos, finalSampleCount,
                 finalAvgFps, final1LowFps, final01LowFps, finalAvgCpuPercent,
-                finalFrametimes, finalCpuSeries, finalGpuSeries, startedAt);
+                finalFrametimes, finalCpuSeries, finalGpuSeries, startedAt, finalContext);
         final int savingRun = runId;
         saveState = SaveState.SAVING;
         SAVE_EXECUTOR.execute(() -> {

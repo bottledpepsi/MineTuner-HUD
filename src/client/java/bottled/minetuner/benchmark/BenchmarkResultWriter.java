@@ -2,6 +2,7 @@ package bottled.minetuner.benchmark;
 
 import bottled.minetuner.MineTunerMod;
 import bottled.minetuner.core.BenchmarkReport;
+import bottled.minetuner.core.RunContext;
 import net.fabricmc.loader.api.FabricLoader;
 
 import java.io.BufferedWriter;
@@ -90,6 +91,13 @@ final class BenchmarkResultWriter {
 
         if (!ok) return null;
 
+        try {
+            result.context().write(runDir);
+        } catch (IOException e) {
+            // The run itself is saved; only What-If will have less to work with.
+            MineTunerMod.LOGGER.warn("Failed to save benchmark context: {}", e.getMessage());
+        }
+
         MineTunerMod.LOGGER.info("Saved benchmark results to {}", runDir);
         return runDir;
     }
@@ -145,6 +153,6 @@ final class BenchmarkResultWriter {
     record Result(long durationNanos, int sampleCount,
                   float avgFps, float low1Fps, float low01Fps, double avgCpuPercent,
                   float[] frametimesMs, float[] cpuPercentSeries, float[] gpuPercentSeries,
-                  Instant startedAt) {
+                  Instant startedAt, RunContext context) {
     }
 }

@@ -27,9 +27,6 @@ public final class EnvironmentInfoSource implements StatSource {
     private boolean fixedRead;
     private String minecraftVersion;
     private String loaderVersion;
-    private boolean irisLookedUp;
-    private Object iris;
-    private Method shaderPackInUse;
 
     @Override
     public String id() {
@@ -89,22 +86,30 @@ public final class EnvironmentInfoSource implements StatSource {
                 .count();
     }
 
-    /** Null without Iris. Reflection keeps Iris from becoming a dependency. */
     private String shaders() {
+        Boolean on = shadersInUse();
+        return on == null ? null : I18n.get(on ? "gui.minetuner.menu.on" : "gui.minetuner.menu.off");
+    }
+
+    private static boolean irisLookedUp;
+    private static Object iris;
+    private static Method shaderPackInUse;
+
+    /** Null without Iris. Reflection keeps Iris from becoming a dependency. */
+    public static Boolean shadersInUse() {
         if (!irisLookedUp) {
             irisLookedUp = true;
             findIris();
         }
         if (shaderPackInUse == null) return null;
         try {
-            boolean on = (boolean) shaderPackInUse.invoke(iris);
-            return I18n.get(on ? "gui.minetuner.menu.on" : "gui.minetuner.menu.off");
+            return (boolean) shaderPackInUse.invoke(iris);
         } catch (ReflectiveOperationException e) {
             return null;
         }
     }
 
-    private void findIris() {
+    private static void findIris() {
         if (!FabricLoader.getInstance().isModLoaded("iris")) return;
         try {
             Class<?> api = Class.forName("net.irisshaders.iris.api.v0.IrisApi");

@@ -251,6 +251,7 @@ public final class MineTunerDataHolder {
                 rawFrametimeHistory.push(deltaMs);
 
                 bottled.minetuner.benchmark.BenchmarkSession.recordFrametimeIfRecording(deltaMs);
+                bottled.minetuner.benchmark.ContextRecorder.onFrame(deltaMs);
                 bottled.minetuner.sample.StutterMonitor.onFrame(deltaMs, nowNanos);
 
                 smoothWindow.add(nowNanos, deltaMs);
