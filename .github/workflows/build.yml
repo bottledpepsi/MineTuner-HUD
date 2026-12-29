@@ -50,7 +50,7 @@ jobs:
         # Threshold is set to what the tree achieves today; ratchet it down as the large
         # editor/HUD functions are split up.
         run: |
-          python3 -m pip install lizard
+          python3 -m pip install lizard==1.26.2
           lizard src/main src/client -l java -C 40 -w
 
       - name: Upload build artifacts
