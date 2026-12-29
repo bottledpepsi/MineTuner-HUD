@@ -7,6 +7,7 @@ import bottled.minetuner.sample.DemandTracker;
 import bottled.minetuner.sample.Cadence;
 import bottled.minetuner.sample.SamplingContext;
 import bottled.minetuner.sample.StatSource;
+import bottled.minetuner.stat.Translated;
 import net.minecraft.client.resources.language.I18n;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.LivingEntity;
@@ -17,6 +18,9 @@ import java.util.Set;
 
 /** Movement state, mount, attack and mining progress, XP and effects. */
 public final class PlayerStateSource implements StatSource {
+
+    private static final Translated ON = new Translated("gui.minetuner.menu.on");
+    private static final Translated OFF = new Translated("gui.minetuner.menu.off");
 
     private static final Set<Stat> FEEDS = Collections.unmodifiableSet(EnumSet.of(
             Stat.SPRINTING, Stat.SNEAKING, Stat.MOVE_STATE, Stat.VEHICLE, Stat.MOUNT_HP, Stat.ATTACK_CD,
@@ -52,7 +56,7 @@ public final class PlayerStateSource implements StatSource {
                 : player.isFallFlying() ? "gliding"
                 : player.isSwimming() ? "swimming"
                 : player.isVisuallyCrawling() ? "crawling" : null;
-        put(Stat.MOVE_STATE, move == null ? null : I18n.get("minetuner.move." + move));
+        put(Stat.MOVE_STATE, move == null ? null : new Translated("minetuner.move." + move));
 
         var vehicle = player.getVehicle();
         if (DemandTracker.needs(Stat.VEHICLE)) {
@@ -91,8 +95,8 @@ public final class PlayerStateSource implements StatSource {
         return out.isEmpty() ? null : out.toString();
     }
 
-    private static String onOff(boolean on) {
-        return I18n.get(on ? "gui.minetuner.menu.on" : "gui.minetuner.menu.off");
+    private static Translated onOff(boolean on) {
+        return on ? ON : OFF;
     }
 
     private static void put(Stat stat, Object value) {
