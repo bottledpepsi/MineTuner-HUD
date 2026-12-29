@@ -581,10 +581,12 @@ final class SidePanel {
     /** True if the click landed on the panel. */
     boolean click(int mx, int my) {
         searching = false;
-        if (onEditedField(mx, my)) return true;
+        // Built once for this press, and before anything typed is saved.
+        List<Row> rows = contains(mx, my) || editId != null && selected() != null ? rows(selected()) : List.of();
+        if (onEditedField(mx, my, rows)) return true;
         // Found before saving what was typed, which may add a row above the one clicked.
-        int index = contains(mx, my) ? rowAt(mx, my) : -1;
-        Row hit = index < 0 ? null : rows(selected()).get(index);
+        int index = contains(mx, my) ? rowAt(mx, my, rows) : -1;
+        Row hit = index < 0 ? null : rows.get(index);
         finishEditing();
         if (!contains(mx, my)) return false;
         MineTunerConfig config = MineTunerConfig.getInstance();
@@ -629,24 +631,24 @@ final class SidePanel {
     }
 
     /** Index of the row under the mouse, or -1. */
-    private int rowAt(int mx, int my) {
+    private int rowAt(int mx, int my, List<Row> rows) {
         var list = selected();
         if (list == null || my < bodyY() || my >= bodyY() + bodyH()
                 || mx < innerX() || mx >= innerX() + innerW()) return -1;
         int at = my - bodyY() + Math.round(scrollShown);
-        int[] tops = tops(rows(list));
+        int[] tops = tops(rows);
         for (int i = 0; i + 1 < tops.length; i++) {
             if (at >= tops[i] && at < tops[i + 1]) return i;
         }
         return -1;
     }
 
-    private boolean onEditedField(int mx, int my) {
+    private boolean onEditedField(int mx, int my, List<Row> rows) {
         if (editId == null) return false;
         if (NAME.equals(editId)) return onName(mx, my);
-        int index = rowAt(mx, my);
+        int index = rowAt(mx, my, rows);
         if (index < 0) return false;
-        Row row = rows(selected()).get(index);
+        Row row = rows.get(index);
         if (!row.id().equals(editId)) return false;
         if (row.control() instanceof Row.Stepper) {
             return mx >= stepperX() + Ui.CONTROL_H && mx < stepperX() + STEPPER_W - Ui.CONTROL_H;
