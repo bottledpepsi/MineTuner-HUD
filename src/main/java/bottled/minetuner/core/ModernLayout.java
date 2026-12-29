@@ -13,6 +13,8 @@ public final class ModernLayout {
     private static final int[] LABEL_PX = {12, 16, 20, 24, 28, 32};
     private static final int[] VALUE_PX = {17, 22, 28, 33, 39, 44};
 
+    private static final ModernLayout[][] MADE = new ModernLayout[2][STEPS.length];
+
     public final float scale;
     public final int labelPx;
     public final int valuePx;
@@ -41,7 +43,10 @@ public final class ModernLayout {
                 if (Math.abs(STEPS[i] - requestedScale) < Math.abs(STEPS[best] - requestedScale)) best = i;
             }
         }
-        return new ModernLayout(best, compact);
+        // Six sizes in two paddings, none of which ever change.
+        ModernLayout[] made = MADE[compact ? 1 : 0];
+        if (made[best] == null) made[best] = new ModernLayout(best, compact);
+        return made[best];
     }
 
     public int px(float atFullSize) {
