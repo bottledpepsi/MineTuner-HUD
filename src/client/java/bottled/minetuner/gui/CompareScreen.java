@@ -242,6 +242,10 @@ public class CompareScreen extends Screen {
         }
         Ui.button(g, font, I18n.get("gui.minetuner.preset.done"), doneX(), doneY(), DONE_W, Ui.CONTROL_H,
                 Ui.isOver(mx, my, doneX(), doneY(), DONE_W, Ui.CONTROL_H));
+        if (!saved.isEmpty()) {
+            Ui.button(g, font, I18n.get("gui.minetuner.whatif.open"), innerX(), doneY(), DONE_W, Ui.CONTROL_H,
+                    Ui.isOver(mx, my, innerX(), doneY(), DONE_W, Ui.CONTROL_H));
+        }
         Ui.entered(g);
         super.extractRenderState(g);
     }
@@ -406,6 +410,11 @@ public class CompareScreen extends Screen {
             int my = (int) event.y();
             if (Ui.isOver(mx, my, doneX(), doneY(), DONE_W, Ui.CONTROL_H)) {
                 onClose();
+                return true;
+            }
+            if (!saved.isEmpty() && Ui.isOver(mx, my, innerX(), doneY(), DONE_W, Ui.CONTROL_H)) {
+                // Opens on run A.
+                Minecraft.getInstance().gui.setScreen(new WhatIfScreen(saved.get(picked[0])));
                 return true;
             }
             if (!saved.isEmpty() && clickTabs(mx, my)) return true;

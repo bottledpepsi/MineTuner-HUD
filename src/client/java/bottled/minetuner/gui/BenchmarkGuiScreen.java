@@ -64,11 +64,11 @@ public class BenchmarkGuiScreen extends Screen {
     }
 
     private int buttonW() {
-        return (innerW() + GAP) / 4 - GAP;
+        return (innerW() + GAP) / 5 - GAP;
     }
 
     private int buttonX(int i) {
-        return innerX() + i * (innerW() + GAP) / 4;
+        return innerX() + i * (innerW() + GAP) / 5;
     }
 
     private static int tilesY() {
@@ -166,7 +166,7 @@ public class BenchmarkGuiScreen extends Screen {
             case STOPPED -> "gui.minetuner.benchmark.button.reset";
         };
         String[] labels = {start, "gui.minetuner.benchmark.button.stop", "gui.minetuner.benchmark.button.save",
-                "gui.minetuner.compare.open"};
+                "gui.minetuner.compare.open", "gui.minetuner.whatif.open"};
         for (int i = 0; i < labels.length; i++) {
             boolean on = enabled(i, state);
             boolean hovered = on && Ui.isOver(mx, my, buttonX(i), buttonsY(), buttonW(), Ui.CONTROL_H);
@@ -303,7 +303,7 @@ public class BenchmarkGuiScreen extends Screen {
             onClose();
             return true;
         }
-        for (int i = 0; i < 4; i++) {
+        for (int i = 0; i < 5; i++) {
             if (Ui.isOver(mx, my, buttonX(i), buttonsY(), buttonW(), Ui.CONTROL_H)) {
                 if (enabled(i, BenchmarkSession.state())) press(i);
                 return true;
@@ -328,6 +328,8 @@ public class BenchmarkGuiScreen extends Screen {
             BenchmarkSession.saveToFolderAsync();
             awaitingSave = true;
             message = null;
+        } else if (button == 4) {
+            Minecraft.getInstance().gui.setScreen(new WhatIfScreen());
         } else {
             Minecraft.getInstance().gui.setScreen(new CompareScreen());
         }

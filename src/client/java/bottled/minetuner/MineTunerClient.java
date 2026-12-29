@@ -4,6 +4,7 @@ import bottled.minetuner.benchmark.BenchmarkSession;
 import bottled.minetuner.command.MineTunerCommand;
 import bottled.minetuner.config.MineTunerConfig;
 import bottled.minetuner.gui.BenchmarkGuiScreen;
+import bottled.minetuner.gui.WhatIfScreen;
 import bottled.minetuner.gui.MineTunerGuiScreen;
 import bottled.minetuner.gui.PresetScreen;
 import bottled.minetuner.hud.MineTunerRenderer;
@@ -80,6 +81,15 @@ public class MineTunerClient implements ClientModInitializer {
     private static final KeyMapping BENCHMARK_STOP_KEY = KeyMappingHelper.registerKeyMapping(
             new KeyMapping(
                     "key.minetuner.benchmark_stop",
+                    InputConstants.Type.KEYBOARD,
+                    InputConstants.UNKNOWN.getValue(),
+                    CATEGORY
+            ));
+
+    /** Opens the What-If screen. Unbound by default, like the benchmark keys. */
+    private static final KeyMapping OPEN_WHATIF_KEY = KeyMappingHelper.registerKeyMapping(
+            new KeyMapping(
+                    "key.minetuner.open_whatif",
                     InputConstants.Type.KEYBOARD,
                     InputConstants.UNKNOWN.getValue(),
                     CATEGORY
@@ -209,6 +219,11 @@ public class MineTunerClient implements ClientModInitializer {
                     String avgFps = String.format(java.util.Locale.ROOT, "%.1f", BenchmarkSession.finalAvgFps());
                     client.gui.hud.setOverlayMessage(
                             Component.translatable("minetuner.benchmark.stopped", avgFps), false);
+                }
+            }
+            while (OPEN_WHATIF_KEY.consumeClick()) {
+                if (client.gui.screen() == null) {
+                    client.gui.setScreen(new WhatIfScreen());
                 }
             }
             while (OPEN_BENCHMARK_GUI_KEY.consumeClick()) {
