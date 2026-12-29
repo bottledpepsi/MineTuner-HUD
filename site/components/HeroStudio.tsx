@@ -198,7 +198,7 @@ export function HeroStudio() {
         } else if (editMode) {
           setEditMode(false);
         }
-      } else if (e.key === 'h' || e.key === 'H') {
+      } else if ((e.key === 'h' || e.key === 'H') && !e.ctrlKey && !e.metaKey && !e.altKey) {
         setEditMode((prev) => {
           const next = !prev;
           if (!next) {
