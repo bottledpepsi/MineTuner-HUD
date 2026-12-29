@@ -1,6 +1,7 @@
 package bottled.minetuner.gui;
 
 import bottled.minetuner.config.MineTunerConfig;
+import bottled.minetuner.core.FastFormat;
 import bottled.minetuner.core.LangKeys;
 import bottled.minetuner.core.Sanitize;
 import bottled.minetuner.stat.StatRegistry;
@@ -22,6 +23,8 @@ import java.util.function.IntConsumer;
 final class StatList {
 
     private static final int MAX_DECIMALS = 4;
+    private static final MineTunerConfig.GraphValueDisplay[] DISPLAYS = MineTunerConfig.GraphValueDisplay.values();
+    private static final MineTunerConfig.GraphColorMode[] MODES = MineTunerConfig.GraphColorMode.values();
 
     private MineTunerConfig.Stat open;
     /** Stats whose settings are rolling out or back in. */
@@ -182,10 +185,9 @@ final class StatList {
                 () -> graph.showGridlines = !graph.showGridlines)));
         rows.add(sub("graph.peaks", "graph_peaks", new Row.Toggle(graph.showPeakMarkers,
                 () -> graph.showPeakMarkers = !graph.showPeakMarkers)));
-        var displays = MineTunerConfig.GraphValueDisplay.values();
         rows.add(sub("graph.values", "graph_values", new Row.Segmented(
                 texts("graph_values_none", "graph_values_current", "graph_values_range"),
-                graph.valueDisplay.ordinal(), i -> graph.valueDisplay = displays[i])));
+                graph.valueDisplay.ordinal(), i -> graph.valueDisplay = DISPLAYS[i])));
         rows.add(sub("graph.smoothing", "graph_smoothing", new Row.Stepper(
                 graph.smoothing == 0 ? I18n.get("gui.minetuner.stats.graph_smoothing_off")
                         : Integer.toString(graph.smoothing),
@@ -199,11 +201,10 @@ final class StatList {
             rows.add(bound("graph.min", "graph_min", graph.fixedMin, v -> graph.fixedMin = v));
             rows.add(bound("graph.max", "graph_max", graph.fixedMax, v -> graph.fixedMax = v));
         }
-        var modes = MineTunerConfig.GraphColorMode.values();
         rows.add(sub("graph.colorTitle", "graph_color", new Row.Info(false)));
         rows.add(new Row("sub.graph.colorMode", "", new Row.Segmented(
                 texts("graph_color_current", "graph_color_segment", "graph_color_fixed", "graph_color_gradient"),
-                graph.colorMode.ordinal(), i -> graph.colorMode = modes[i])));
+                graph.colorMode.ordinal(), i -> graph.colorMode = MODES[i])));
         if (graph.colorMode == MineTunerConfig.GraphColorMode.FIXED_ACCENT) {
             picker.add(rows, "sub.graph.accent", I18n.get("gui.minetuner.stats.graph_accent"), graph.accentColor,
                     argb -> graph.accentColor = argb != null ? argb : new MineTunerConfig.GraphStyle().accentColor);
@@ -239,7 +240,9 @@ final class StatList {
     }
 
     private static String number(float value) {
-        return value == Math.floor(value) ? Integer.toString((int) value)
-                : String.format(Locale.ROOT, "%.1f", value);
+        if (value == Math.floor(value)) return Integer.toString((int) value);
+        StringBuilder out = new StringBuilder(8);
+        FastFormat.appendFixed(out, value, 1);
+        return out.toString();
     }
 }
