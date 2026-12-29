@@ -46,6 +46,14 @@ class ShareCodeTest {
     }
 
     @Test
+    void rejectsShortCodesThatExpandTooFar() {
+        String longLine = ShareCode.encode("[{\"templateLines\":[\"" + "a".repeat(10_000) + "\"]}]");
+        assertThrows(IllegalArgumentException.class, () -> ShareCode.decode(longLine));
+        String manyLines = ShareCode.encode("[{\"templateLines\":[" + "\"a\",".repeat(ShareCode.MAX_LINES) + "\"a\"]}]");
+        assertThrows(IllegalArgumentException.class, () -> ShareCode.decode(manyLines));
+    }
+
+    @Test
     void randomTextNeverEscapesAsAnotherError() {
         var random = new java.util.Random(1);
         for (int i = 0; i < 20_000; i++) {

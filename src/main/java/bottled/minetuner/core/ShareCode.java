@@ -31,6 +31,11 @@ public final class ShareCode {
     /** Codes come from other people, so unpacking is not bounded by their say-so. */
     private static final int MAX_CODE = 16 * 1024;
 
+    /** Decoded template limits, which the editor shares. */
+    public static final int MAX_LINES = 64, MAX_LINE_CHARS = 512;
+    /** A tiny code can expand enormously, so the work done and the arrays built are capped. */
+    private static final int MAX_SYMBOLS = 100_000, MAX_ITEMS = 256;
+
     // Everything below is part of the format: only ever append, and keep the radices.
     private static final List<String> STATS = List.of(("TPS MSPT FPS FRAMETIME FPS_AVG FPS_MIN FPS_MAX FPS_1PCT_LOW "
             + "FPS_01PCT_LOW PING MEMORY CPU ENTITIES CHUNKS RENDERED_SECTIONS COORDS X Y Z FACING YAW PITCH SPEED "
@@ -220,6 +225,7 @@ public final class ShareCode {
 
     private static final class Reader {
         BigInteger state;
+        private int symbols;
 
         Reader(BigInteger state) {
             this.state = state;
@@ -231,6 +237,7 @@ public final class ShareCode {
         }
 
         void take(int start, int frequency, int total) {
+            if (++symbols > MAX_SYMBOLS) throw new IllegalArgumentException("damaged share code");
             state = state.divide(BigInteger.valueOf(total)).multiply(BigInteger.valueOf(frequency))
                     .add(BigInteger.valueOf(peek(total) - start));
         }
@@ -376,6 +383,7 @@ public final class ShareCode {
         }, in -> {
             JsonArray moves = new JsonArray();
             for (int next = 0; in.bit(8); ) {
+                if (moves.size() >= MAX_ITEMS) throw new IllegalArgumentException("damaged share code");
                 JsonArray move = new JsonArray();
                 move.add(STATS.get(in.uniform(slots)));
                 int at = next + in.number();
@@ -397,7 +405,10 @@ public final class ShareCode {
             out.bit(false, 15);
         }, in -> {
             JsonArray array = new JsonArray();
-            while (in.bit(15)) array.add(STATS.get(in.uniform(radix)));
+            while (in.bit(15)) {
+                if (array.size() >= MAX_ITEMS) throw new IllegalArgumentException("damaged share code");
+                array.add(STATS.get(in.uniform(radix)));
+            }
             return array;
         });
     }
@@ -425,6 +436,7 @@ public final class ShareCode {
             int[] seen = model();
             JsonArray lines = new JsonArray();
             while (in.bit(8)) {
+                if (lines.size() >= MAX_LINES) throw new IllegalArgumentException("damaged share code");
                 StringBuilder line = new StringBuilder();
                 while (true) {
                     int total = Arrays.stream(seen).sum(), slot = in.peek(total), symbol = 0, start = 0;
@@ -432,6 +444,7 @@ public final class ShareCode {
                     in.take(start, seen[symbol], total);
                     seen[symbol] += 32;
                     if (symbol == 0) break;
+                    if (line.length() >= MAX_LINE_CHARS) throw new IllegalArgumentException("damaged share code");
                     line.appendCodePoint(symbol == 96 ? in.number() : symbol + 31);
                 }
                 lines.add(line.toString());
