@@ -25,16 +25,19 @@ public final class FastFormat {
         if (decimals < 0 || decimals >= POW10.length) {
             throw new IllegalArgumentException("decimals must be in [0, 6]");
         }
-        if (!(value >= 0.0) || value >= 1.0e9) {
+        double magnitude = Math.abs(value);
+        if (!(magnitude < 1.0e9)) {
             out.append(String.format(Locale.ROOT, "%." + decimals + "f", value));
             return;
         }
+        // The sign bit, so that -0.0 and values that round to zero keep their "-" as format() does.
+        if (Double.doubleToRawLongBits(value) < 0) out.append('-');
         long pow = POW10[decimals];
-        double scaled = value * pow;
+        double scaled = magnitude * pow;
         double floor = Math.floor(scaled);
         double frac = scaled - floor;
         if (Math.abs(frac - 0.5) < 1.0e-6) {
-            out.append(new BigDecimal(Double.toString(value)).setScale(decimals, RoundingMode.HALF_UP).toPlainString());
+            out.append(new BigDecimal(Double.toString(magnitude)).setScale(decimals, RoundingMode.HALF_UP).toPlainString());
             return;
         }
         long units = (long) floor + (frac > 0.5 ? 1 : 0);
