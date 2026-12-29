@@ -676,6 +676,9 @@ public class MineTunerConfig {
      * Writes the config atomically.
      */
     public void save() {
+        // Whatever was waiting for the debounce is about to be written.
+        savePending = false;
+        saveRequestedAtMs = 0L;
         bottled.minetuner.hud.HudMotion.resetWidths();
         clampGuiTuning();
         JsonObject tree = GSON.toJsonTree(this).getAsJsonObject();
