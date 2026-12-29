@@ -1,7 +1,7 @@
 'use client';
 
 import Image from 'next/image';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { motion } from 'motion/react';
 import { ArrowUpRight, Pause, Play, RotateCcw } from 'lucide-react';
 import {
@@ -115,6 +115,216 @@ function parsedTemplate(lines: string[]) {
   return parsed;
 }
 
+const MC_TEXT_STYLE: React.CSSProperties = {
+  fontFamily: 'var(--font-mc), monospace',
+  wordSpacing: '0.32em',
+  WebkitFontSmoothing: 'none',
+};
+
+interface HudPanelProps {
+  list: StudioListItem;
+  guiScale: number;
+  editMode: boolean;
+  isHighlighted: boolean;
+  sim: ReturnType<typeof simulateTick>;
+  templateOverrides: ReturnType<typeof buildTemplateOverrides>;
+  graphHistory: Record<string, number[]>;
+  onStartDrag: (listId: number, e: React.PointerEvent<HTMLDivElement>) => void;
+  onDragMove: (e: React.PointerEvent<HTMLDivElement>) => void;
+  onDragEnd: () => void;
+  onHover: React.Dispatch<React.SetStateAction<number | null>>;
+  onPanelClick: (menu: null) => void;
+  onOpenMenu: (listId: number, clientX: number, clientY: number) => void;
+}
+
+/** One HUD list. Memoized so dragging a list does not re-render the others. */
+const HudPanel = memo(function HudPanel({
+  list,
+  guiScale,
+  editMode,
+  isHighlighted,
+  sim,
+  templateOverrides,
+  graphHistory,
+  onStartDrag,
+  onDragMove,
+  onDragEnd,
+  onHover,
+  onPanelClick,
+  onOpenMenu,
+}: HudPanelProps) {
+  const scale = list.textScale <= 0 ? 1 : list.textScale;
+  const effScale = guiScale * scale;
+  const activeTokens = list.statOrder.filter((t) => list.enabledStats.includes(t));
+  const isEmpty = list.useTemplate
+    ? list.templateLines.length === 0
+    : activeTokens.length === 0;
+
+  const shadowStyle = list.textShadow
+    ? `${Math.max(1, Math.round(effScale))}px ${Math.max(1, Math.round(effScale))}px 0 rgba(0, 0, 0, 0.72)`
+    : 'none';
+
+  return (
+    <div
+      data-testid={`hud-panel-${list.id}`}
+      onPointerDown={(e) => {
+        e.stopPropagation();
+        onStartDrag(list.id, e);
+      }}
+      onPointerMove={onDragMove}
+      onPointerUp={onDragEnd}
+      onPointerCancel={onDragEnd}
+      onPointerEnter={() => onHover(list.id)}
+      onPointerLeave={() =>
+        onHover((id) => (id === list.id ? null : id))
+      }
+      onClick={(e) => {
+        e.stopPropagation();
+        onPanelClick(null);
+      }}
+      onContextMenu={(e) => {
+        if (!editMode) return;
+        e.preventDefault();
+        e.stopPropagation();
+        onOpenMenu(list.id, e.clientX, e.clientY);
+      }}
+      style={{
+        left: `${list.xPct}%`,
+        top: `${list.yPct}%`,
+        backgroundColor: list.showBackground ? list.fill : 'transparent',
+        outline: isHighlighted
+          ? '1px solid #FFAA00'
+          : list.showBackground && list.outline !== 'transparent'
+            ? `1px solid ${list.outline}`
+            : 'none',
+        outlineOffset: '-1px',
+        padding: `${list.paddingY * effScale}px ${list.paddingX * effScale}px`,
+        gap: `${2 * effScale}px`,
+        borderRadius: 0,
+        ...MC_TEXT_STYLE,
+      }}
+      className={`absolute z-20 flex w-max flex-col ${
+        editMode ? 'cursor-move' : 'cursor-default'
+      }`}
+    >
+      {isEmpty ? (
+        <span
+          style={{
+            fontSize: `${7.2 * effScale}px`,
+            lineHeight: `${9 * effScale}px`,
+            color: MC_COLORS.gray,
+            textShadow: shadowStyle,
+          }}
+        >
+          (no stats enabled)
+        </span>
+      ) : list.useTemplate ? (
+        <div
+          className="flex flex-col whitespace-nowrap"
+          style={{
+            gap: `${2 * effScale}px`,
+            fontSize: `${7.4 * effScale}px`,
+            lineHeight: `${9 * effScale}px`,
+            textShadow: shadowStyle,
+          }}
+        >
+          {parsedTemplate(list.templateLines).map((parsed, idx) => {
+            const baseColor = list.useCustomColor ? list.overrideColor : MC_COLORS.white;
+            const runs = renderRuns(parsed.tokens, baseColor, templateOverrides);
+            return (
+              <div key={idx} className="flex flex-wrap items-center">
+                {runs.map((run, rIdx) => {
+                  if (run.isGraph && run.stat) {
+                    const bounds = getGraphBounds(run.stat.token);
+                    const values = graphHistory[run.stat.token] ?? [0, 0];
+                    return (
+                      <AuthenticHudGraph
+                        key={rIdx}
+                        values={values}
+                        mcWidth={102}
+                        mcHeight={22}
+                        guiScale={effScale}
+                        label={formatStatParts(run.stat, sim, 1).value}
+                        currentColor={run.color}
+                        colorMode="per_segment_threshold"
+                        scaleMin={bounds.scaleMin}
+                        scaleMax={bounds.scaleMax}
+                        goodCutoff={bounds.goodCutoff}
+                        warnCutoff={bounds.warnCutoff}
+                        lowerIsBetter={bounds.lowerIsBetter}
+                        valueDisplay="current"
+                        textShadow={list.textShadow}
+                        ariaLabel={`${run.stat.label} graph`}
+                      />
+                    );
+                  }
+                  return (
+                    <span key={rIdx} style={{ color: run.color }}>
+                      {run.text}
+                    </span>
+                  );
+                })}
+              </div>
+            );
+          })}
+        </div>
+      ) : (
+        activeTokens.map((token) => {
+          const def = STAT_BY_TOKEN.get(token);
+          if (!def) return null;
+          const setting = getStatSetting(list, token, def.decimals ? 1 : 0);
+          const { label, value } = formatStatParts(def, sim, setting.decimals);
+          const baseColor = list.useCustomColor
+            ? list.overrideColor
+            : getStatDisplayColor(token, sim);
+
+          if (def.graph && setting.renderAsGraph) {
+            const bounds = getGraphBounds(token);
+            const series = graphHistory[token] ?? [0, 0];
+            return (
+              <AuthenticHudGraph
+                key={token}
+                values={series}
+                mcWidth={102}
+                mcHeight={24}
+                guiScale={effScale}
+                label={setting.showPrefix ? `${label}: ${value}` : value}
+                currentColor={baseColor}
+                colorMode={setting.graphColorMode}
+                scaleMin={bounds.scaleMin}
+                scaleMax={bounds.scaleMax}
+                goodCutoff={bounds.goodCutoff}
+                warnCutoff={bounds.warnCutoff}
+                lowerIsBetter={bounds.lowerIsBetter}
+                valueDisplay="current"
+                textShadow={list.textShadow}
+                ariaLabel={`${def.label} live graph`}
+              />
+            );
+          }
+
+          return (
+            <div
+              key={token}
+              className="whitespace-nowrap"
+              style={{
+                fontSize: `${7.4 * effScale}px`,
+                lineHeight: `${9 * effScale}px`,
+                textShadow: shadowStyle,
+              }}
+            >
+              {setting.showPrefix && (
+                <span style={{ color: rgbWithAlpha(baseColor, 0.72) }}>{label}: </span>
+              )}
+              <span style={{ color: baseColor }}>{value}</span>
+            </div>
+          );
+        })
+      )}
+    </div>
+  );
+});
+
 export function HeroStudio() {
   const viewportRef = useRef<HTMLDivElement>(null);
   const nextIdRef = useRef(3);
@@ -125,6 +335,9 @@ export function HeroStudio() {
     boxW: number;
     boxH: number;
   } | null>(null);
+
+  const pointerRef = useRef({ x: 0, y: 0 });
+  const dragFrameRef = useRef(0);
 
   const [editMode, setEditMode] = useState(true);
   const [lists, setLists] = useState<StudioListItem[]>(DEFAULT_LISTS);
@@ -261,14 +474,15 @@ export function HeroStudio() {
     [editMode]
   );
 
-  const onDragMove = useCallback((e: React.PointerEvent<HTMLDivElement>) => {
+  const applyDrag = useCallback(() => {
+    dragFrameRef.current = 0;
     const state = dragStateRef.current;
     const container = viewportRef.current;
     if (!state || !container) return;
 
     const cRect = container.getBoundingClientRect();
-    let left = e.clientX - cRect.left - state.offsetX;
-    let top = e.clientY - cRect.top - state.offsetY;
+    let left = pointerRef.current.x - cRect.left - state.offsetX;
+    let top = pointerRef.current.y - cRect.top - state.offsetY;
 
     left = Math.max(0, Math.min(Math.max(0, cRect.width - state.boxW), left));
     top = Math.max(0, Math.min(Math.max(0, cRect.height - state.boxH), top));
@@ -308,11 +522,28 @@ export function HeroStudio() {
     );
   }, []);
 
+  // Pointer events can arrive faster than the display refreshes, so apply only the latest one per frame.
+  const onDragMove = useCallback(
+    (e: React.PointerEvent<HTMLDivElement>) => {
+      if (!dragStateRef.current) return;
+      pointerRef.current = { x: e.clientX, y: e.clientY };
+      if (!dragFrameRef.current) dragFrameRef.current = requestAnimationFrame(applyDrag);
+    },
+    [applyDrag]
+  );
+
+  useEffect(() => () => cancelAnimationFrame(dragFrameRef.current), []);
+
   const endDrag = useCallback(() => {
+    // Apply a move still waiting for its frame so the list lands where it was released.
+    if (dragFrameRef.current) {
+      cancelAnimationFrame(dragFrameRef.current);
+      applyDrag();
+    }
     dragStateRef.current = null;
     setDraggingListId(null);
     setSnapGuide({ x: false, y: false, tickTop: 0, tickLeft: 0 });
-  }, []);
+  }, [applyDrag]);
 
   const resetAll = () => {
     nextIdRef.current = 3;
@@ -444,12 +675,6 @@ export function HeroStudio() {
   const activeMenuList = menu ? lists.find((l) => l.id === menu.listId) ?? null : null;
   const menuFontSize = `${Math.max(10, Math.round(7.1 * guiScale))}px`;
 
-  const mcTextStyle: React.CSSProperties = {
-    fontFamily: 'var(--font-mc), monospace',
-    wordSpacing: '0.32em',
-    WebkitFontSmoothing: 'none',
-  };
-
   return (
     <section id="top" className="relative overflow-hidden border-b border-hairline">
       <div
@@ -575,7 +800,7 @@ export function HeroStudio() {
             {editMode && lists.length === 0 && (
               <p
                 style={{
-                  ...mcTextStyle,
+                  ...MC_TEXT_STYLE,
                   fontSize: `${Math.max(10, Math.round(7.4 * guiScale))}px`,
                   color: MC_COLORS.gray,
                   textShadow: '1px 1px 0 rgba(0, 0, 0, 0.85)',
@@ -587,185 +812,29 @@ export function HeroStudio() {
             )}
 
             {/* HUD Lists */}
-            {lists.map((list) => {
-              const scale = list.textScale <= 0 ? 1 : list.textScale;
-              const effScale = guiScale * scale;
-              const isHighlighted =
-                editMode &&
-                (draggingListId === list.id ||
-                  hoveredListId === list.id ||
-                  menu?.listId === list.id);
-
-              const activeTokens = list.statOrder.filter((t) => list.enabledStats.includes(t));
-              const isEmpty = list.useTemplate
-                ? list.templateLines.length === 0
-                : activeTokens.length === 0;
-
-              const shadowStyle = list.textShadow
-                ? `${Math.max(1, Math.round(effScale))}px ${Math.max(1, Math.round(effScale))}px 0 rgba(0, 0, 0, 0.72)`
-                : 'none';
-
-              return (
-                <div
-                  key={list.id}
-                  data-testid={`hud-panel-${list.id}`}
-                  onPointerDown={(e) => {
-                    e.stopPropagation();
-                    startDrag(list.id, e);
-                  }}
-                  onPointerMove={onDragMove}
-                  onPointerUp={endDrag}
-                  onPointerCancel={endDrag}
-                  onPointerEnter={() => setHoveredListId(list.id)}
-                  onPointerLeave={() =>
-                    setHoveredListId((id) => (id === list.id ? null : id))
-                  }
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    setEmptyMenu(null);
-                  }}
-                  onContextMenu={(e) => {
-                    if (!editMode) return;
-                    e.preventDefault();
-                    e.stopPropagation();
-                    openListMenu(list.id, e.clientX, e.clientY);
-                  }}
-                  style={{
-                    left: `${list.xPct}%`,
-                    top: `${list.yPct}%`,
-                    backgroundColor: list.showBackground ? list.fill : 'transparent',
-                    outline: isHighlighted
-                      ? '1px solid #FFAA00'
-                      : list.showBackground && list.outline !== 'transparent'
-                        ? `1px solid ${list.outline}`
-                        : 'none',
-                    outlineOffset: '-1px',
-                    padding: `${list.paddingY * effScale}px ${list.paddingX * effScale}px`,
-                    gap: `${2 * effScale}px`,
-                    borderRadius: 0,
-                    ...mcTextStyle,
-                  }}
-                  className={`absolute z-20 flex w-max flex-col ${
-                    editMode ? 'cursor-move' : 'cursor-default'
-                  }`}
-                >
-                  {isEmpty ? (
-                    <span
-                      style={{
-                        fontSize: `${7.2 * effScale}px`,
-                        lineHeight: `${9 * effScale}px`,
-                        color: MC_COLORS.gray,
-                        textShadow: shadowStyle,
-                      }}
-                    >
-                      (no stats enabled)
-                    </span>
-                  ) : list.useTemplate ? (
-                    <div
-                      className="flex flex-col whitespace-nowrap"
-                      style={{
-                        gap: `${2 * effScale}px`,
-                        fontSize: `${7.4 * effScale}px`,
-                        lineHeight: `${9 * effScale}px`,
-                        textShadow: shadowStyle,
-                      }}
-                    >
-                      {parsedTemplate(list.templateLines).map((parsed, idx) => {
-                        const baseColor = list.useCustomColor ? list.overrideColor : MC_COLORS.white;
-                        const runs = renderRuns(parsed.tokens, baseColor, templateOverrides);
-                        return (
-                          <div key={idx} className="flex flex-wrap items-center">
-                            {runs.map((run, rIdx) => {
-                              if (run.isGraph && run.stat) {
-                                const bounds = getGraphBounds(run.stat.token);
-                                const values = graphHistory[run.stat.token] ?? [0, 0];
-                                return (
-                                  <AuthenticHudGraph
-                                    key={rIdx}
-                                    values={values}
-                                    mcWidth={102}
-                                    mcHeight={22}
-                                    guiScale={effScale}
-                                    label={formatStatParts(run.stat, sim, 1).value}
-                                    currentColor={run.color}
-                                    colorMode="per_segment_threshold"
-                                    scaleMin={bounds.scaleMin}
-                                    scaleMax={bounds.scaleMax}
-                                    goodCutoff={bounds.goodCutoff}
-                                    warnCutoff={bounds.warnCutoff}
-                                    lowerIsBetter={bounds.lowerIsBetter}
-                                    valueDisplay="current"
-                                    textShadow={list.textShadow}
-                                    ariaLabel={`${run.stat.label} graph`}
-                                  />
-                                );
-                              }
-                              return (
-                                <span key={rIdx} style={{ color: run.color }}>
-                                  {run.text}
-                                </span>
-                              );
-                            })}
-                          </div>
-                        );
-                      })}
-                    </div>
-                  ) : (
-                    activeTokens.map((token) => {
-                      const def = STAT_BY_TOKEN.get(token);
-                      if (!def) return null;
-                      const setting = getStatSetting(list, token, def.decimals ? 1 : 0);
-                      const { label, value } = formatStatParts(def, sim, setting.decimals);
-                      const baseColor = list.useCustomColor
-                        ? list.overrideColor
-                        : getStatDisplayColor(token, sim);
-
-                      if (def.graph && setting.renderAsGraph) {
-                        const bounds = getGraphBounds(token);
-                        const series = graphHistory[token] ?? [0, 0];
-                        return (
-                          <AuthenticHudGraph
-                            key={token}
-                            values={series}
-                            mcWidth={102}
-                            mcHeight={24}
-                            guiScale={effScale}
-                            label={setting.showPrefix ? `${label}: ${value}` : value}
-                            currentColor={baseColor}
-                            colorMode={setting.graphColorMode}
-                            scaleMin={bounds.scaleMin}
-                            scaleMax={bounds.scaleMax}
-                            goodCutoff={bounds.goodCutoff}
-                            warnCutoff={bounds.warnCutoff}
-                            lowerIsBetter={bounds.lowerIsBetter}
-                            valueDisplay="current"
-                            textShadow={list.textShadow}
-                            ariaLabel={`${def.label} live graph`}
-                          />
-                        );
-                      }
-
-                      return (
-                        <div
-                          key={token}
-                          className="whitespace-nowrap"
-                          style={{
-                            fontSize: `${7.4 * effScale}px`,
-                            lineHeight: `${9 * effScale}px`,
-                            textShadow: shadowStyle,
-                          }}
-                        >
-                          {setting.showPrefix && (
-                            <span style={{ color: rgbWithAlpha(baseColor, 0.72) }}>{label}: </span>
-                          )}
-                          <span style={{ color: baseColor }}>{value}</span>
-                        </div>
-                      );
-                    })
-                  )}
-                </div>
-              );
-            })}
+            {lists.map((list) => (
+              <HudPanel
+                key={list.id}
+                list={list}
+                guiScale={guiScale}
+                editMode={editMode}
+                isHighlighted={
+                  editMode &&
+                  (draggingListId === list.id ||
+                    hoveredListId === list.id ||
+                    menu?.listId === list.id)
+                }
+                sim={sim}
+                templateOverrides={templateOverrides}
+                graphHistory={graphHistory}
+                onStartDrag={startDrag}
+                onDragMove={onDragMove}
+                onDragEnd={endDrag}
+                onHover={setHoveredListId}
+                onPanelClick={setEmptyMenu}
+                onOpenMenu={openListMenu}
+              />
+            ))}
 
             {/* Right-click context menu and sub-panels */}
             {editMode && menu && activeMenuList && (
@@ -802,7 +871,7 @@ export function HeroStudio() {
             {editMode && (
               <p
                 style={{
-                  ...mcTextStyle,
+                  ...MC_TEXT_STYLE,
                   fontSize: `${Math.max(9, Math.round(7 * guiScale))}px`,
                   color: MC_COLORS.gray,
                   textShadow: '1px 1px 0 rgba(0, 0, 0, 0.85)',
