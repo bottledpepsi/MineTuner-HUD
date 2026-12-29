@@ -150,6 +150,8 @@ public final class MineTunerDataHolder {
     private static long fpsSampleCount = 0L;
     private static float fpsMin = Float.NaN;
     private static float fpsMax = Float.NaN;
+    /** First frame since the last reset, or 0; min and max wait a full window from it. */
+    private static long sessionStartNanos = 0L;
     private MineTunerDataHolder() {
     }
 
@@ -164,6 +166,9 @@ public final class MineTunerDataHolder {
         fpsSampleCount = 0L;
         fpsMin = Float.NaN;
         fpsMax = Float.NaN;
+        sessionStartNanos = 0L;
+        smoothWindow.clear();
+        smoothWindowSum = 0f;
     }
 
     public static void resetPercentileLowFps() {
@@ -207,9 +212,12 @@ public final class MineTunerDataHolder {
      * recordFrametime() right after smoothedFps is computed for that frame, reusing that
      * per-frame hook rather than adding a second one.
      */
-    private static void recordSessionFpsSample(float fpsValue, float deltaMs) {
+    private static void recordSessionFpsSample(float fpsValue, float deltaMs, long nowNanos) {
         fpsTimeMs += deltaMs;
         fpsSampleCount++;
+        if (sessionStartNanos == 0L) sessionStartNanos = nowNanos;
+        // Until then the reading is one or two frames, and a single hitch would stick.
+        if (nowNanos - sessionStartNanos < SMOOTH_WINDOW_NANOS) return;
         if (Float.isNaN(fpsMin) || fpsValue < fpsMin) fpsMin = fpsValue;
         if (Float.isNaN(fpsMax) || fpsValue > fpsMax) fpsMax = fpsValue;
     }
@@ -262,7 +270,7 @@ public final class MineTunerDataHolder {
                 // Feed the running session Avg/Min/Max aggregates from the same true
                 // per-frame FPS value FRAMETIME's smoothing window just computed above,
                 // rather than the coarse fps field (Minecraft's own ~once/sec mc.getFps()).
-                if (smoothedFps > 0f) recordSessionFpsSample(smoothedFps, deltaMs);
+                if (smoothedFps > 0f) recordSessionFpsSample(smoothedFps, deltaMs, nowNanos);
             }
         }
 
