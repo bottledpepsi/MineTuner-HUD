@@ -61,6 +61,8 @@ public class MineTunerConfig {
             "stutterDetector", "hudScale", "defaultThemeName", "gpuSource", "gpuName",
             "hardwareSensorsEnabled", "hardwareSensorBaseUrl",
             "hardwareSensorPollIntervalMs", "hardwareSensorRequestTimeoutMs");
+    /** Marks a lists file whose global settings are newer than the global file's. */
+    private static final String GLOBAL_NEWER = "globalSettingsNewer";
     public int nextId = 1;
     public List<StatListConfig> lists = new ArrayList<>();
     /**
@@ -197,14 +199,16 @@ public class MineTunerConfig {
                 JsonObject tree = GSON.fromJson(r, JsonObject.class);
                 if (tree != null) {
                     // Until the first save with a global file, the settings are still in the old one.
-                    if (global != null) overlay(tree, global);
+                    // But not if the global file couldn't be written last time: then this one is newer.
+                    boolean newer = tree.has(GLOBAL_NEWER);
+                    if (global != null && !newer) overlay(tree, global);
                     MineTunerConfig cfg = GSON.fromJson(tree, MineTunerConfig.class);
                     // Gson only overwrites a field when its key is present, so keys missing
                     // from an old file keep their field-initializer defaults; but it leaves
                     // null for anything it could not map (unknown enum constants, explicit
                     // nulls). normalize() turns every such hole back into a usable value.
                     cfg.normalize();
-                    if (global == null) cfg.save(); // moves an existing player's settings across
+                    if (global == null || newer) cfg.save(); // moves an existing player's settings across
                     return cfg;
                 }
             } catch (IOException | RuntimeException e) {
@@ -681,6 +685,7 @@ public class MineTunerConfig {
         }
         // Global settings leave the lists file only once they are safely in their own.
         if (write(globalPath(), global)) GLOBAL_KEYS.forEach(tree::remove);
+        else tree.addProperty(GLOBAL_NEWER, true);
         write(configPath(), tree);
     }
 

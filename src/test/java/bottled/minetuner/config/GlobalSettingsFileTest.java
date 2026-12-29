@@ -25,6 +25,21 @@ class GlobalSettingsFileTest {
     }
 
     @Test
+    void failedGlobalWriteKeepsTheNewerSettings() throws IOException {
+        Path lists = Files.writeString(dir.resolve("minetuner.json"), "{\"hudScale\": 1.5}");
+        MineTunerConfig.setConfigPathSupplier(() -> lists);
+        MineTunerConfig config = MineTunerConfig.load();
+
+        // A folder in the way of the temporary file makes the global write fail.
+        Path blocker = Files.createDirectory(dir.resolve("minetuner-global.json.tmp"));
+        Files.writeString(blocker.resolve("x"), "");
+        config.hudScale = 1.75f;
+        config.save();
+
+        assertEquals(1.75f, MineTunerConfig.load().hudScale);
+    }
+
+    @Test
     void settingsMoveToTheirOwnFileAndSurviveAReload() throws IOException {
         Path lists = Files.writeString(dir.resolve("minetuner.json"),
                 "{\"reduceMotion\": true, \"hudScale\": 1.5, \"hardwareSensorBaseUrl\": \"http://pc:1\"}");
