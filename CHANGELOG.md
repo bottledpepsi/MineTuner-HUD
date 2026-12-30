@@ -7,7 +7,12 @@
 - The What-If graph switches between frametime, render thread load and FPS.
 - What-If names the bottleneck of the recording and of the estimate.
 - Benchmarks also record GPU temperature, clock and VRAM, CPU load, rendered sections, chunk arrivals, entity types, particles, weather, FOV, GUI scale, entity distance, particle setting, processor and system memory.
-- What-If lists parts by name if you write `minetuner/hardware.csv` in the game folder, one `gpu,Name,score` or `cpu,Name,score` per line. Scores only need to be relative to each other. The mod ships none.
+- What-If can try render and simulation distance, entities, entity distance, particles, weather, FOV, GUI scale, VSync, shaders, render scale and system memory. Their costs are assumptions and marked rough.
+- What-If has a built-in GPU and CPU speed list based on Tom's Hardware figures, with search and an Update list button that downloads a newer one only when pressed.
+- What-If can combine measured changes, apply presets, rename and delete saved scenarios, show differences and frametime percentiles, and read off any moment on the graph.
+- Measure also reports how close the assumed costs came.
+- The live buffer keeps a full minute of frames.
+- What-If lists parts by name if you write `minetuner/hardware.csv` in the game folder, one `gpu,Name,score` or `cpu,Name,score` per line. Scores only need to be relative to each other, and your entries replace the built-in ones for that kind.
 - Saved benchmarks now include `context.csv` and `meta.json`: GPU and render thread load, memory, collection pauses and the settings in use. Load estimates need GPU sensors turned on while recording.
 - 28 stats. Settings and environment: render_dist, sim_dist, server_view, resolution, shaders, mods, mc_version, loader, java, os. Movement and player: sprinting, sneaking, move_state, vehicle, mount_hp, attack_cd, break_progress, absorption, xp_next, xp_total, effects, deaths_session. Items: durability, armor_dur, offhand, stack_size, empty_slots, cooldowns.
 - Share codes: copy one list or all of them as short text from the sidebar's Look tab, and paste a code to add its lists beside yours. List names and screen positions are not included.

@@ -681,7 +681,12 @@ public class WhatIfScreen extends Screen {
             Scenario.Measured measured = Calibration.measure(first.frames(), first.context(), data.frames(),
                     data.context());
             Scenario next = new Scenario(measured.label(), 0, 0, 0, 0, 0, 0, List.of(measured));
-            if (keep(next)) message = text("measured", measured.label());
+            if (keep(next)) {
+                message = Calibration.check(first.frames(), first.context(), data.frames(), data.context())
+                        .map(c -> text("checked", String.format(Locale.ROOT, "%.0f", c.predictedFps()),
+                                String.format(Locale.ROOT, "%.0f", c.actualFps())))
+                        .orElseGet(() -> text("measured", measured.label()));
+            }
         } catch (IllegalArgumentException e) {
             message = text("measure_" + e.getMessage());
         }
