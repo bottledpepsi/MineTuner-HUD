@@ -3,6 +3,7 @@ package bottled.minetuner.core;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Optional;
 import java.util.function.ToDoubleFunction;
 
 /** Times a settings change from a run recorded before it and one recorded after it, on the same spot. */
@@ -32,6 +33,43 @@ public final class Calibration {
         float cpu = (float) (median(b, Work::cpu) / median(a, Work::cpu));
         float gpu = (float) (median(b, Work::gpu) / median(a, Work::gpu));
         return new Scenario.Measured(label(a, b), cpu, gpu, beforeContext.meta().gpu());
+    }
+
+    /** What the assumed costs said the second run would average, beside what it did. */
+    public record Check(float predictedFps, float actualFps) {
+    }
+
+    /**
+     * Applies the settings that differ between two runs to the first and compares with the second, so the
+     * assumed costs can be judged on the player's own machine. Empty if nothing the estimate models differs.
+     */
+    public static Optional<Check> check(float[] before, RunContext beforeContext,
+                                        float[] after, RunContext afterContext) {
+        List<Work> a = work(before, beforeContext), b = work(after, afterContext);
+        if (a.isEmpty() || b.isEmpty()) return Optional.empty();
+        int renderDist = differs(a, b, w -> w.at().renderDist());
+        int simDist = differs(a, b, w -> w.at().simDist());
+        int shaders = differs(a, b, w -> w.at().shaders());
+        double was = median(a, w -> w.at().entities()), is = median(b, w -> w.at().entities());
+        int entities = was > 0 && Math.abs(is - was) > Math.max(5, was / 10) ? (int) Math.round(100 * is / was) : 0;
+        int particles = differs(a, b, w -> w.at().extra().particleSetting());
+        int weather = differs(a, b, w -> w.at().extra().weather());
+        Tweaks tweaks = Tweaks.of(new int[]{entities, Math.max(0, renderDist), Math.max(0, simDist),
+                particles < 0 ? 0 : particles + 1, weather < 0 ? 0 : weather + 1,
+                differs(a, b, w -> 100 * w.at().extra().entityDistance()) > 0
+                        ? (int) Math.round(median(b, w -> 100 * w.at().extra().entityDistance())) : 0,
+                Math.max(0, differs(a, b, w -> w.at().extra().fov())), 0, 0, shaders < 0 ? 0 : shaders + 1});
+        if (!tweaks.assumed()) return Optional.empty();
+        var scenario = new Scenario("", 0, 0, 0, 0, 0, 0, List.of(), tweaks);
+        return Optional.of(new Check(Projector.project(before, beforeContext, scenario).mid().avgFps(),
+                FpsMath.averageFps(after)));
+    }
+
+    /** The second run's value where it differs from the first's, otherwise -1. Also -1 where unknown. */
+    private static int differs(List<Work> a, List<Work> b, ToDoubleFunction<Work> value) {
+        double was = median(a, value), is = median(b, value);
+        if (Double.isNaN(was) || Double.isNaN(is) || Math.round(was) == Math.round(is)) return -1;
+        return (int) Math.round(is);
     }
 
     private static List<Work> work(float[] frames, RunContext context) {
