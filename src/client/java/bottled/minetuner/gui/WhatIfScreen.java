@@ -12,6 +12,7 @@ import bottled.minetuner.core.Projector;
 import bottled.minetuner.core.RunContext;
 import bottled.minetuner.core.Scenario;
 import bottled.minetuner.core.ScenarioFiles;
+import bottled.minetuner.core.Tweaks;
 import bottled.minetuner.core.ZoomWindow;
 import bottled.minetuner.hud.HudShapes;
 import com.mojang.blaze3d.platform.InputConstants;
@@ -50,7 +51,22 @@ public class WhatIfScreen extends Screen {
     private static final int[] HEAPS = {0, 2048, 4096, 6144, 8192, 12288, 16384};
     private static final String[] GRAPHS = {"frametime", "cpu", "fps"};
     private static final int TABS_W = 150;
-    private static final String[] BUTTONS = {"reset", "save", "load", "copy", "paste", "export", "measure", "live"};
+    private static final String[] BUTTONS =
+            {"reset", "save", "load", "copy", "paste", "export", "measure", "live", "presets"};
+    private static final int PER_ROW = 5;
+
+    private static final String[] PAGES = {"hardware", "display", "world"};
+    /** Six rows to a page. A number is a {@link Tweaks} value's place; the names have handling of their own. */
+    private static final String[][] ROWS = {
+            {"gpu", "cpu", "heap", "12", "measured", "11"},
+            {"resolution", "cap", "8", "6", "7", "shaders"},
+            {"1", "2", "0", "5", "3", "4"}};
+    /** The steps of each {@link Tweaks} value, in its order. Shaders and their cost are stepped together. */
+    private static final int[][] STEPS = {
+            {0, 10, 25, 50, 60, 75, 150, 200}, {0, 4, 6, 8, 10, 12, 16, 24, 32}, {0, 5, 6, 8, 10, 12},
+            {0, 1, 2, 3}, {0, 1, 2, 3}, {0, 50, 75, 100, 150, 200}, {0, 50, 70, 90, 110}, {0, 1, 2, 3, 4},
+            {0, -1, 60, 75, 120, 144, 165, 240}, {}, {}, {0, 50, 67, 75, 150}, {0, 8, 16, 32, 64}};
+    private static final int[][] SHADERS = {{0, 0}, {1, 0}, {2, 0}, {0, 50}, {0, 75}, {0, 150}, {0, 200}};
 
     private record Data(float[] frames, RunContext context, Projector.Stats stats, double totalMs) {
     }
@@ -78,6 +94,7 @@ public class WhatIfScreen extends Screen {
     /** The player's choice of their own part, for when the detected name isn't listed. */
     private static final Map<String, HardwareList.Part> CHOSEN = new HashMap<>();
     private int graph;
+    private int page;
     private Source before;
     private String message = "";
     private boolean writable = true;
@@ -234,16 +251,25 @@ public class WhatIfScreen extends Screen {
         return buttonsY() - ROW * 2;
     }
 
+    private int pagesY() {
+        return rowsY() - ROW;
+    }
+
+    /** Small windows drop the range line from the cards to keep the graph. */
+    private int cardH() {
+        return height < 300 ? 33 : CARD_H;
+    }
+
     private int buttonX(int i) {
-        return x() + (i % 4) * (w() + GAP) / 4;
+        return x() + (i % PER_ROW) * (w() + GAP) / PER_ROW;
     }
 
     private int buttonY(int i) {
-        return buttonsY() + i / 4 * ROW;
+        return buttonsY() + i / PER_ROW * ROW;
     }
 
     private int buttonW() {
-        return (w() + GAP) / 4 - GAP;
+        return (w() + GAP) / PER_ROW - GAP;
     }
 
     private int rowX(int i) {
@@ -288,19 +314,63 @@ public class WhatIfScreen extends Screen {
         return saved.stream().flatMap(s -> s.measured().stream()).distinct().toList();
     }
 
-    private String rowText(int row) {
+    private String rowText(String row) {
         String value = switch (row) {
-            case 0 -> speedLabel("gpu", scenario.gpuSpeed());
-            case 1 -> speedLabel("cpu", scenario.cpuSpeed());
-            case 2 -> scenario.width() == 0 ? text("unchanged") : scenario.width() + "x" + scenario.height();
-            case 3 -> scenario.fpsCap() == 0 ? text("unchanged")
+            case "gpu" -> speedLabel("gpu", scenario.gpuSpeed());
+            case "cpu" -> speedLabel("cpu", scenario.cpuSpeed());
+            case "resolution" -> scenario.width() == 0 ? text("unchanged") : scenario.width() + "x" + scenario.height();
+            case "cap" -> scenario.fpsCap() == 0 ? text("unchanged")
                     : scenario.fpsCap() < 0 ? text("no_limit") : Integer.toString(scenario.fpsCap());
-            case 4 -> scenario.heapMb() == 0 ? text("unchanged") : text("megabytes", scenario.heapMb());
-            default -> scenario.measured().isEmpty() ? text("unchanged")
+            case "heap" -> scenario.heapMb() == 0 ? text("unchanged") : text("megabytes", scenario.heapMb());
+            case "measured" -> scenario.measured().isEmpty() ? text("unchanged")
                     : scenario.measured().size() == 1 ? scenario.measured().get(0).label()
                     : text("changes", scenario.measured().size());
+            case "shaders" -> shaderText(scenario.tweaks().shaders(), scenario.tweaks().shaderLoad());
+            default -> tweakText(Integer.parseInt(row), scenario.tweaks().values()[Integer.parseInt(row)]);
         };
         return text("row." + row, value);
+    }
+
+    private static String shaderText(int shaders, int load) {
+        if (load > 0) return text("percent_cost", load);
+        return text(shaders == 1 ? "off" : shaders == 2 ? "on" : "unchanged");
+    }
+
+    private String tweakText(int tweak, int value) {
+        if (value == 0) {
+            String now = recorded(tweak);
+            return now.isEmpty() ? text("unchanged") : text("now", now);
+        }
+        return switch (tweak) {
+            case 0, 5, 11 -> value + "%";
+            case 3 -> text("particles." + value);
+            case 4 -> text("weather." + value);
+            case 8 -> value < 0 ? text("off") : text("hertz", value);
+            case 12 -> value + " GB";
+            default -> Integer.toString(value);
+        };
+    }
+
+    /** What the run being shown had, or empty if it doesn't say. */
+    private String recorded(int tweak) {
+        if (data == null || data.context().seconds().isEmpty()) return "";
+        RunContext.Second s = data.context().seconds().get(data.context().seconds().size() / 2);
+        RunContext.Extra x = s.extra();
+        return switch (tweak) {
+            case 0 -> s.entities() > 0 ? Integer.toString(s.entities()) : "";
+            case 1 -> s.renderDist() > 0 ? Integer.toString(s.renderDist()) : "";
+            case 2 -> s.simDist() > 0 ? Integer.toString(s.simDist()) : "";
+            case 3 -> Float.isNaN(x.particleSetting()) ? "" : text("particles." + ((int) x.particleSetting() + 1));
+            case 4 -> Float.isNaN(x.weather()) ? "" : text("weather." + ((int) x.weather() + 1));
+            case 5 -> Float.isNaN(x.entityDistance()) ? "" : Math.round(x.entityDistance() * 100) + "%";
+            case 6 -> Float.isNaN(x.fov()) ? "" : Integer.toString(Math.round(x.fov()));
+            case 7 -> Float.isNaN(x.guiScale()) ? "" : Integer.toString(Math.round(x.guiScale()));
+            case 12 -> {
+                RunContext.Meta meta = data.context().meta();
+                yield meta == null || meta.systemRamMb() <= 0 ? "" : Math.round(meta.systemRamMb() / 1024f) + " GB";
+            }
+            default -> "";
+        };
     }
 
     private String speedLabel(String kind, float speed) {
@@ -418,37 +488,78 @@ public class WhatIfScreen extends Screen {
         return 0;
     }
 
-    private void change(int row, int by) {
+    private void change(String row, int by) {
         message = "";
         Scenario s = scenario;
         float gpu = s.gpuSpeed(), cpu = s.cpuSpeed();
         int width = s.width(), height = s.height(), cap = s.fpsCap(), heap = s.heapMb();
         List<Scenario.Measured> measured = s.measured();
-        if (row < 2) {
-            List<Speed> choices = speeds(row == 0 ? "gpu" : "cpu");
-            float now = row == 0 ? gpu : cpu;
-            int at = 0;
-            for (int i = 0; i < choices.size(); i++) if (choices.get(i).speed() == now) at = i;
-            float next = choices.get(step(at, by, choices.size())).speed();
-            if (row == 0) gpu = next;
-            else cpu = next;
-        } else if (row == 2) {
-            int at = 0;
-            for (int i = 0; i < SIZES.length; i++) if (SIZES[i][0] == width && SIZES[i][1] == height) at = i;
-            int[] size = SIZES[step(at, by, SIZES.length)];
-            width = size[0];
-            height = size[1];
-        } else if (row == 3) {
-            cap = CAPS[step(indexOf(CAPS, cap), by, CAPS.length)];
-        } else if (row == 4) {
-            heap = HEAPS[step(indexOf(HEAPS, heap), by, HEAPS.length)];
-        } else {
-            List<Scenario.Measured> all = measurements();
-            int at = measured.isEmpty() ? 0 : all.indexOf(measured.get(0)) + 1;
-            int next = step(at, by, all.size() + 1);
-            measured = next == 0 ? List.of() : List.of(all.get(next - 1));
+        int[] tweaks = s.tweaks().values();
+        switch (row) {
+            case "gpu", "cpu" -> {
+                List<Speed> choices = speeds(row);
+                float now = row.equals("gpu") ? gpu : cpu;
+                int at = 0;
+                for (int i = 0; i < choices.size(); i++) if (Math.abs(choices.get(i).speed() - now) < 0.006f) at = i;
+                float next = choices.get(step(at, by, choices.size())).speed();
+                if (row.equals("gpu")) gpu = next;
+                else cpu = next;
+            }
+            case "resolution" -> {
+                int at = 0;
+                for (int i = 0; i < SIZES.length; i++) if (SIZES[i][0] == width && SIZES[i][1] == height) at = i;
+                int[] size = SIZES[step(at, by, SIZES.length)];
+                width = size[0];
+                height = size[1];
+            }
+            case "cap" -> cap = CAPS[step(indexOf(CAPS, cap), by, CAPS.length)];
+            case "heap" -> heap = HEAPS[step(indexOf(HEAPS, heap), by, HEAPS.length)];
+            case "measured" -> {
+                List<Scenario.Measured> all = measurements();
+                int at = measured.size() != 1 ? 0 : all.indexOf(measured.get(0)) + 1;
+                int next = step(at, by, all.size() + 1);
+                measured = next == 0 ? List.of() : List.of(all.get(next - 1));
+            }
+            case "shaders" -> {
+                int at = 0;
+                for (int i = 0; i < SHADERS.length; i++) {
+                    if (SHADERS[i][0] == tweaks[9] && SHADERS[i][1] == tweaks[10]) at = i;
+                }
+                int[] next = SHADERS[step(at, by, SHADERS.length)];
+                tweaks[9] = next[0];
+                tweaks[10] = next[1];
+            }
+            default -> {
+                int i = Integer.parseInt(row);
+                tweaks[i] = STEPS[i][step(indexOf(STEPS[i], tweaks[i]), by, STEPS[i].length)];
+            }
         }
-        scenario = new Scenario(s.name(), gpu, cpu, width, height, cap, heap, measured, s.tweaks());
+        scenario = new Scenario(s.name(), gpu, cpu, width, height, cap, heap, measured, Tweaks.of(tweaks));
+    }
+
+    /** Presets add to what is already chosen. */
+    private void pickPreset() {
+        String[] names = {"shaders_off", "fewer_entities", "short_view", "few_particles", "clear", "faster_gpu",
+                "faster_cpu"};
+        int[][] tweaks = {{9, 1}, {0, 60}, {1, 8}, {3, 3}, {4, 1}};
+        open(text("pick.presets"), () -> {
+            List<WhatIfPicker.Item> out = new ArrayList<>();
+            for (int i = 0; i < names.length; i++) {
+                int at = i;
+                out.add(new WhatIfPicker.Item(text("preset." + names[i]), false, () -> {
+                    if (at < tweaks.length) {
+                        Scenario s = scenario;
+                        int[] values = s.tweaks().values();
+                        values[tweaks[at][0]] = tweaks[at][1];
+                        scenario = new Scenario(s.name(), s.gpuSpeed(), s.cpuSpeed(), s.width(), s.height(),
+                                s.fpsCap(), s.heapMb(), s.measured(), Tweaks.of(values));
+                    } else {
+                        setSpeed(at == tweaks.length, at == tweaks.length ? 2 : 1.5f);
+                    }
+                }));
+            }
+            return out;
+        }, null);
     }
 
     // --- Actions ---
@@ -496,7 +607,8 @@ public class WhatIfScreen extends Screen {
                 }
             }
             case 6 -> measure();
-            default -> live();
+            case 7 -> live();
+            default -> pickPreset();
         }
     }
 
@@ -574,9 +686,11 @@ public class WhatIfScreen extends Screen {
             drawCards(g);
             drawQuality(g);
             drawBottleneck(g);
-            for (int i = 0; i < 6; i++) Ui.stepper(g, font, rowText(i), rowX(i), rowY(i), rowW());
-            int top = pickerY() + ROW + CARD_H + 26;
-            drawGraph(g, top, rowsY() - GAP - top);
+            Ui.segmented(g, font, "whatif.page", Arrays.stream(PAGES).map(name -> text("page." + name)).toList(),
+                    page, x(), pagesY(), w());
+            for (int i = 0; i < 6; i++) Ui.stepper(g, font, rowText(ROWS[page][i]), rowX(i), rowY(i), rowW());
+            int top = pickerY() + ROW + cardH() + 26;
+            drawGraph(g, top, pagesY() - GAP - top);
         }
         for (int i = 0; i < BUTTONS.length; i++) {
             boolean on = sources.isEmpty() ? i == 7 : enabled(i);
@@ -608,14 +722,14 @@ public class WhatIfScreen extends Screen {
         String[] names = {"avg_fps", "one_pct_low", "point_one_pct_low", "stutters"};
         for (int i = 0; i < 4; i++) {
             int left = x() + i * (cardW + GAP);
-            Ui.surface(g, left, y, cardW, CARD_H, false, false);
+            Ui.surface(g, left, y, cardW, cardH(), false, false);
             Ui.text(g, font, text("card." + names[i]), left + 4, y + 3, cardW - 8, ModernPalette.LABEL);
             if (data == null) continue;
             Ui.text(g, font, value(data.stats(), i), left + 4, y + 13, cardW - 8, ORIGINAL);
             if (result == null || result.quality() == Projector.Quality.NONE) continue;
             Ui.text(g, font, text("est", value(result.mid(), i)), left + 4, y + 22, cardW - 8, ESTIMATE);
             String slow = value(result.slow(), i), fast = value(result.fast(), i);
-            if (!slow.equals(fast)) {
+            if (cardH() == CARD_H && !slow.equals(fast)) {
                 Ui.text(g, font, text("range", slow, fast), left + 4, y + 31, cardW - 8, ModernPalette.LABEL);
             }
         }
@@ -631,7 +745,7 @@ public class WhatIfScreen extends Screen {
         if (result == null || scenario.equals(Scenario.NONE)) return;
         String line = text("quality." + result.quality().name().toLowerCase(Locale.ROOT));
         if (!result.reason().isEmpty()) line += " " + text("reason." + result.reason());
-        Ui.text(g, font, line, x(), pickerY() + ROW + CARD_H + 4, w(),
+        Ui.text(g, font, line, x(), pickerY() + ROW + cardH() + 4, w(),
                 result.quality() == Projector.Quality.GOOD ? ModernPalette.VALUE : ModernPalette.WARN);
     }
 
@@ -641,7 +755,7 @@ public class WhatIfScreen extends Screen {
         if (!scenario.equals(Scenario.NONE) && scenario.equals(shownFor) && result.quality() != Projector.Quality.NONE) {
             line += " " + text("bottleneck.est", side(result.then()));
         }
-        Ui.text(g, font, line, x(), pickerY() + ROW + CARD_H + 14, w(), ModernPalette.VALUE);
+        Ui.text(g, font, line, x(), pickerY() + ROW + cardH() + 14, w(), ModernPalette.VALUE);
     }
 
     private static String side(Projector.Bottleneck b) {
@@ -654,7 +768,7 @@ public class WhatIfScreen extends Screen {
         plotW = w() - 8;
         plotTop = y;
         plotBottom = y + h;
-        if (h < 40 || plotW < 60 || data == null || data.frames().length == 0) {
+        if (h < 36 || plotW < 60 || data == null || data.frames().length == 0) {
             plotBottom = plotTop;
             return;
         }
@@ -760,18 +874,23 @@ public class WhatIfScreen extends Screen {
                 pick(picked - 1);
                 return true;
             }
+            if (Ui.isOver(mx, my, x(), pagesY(), w(), Ui.CONTROL_H)) {
+                page = Controls.segmentAt(mx, x(), w(), PAGES.length);
+                return true;
+            }
             for (int i = 0; i < 6; i++) {
                 if (Ui.isOver(mx, my, rowX(i), rowY(i), Ui.CONTROL_H, Ui.CONTROL_H)) {
-                    change(i, -1);
+                    change(ROWS[page][i], -1);
                     return true;
                 }
                 if (Ui.isOver(mx, my, rowX(i) + rowW() - Ui.CONTROL_H, rowY(i), Ui.CONTROL_H, Ui.CONTROL_H)) {
-                    change(i, 1);
+                    change(ROWS[page][i], 1);
                     return true;
                 }
                 if (Ui.isOver(mx, my, rowX(i), rowY(i), rowW(), Ui.CONTROL_H)) {
-                    if (i < 2) pickPart(i == 0 ? "gpu" : "cpu");
-                    else if (i == 5) pickMeasured();
+                    String row = ROWS[page][i];
+                    if (row.equals("gpu") || row.equals("cpu")) pickPart(row);
+                    else if (row.equals("measured")) pickMeasured();
                     return true;
                 }
             }
