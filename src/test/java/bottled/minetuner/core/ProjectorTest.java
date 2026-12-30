@@ -71,6 +71,15 @@ class ProjectorTest {
     }
 
     @Test
+    void namesChunkLoading() {
+        var extra = RunContext.Extra.of(new float[]{1, 1, 1, 1, 1, 1, 100});
+        var context = new RunContext(List.of(new RunContext.Second(1000, .9f, .5f, 0, 0, 0, 0, 0, 12, 8, 1920, 1080,
+                0, 0, extra)), new RunContext.Meta("card", "", 4096, 0, false));
+        assertEquals(Projector.Side.CHUNKS,
+                Projector.project(frames(100, 10), context, Scenario.NONE).now().side());
+    }
+
+    @Test
     void namesWhatHoldsTheRunBack() {
         var result = Projector.project(frames(100, 10), context(2, 10, .95f, .65f, 0, 0), gpu(2));
         assertEquals(new Projector.Bottleneck(Projector.Side.GPU, 100), result.now());

@@ -19,7 +19,7 @@ public final class Projector {
     public enum Quality {GOOD, FAIR, ROUGH, NONE}
 
     /** What held a frame back. {@code OTHER} is neither side being busy enough to be it. */
-    public enum Side {CPU, GPU, BOTH, LIMIT, OTHER, UNKNOWN}
+    public enum Side {CPU, GPU, BOTH, LIMIT, CHUNKS, OTHER, UNKNOWN}
 
     /** The most common {@link Side} of a run, and the percentage of its time it covers. */
     public record Bottleneck(Side side, int percent) {
@@ -110,9 +110,12 @@ public final class Projector {
             load[i] = c;
             // The same work, scaled, over the new frame length.
             estimatedLoad[i] = (float) Math.min(1, c * kc * ms / out[0][i]);
-            now[side(c, g, held).ordinal()] += ms;
+            // A second in which many chunks arrived is named for that, whichever side did the work.
+            boolean loading = second != null && second.extra().chunksLoaded() >= 32;
+            now[(loading && !held ? Side.CHUNKS : side(c, g, held)).ordinal()] += ms;
             boolean limited = newPeriod > 0 && out[0][i] <= newPeriod * 1.05;
-            then[side(estimatedLoad[i], g * kg * ms / out[0][i], limited).ordinal()] += out[0][i];
+            then[(loading && !limited ? Side.CHUNKS
+                    : side(estimatedLoad[i], g * kg * ms / out[0][i], limited)).ordinal()] += out[0][i];
         }
 
         boolean moreHeap = meta != null && s.heapMb() > meta.heapMaxMb();

@@ -502,6 +502,7 @@
   "gui.minetuner.whatif.side.gpu": "GPU",
   "gui.minetuner.whatif.side.both": "CPU and GPU",
   "gui.minetuner.whatif.side.limit": "FPS limit",
+  "gui.minetuner.whatif.side.chunks": "chunk loading",
   "gui.minetuner.whatif.side.other": "neither CPU nor GPU",
   "gui.minetuner.whatif.side.unknown": "unknown without load data",
   "gui.minetuner.whatif.reason.assumed": "setting costs are assumed, not measured",
