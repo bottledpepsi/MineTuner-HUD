@@ -104,8 +104,9 @@ public class BenchmarkGuiScreen extends Screen {
         if (state == BenchmarkSession.State.STOPPED) {
             drawResults(g, x, w);
         } else {
-            Ui.text(g, font, I18n.get("gui.minetuner.benchmark.no_result"), x, tilesY() + 8, w,
-                    ModernPalette.LABEL);
+            // Centred in the space the results will fill.
+            Ui.centered(g, font, I18n.get("gui.minetuner.benchmark.no_result"), x + w / 2,
+                    (tilesY() + doneY()) / 2 - 4, w, ModernPalette.LABEL);
         }
         Ui.button(g, font, I18n.get("gui.minetuner.preset.done"), doneX(), doneY(), DONE_W, Ui.CONTROL_H,
                 Ui.isOver(mx, my, doneX(), doneY(), DONE_W, Ui.CONTROL_H));

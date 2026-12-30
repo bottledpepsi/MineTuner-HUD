@@ -272,21 +272,24 @@ public class CompareScreen extends Screen {
 
     /** One column per group, side by side. Returns where the table ends. */
     private int drawTable(GuiGraphicsExtractor g, int x, int y, int w) {
-        int groupW = w / GROUPS.size();
-        int column = (groupW - NAME_W - 4) / 2;
+        // A narrow card drops the run's length and frame count (the pickers give the length) to fit the numbers.
+        int groups = w < 360 ? GROUPS.size() - 1 : GROUPS.size();
+        int groupW = w / groups;
+        int nameW = Math.min(NAME_W, groupW * 2 / 5);
+        int column = (groupW - nameW - 4) / 2;
         int bottom = y;
-        for (int i = 0; i < GROUPS.size(); i++) {
+        for (int i = 0; i < groups; i++) {
             Group group = GROUPS.get(i);
             int left = x + groupW * i;
             int row = y;
-            Ui.text(g, font, text("group." + group.key()), left, row, NAME_W, ModernPalette.VALUE);
+            Ui.text(g, font, text("group." + group.key()), left, row, nameW, ModernPalette.VALUE);
             for (int slot = 0; slot < 2; slot++) {
-                Ui.text(g, font, slot == 0 ? "A" : "B", left + NAME_W + column * slot + 2, row, column,
+                Ui.text(g, font, slot == 0 ? "A" : "B", left + nameW + column * slot + 2, row, column,
                         COLORS[slot]);
             }
             row += LINE_H;
             for (Stat stat : group.stats()) {
-                drawStat(g, stat, left, row, column);
+                drawStat(g, stat, left, row, nameW, column);
                 row += LINE_H;
             }
             bottom = Math.max(bottom, row);
@@ -294,12 +297,12 @@ public class CompareScreen extends Screen {
         return bottom;
     }
 
-    private void drawStat(GuiGraphicsExtractor g, Stat stat, int x, int y, int column) {
+    private void drawStat(GuiGraphicsExtractor g, Stat stat, int x, int y, int nameW, int column) {
         float first = runs[0].values().get(stat.key()), second = runs[1].values().get(stat.key());
         int winner = stat.better() == 0 ? -1 : BenchmarkRuns.better(first, second, stat.better() > 0);
-        Ui.text(g, font, text(stat.key()), x + 4, y, NAME_W - 4, ModernPalette.LABEL);
+        Ui.text(g, font, text(stat.key()), x + 4, y, nameW - 4, ModernPalette.LABEL);
         for (int slot = 0; slot < 2; slot++) {
-            int cx = x + NAME_W + column * slot;
+            int cx = x + nameW + column * slot;
             String shown = runs[slot].shown().get(stat.key()) + stat.unit();
             Ui.text(g, font, shown, cx + 2, y, column - 4, ModernPalette.VALUE);
             if (slot == winner) {
