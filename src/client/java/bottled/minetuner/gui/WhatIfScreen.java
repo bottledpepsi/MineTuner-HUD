@@ -55,9 +55,7 @@ public class WhatIfScreen extends Screen {
     private static final Pattern RESOLUTION = Pattern.compile("(\\d{3,5})\\s*x\\s*(\\d{3,5})");
     private static final String[] GRAPHS = {"frametime", "cpu", "fps"};
     private static final int TABS_W = 150;
-    private static final String[] BUTTONS =
-            {"changes", "save", "load", "copy", "paste", "export", "measure", "live", "presets", "update"};
-    private static final int PER_ROW = 5;
+    private static final String[] BUTTONS = {"presets", "changes", "saved", "export", "more"};
 
     private static final String[] PAGES = {"hardware", "display", "world", "entities"};
     /** Up to six rows to a page. A number is a {@link Tweaks} value's place; the names have handling of their own. */
@@ -265,7 +263,7 @@ public class WhatIfScreen extends Screen {
     }
 
     private int buttonsY() {
-        return height - MARGIN - PADDING - ROW * 2 + GAP / 2;
+        return height - MARGIN - PADDING - Ui.CONTROL_H;
     }
 
     private int rowsY() {
@@ -282,15 +280,11 @@ public class WhatIfScreen extends Screen {
     }
 
     private int buttonX(int i) {
-        return x() + (i % PER_ROW) * (w() + GAP) / PER_ROW;
-    }
-
-    private int buttonY(int i) {
-        return buttonsY() + i / PER_ROW * ROW;
+        return x() + i * (w() + GAP) / BUTTONS.length;
     }
 
     private int buttonW() {
-        return (w() + GAP) / PER_ROW - GAP;
+        return (w() + GAP) / BUTTONS.length - GAP;
     }
 
     private int rowX(int i) {
@@ -498,7 +492,12 @@ public class WhatIfScreen extends Screen {
     private void pickSaved() {
         open(text("pick.saved"), () -> {
             List<WhatIfPicker.Item> out = new ArrayList<>();
-            for (int i = 0; i < saved.size(); i++) {
+            if (!scenario.equals(Scenario.NONE)) {
+                if (writable) out.add(action("save", this::save));
+                out.add(action("copy", this::copy));
+            }
+            out.add(action("paste", this::paste));
+            for (int i = 0; writable && i < saved.size(); i++) {
                 int at = i;
                 Scenario s = saved.get(i);
                 String name = s.name().isEmpty() ? text("scenario", i + 1) : s.name();
@@ -637,53 +636,69 @@ public class WhatIfScreen extends Screen {
     // --- Actions ---
 
     private boolean enabled(int button) {
+        if (sources.isEmpty()) return button == 4;
         return switch (button) {
-            case 1 -> writable && !scenario.equals(Scenario.NONE);
-            case 2 -> writable && !saved.isEmpty();
-            case 3 -> !scenario.equals(Scenario.NONE);
-            case 5 -> result != null && scenario.equals(shownFor) && !scenario.equals(Scenario.NONE)
+            case 1 -> !scenario.equals(Scenario.NONE);
+            case 3 -> result != null && scenario.equals(shownFor) && !scenario.equals(Scenario.NONE)
                     && result.quality() != Projector.Quality.NONE;
-            case 6 -> writable && data != null && sources.get(picked).path() != null;
-            case 9 -> updating == null;
             default -> true;
         };
     }
 
     private void press(int button) {
-        var keyboard = Minecraft.getInstance().keyboardHandler;
         switch (button) {
-            case 0 -> pickChanges();
-            case 1 -> {
-                if (keep(scenario)) message = text("saved");
-            }
+            case 0 -> pickPreset();
+            case 1 -> pickChanges();
             case 2 -> pickSaved();
-            case 3 -> {
-                keyboard.setClipboard(ScenarioFiles.encode(scenario));
-                message = text(scenario.measured().isEmpty() ? "copied" : "copied_without_measured");
-            }
-            case 4 -> {
-                try {
-                    scenario = ScenarioFiles.decode(keyboard.getClipboard());
-                    message = text("pasted");
-                } catch (IllegalArgumentException e) {
-                    message = text("bad_code");
-                }
-            }
-            case 5 -> {
-                try {
-                    ScenarioFiles.saveEstimate(BenchmarkSession.savedRunsDir(), result.frames(), scenario,
-                            sources.get(picked).label(), result.quality());
-                    message = text("exported");
-                } catch (IOException e) {
-                    MineTunerMod.LOGGER.error("Could not save the estimate: {}", e.getMessage());
-                    message = text("save_failed");
-                }
-            }
-            case 6 -> measure();
-            case 7 -> live();
-            case 8 -> pickPreset();
-            default -> updateList();
+            case 3 -> export();
+            default -> pickMore();
         }
+    }
+
+    private void save() {
+        if (keep(scenario)) message = text("saved");
+    }
+
+    private void copy() {
+        Minecraft.getInstance().keyboardHandler.setClipboard(ScenarioFiles.encode(scenario));
+        message = text(scenario.measured().isEmpty() ? "copied" : "copied_without_measured");
+    }
+
+    private void paste() {
+        try {
+            scenario = ScenarioFiles.decode(Minecraft.getInstance().keyboardHandler.getClipboard());
+            message = text("pasted");
+        } catch (IllegalArgumentException e) {
+            message = text("bad_code");
+        }
+    }
+
+    private void export() {
+        try {
+            ScenarioFiles.saveEstimate(BenchmarkSession.savedRunsDir(), result.frames(), scenario,
+                    sources.get(picked).label(), result.quality());
+            message = text("exported");
+        } catch (IOException e) {
+            MineTunerMod.LOGGER.error("Could not save the estimate: {}", e.getMessage());
+            message = text("save_failed");
+        }
+    }
+
+    /** The less frequent actions, so the screen itself stays quiet. */
+    private void pickMore() {
+        open(text("button.more"), () -> {
+            List<WhatIfPicker.Item> out = new ArrayList<>();
+            if (writable && data != null && sources.get(picked).path() != null) {
+                out.add(action("measure", this::measure));
+            }
+            out.add(action(ContextRecorder.live() ? "freeze" : "live", this::live));
+            if (updating == null) out.add(action("update", this::updateList));
+            return out;
+        }, null);
+    }
+
+    private static WhatIfPicker.Item action(String key, Runnable run) {
+        return new WhatIfPicker.Item(text("button." + key), false, run);
     }
 
     /** The only thing here that uses the network, and only on this press. */
@@ -789,11 +804,10 @@ public class WhatIfScreen extends Screen {
             drawGraph(g, top, pagesY() - GAP - top);
         }
         for (int i = 0; i < BUTTONS.length; i++) {
-            boolean on = sources.isEmpty() ? i == 7 : enabled(i);
-            boolean hovered = on && Ui.isOver(mx, my, buttonX(i), buttonY(i), buttonW(), Ui.CONTROL_H);
-            Ui.surface(g, buttonX(i), buttonY(i), buttonW(), Ui.CONTROL_H, false, hovered);
-            String key = i == 7 && ContextRecorder.live() ? "freeze" : BUTTONS[i];
-            Ui.centered(g, font, text("button." + key), buttonX(i) + buttonW() / 2, buttonY(i) + 4, buttonW() - 4,
+            boolean on = enabled(i);
+            boolean hovered = on && Ui.isOver(mx, my, buttonX(i), buttonsY(), buttonW(), Ui.CONTROL_H);
+            Ui.surface(g, buttonX(i), buttonsY(), buttonW(), Ui.CONTROL_H, false, hovered);
+            Ui.centered(g, font, text("button." + BUTTONS[i]), buttonX(i) + buttonW() / 2, buttonsY() + 4, buttonW() - 4,
                     on ? ModernPalette.VALUE : 0x60FFFFFF);
         }
         Ui.button(g, font, I18n.get("gui.minetuner.preset.done"), doneX(), doneY(), DONE_W, Ui.CONTROL_H,
@@ -1003,8 +1017,8 @@ public class WhatIfScreen extends Screen {
             return true;
         }
         for (int i = 0; i < BUTTONS.length; i++) {
-            if (Ui.isOver(mx, my, buttonX(i), buttonY(i), buttonW(), Ui.CONTROL_H)) {
-                if (sources.isEmpty() ? i == 7 : enabled(i)) press(i);
+            if (Ui.isOver(mx, my, buttonX(i), buttonsY(), buttonW(), Ui.CONTROL_H)) {
+                if (enabled(i)) press(i);
                 return true;
             }
         }
