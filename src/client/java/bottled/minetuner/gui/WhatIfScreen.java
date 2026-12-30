@@ -405,8 +405,13 @@ public class WhatIfScreen extends Screen {
 
     private void open(String title, Supplier<List<WhatIfPicker.Item>> items,
                       Function<String, WhatIfPicker.Item> typed) {
+        open(title, text("search"), items, typed);
+    }
+
+    private void open(String title, String hint, Supplier<List<WhatIfPicker.Item>> items,
+                      Function<String, WhatIfPicker.Item> typed) {
         message = "";
-        Minecraft.getInstance().gui.setScreen(new WhatIfPicker(this, title, items, typed));
+        Minecraft.getInstance().gui.setScreen(new WhatIfPicker(this, title, hint, items, typed));
     }
 
     private void setSpeed(boolean gpu, float speed) {
@@ -418,10 +423,11 @@ public class WhatIfScreen extends Screen {
     private void pickPart(String kind) {
         boolean gpu = kind.equals("gpu");
         float set = gpu ? scenario.gpuSpeed() : scenario.cpuSpeed();
-        open(text("pick." + kind, detected(kind)), () -> {
+        String mine = current(kind, detected(kind)).map(HardwareList.Part::name).orElse(detected(kind));
+        open(text("pick." + kind), mine.isEmpty() ? text("search") : text("search.yours", mine), () -> {
             List<WhatIfPicker.Item> out = new ArrayList<>();
             Optional<HardwareList.Part> now = current(kind, detected(kind));
-            out.add(new WhatIfPicker.Item(text("unchanged"), set == 0, () -> setSpeed(gpu, 0)));
+            out.add(new WhatIfPicker.Item(text("pick.unchanged"), set == 0, () -> setSpeed(gpu, 0)));
             for (HardwareList.Part part : parts) {
                 if (!part.kind().equals(kind)) continue;
                 String name = describe(part);
@@ -463,8 +469,8 @@ public class WhatIfScreen extends Screen {
 
     /** The listed sizes, or any "width x height" typed in, for other shapes of screen. */
     private void pickResolution() {
-        open(text("pick.resolution"), () -> Arrays.stream(SIZES).map(size -> new WhatIfPicker.Item(
-                size[0] == 0 ? text("unchanged") : size[0] + "x" + size[1],
+        open(text("pick.resolution"), text("search.resolution"), () -> Arrays.stream(SIZES).map(size -> new WhatIfPicker.Item(
+                size[0] == 0 ? text("pick.unchanged") : size[0] + "x" + size[1],
                 size[0] == scenario.width() && size[1] == scenario.height(), () -> setSize(size[0], size[1])))
                 .toList(), typed -> {
             var match = RESOLUTION.matcher(typed);

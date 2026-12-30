@@ -3,6 +3,7 @@ package bottled.minetuner.gui;
 import bottled.minetuner.core.EditBuffer;
 import bottled.minetuner.core.Keys;
 import bottled.minetuner.core.ModernPalette;
+import bottled.minetuner.hud.HudShapes;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -33,19 +34,28 @@ final class WhatIfPicker extends Screen implements TextKeys.Clipboard {
         }
     }
 
-    private static final int MAX_W = 320, ROW = 18, SIDE = 40, TOP = 46;
+    private static final int MAX_W = 320, ROW = 18, SIDE = 46, DONE_W = 40, MARGIN = 8;
+    /** A list this long gets a search field even if nothing can be typed into it. */
+    private static final int SEARCHABLE = 8;
 
     private final Screen back;
     private final Supplier<List<Item>> items;
     /** A row made from what was typed, or null. */
     private final Function<String, Item> typed;
+    /** Shown in the empty field. */
+    private final String hint;
+    private final long openedAt = System.nanoTime();
     private final EditBuffer text = new EditBuffer(64);
+    /** The row whose Delete was pressed once, or -1. */
+    private int armed = -1;
     private Consumer<String> renaming;
     private int first;
 
-    WhatIfPicker(Screen back, String title, Supplier<List<Item>> items, Function<String, Item> typed) {
+    WhatIfPicker(Screen back, String title, String hint, Supplier<List<Item>> items,
+                 Function<String, Item> typed) {
         super(Component.literal(title));
         this.back = back;
+        this.hint = hint;
         this.items = items;
         this.typed = typed;
     }
@@ -72,8 +82,38 @@ final class WhatIfPicker extends Screen implements TextKeys.Clipboard {
         return cardW() - Ui.PADDING * 2;
     }
 
+    private boolean hasField() {
+        return renaming != null || typed != null || items.get().size() > SEARCHABLE;
+    }
+
+    /** Rows that fit under the title and field. */
     private int rows() {
-        return Math.max(1, (height - TOP - 16) / ROW);
+        return Math.max(1, (height - MARGIN * 2 - head() - Ui.PADDING) / ROW);
+    }
+
+    private int head() {
+        return hasField() ? 46 : 28;
+    }
+
+    // Sized to what it holds, not to what the search has left, so it doesn't jump while typing.
+    private int cardH() {
+        return head() + Math.max(1, Math.min(rows(), items.get().size())) * ROW + Ui.PADDING - 2;
+    }
+
+    private int top() {
+        return Math.max(MARGIN, (height - cardH()) / 2);
+    }
+
+    private int listY() {
+        return top() + head();
+    }
+
+    private int doneX() {
+        return x() + w() - DONE_W;
+    }
+
+    private int doneY() {
+        return top() + 5;
     }
 
     private List<Item> shown() {
@@ -90,48 +130,68 @@ final class WhatIfPicker extends Screen implements TextKeys.Clipboard {
     public void extractRenderState(GuiGraphicsExtractor g) {
         int mx = g.mouseX(), my = g.mouseY();
         g.fill(0, 0, width, height, 0x80000000);
-        Ui.card(g, x() - Ui.PADDING, 8, cardW(), height - 16);
-        Ui.text(g, font, getTitle().getString(), x(), 14, w() - 44, ModernPalette.VALUE);
-        Ui.button(g, font, I18n.get("gui.minetuner.preset.done"), x() + w() - 40, 12, 40, Ui.CONTROL_H,
-                Ui.isOver(mx, my, x() + w() - 40, 12, 40, Ui.CONTROL_H));
-        Ui.field(g, font, text, true, I18n.get("gui.minetuner.whatif.search"), x(), 28, w());
         List<Item> list = shown();
         first = Math.max(0, Math.min(first, list.size() - rows()));
+        Ui.enter(g, openedAt);
+        Ui.card(g, x() - Ui.PADDING, top(), cardW(), cardH());
+        Ui.text(g, font, getTitle().getString(), x(), top() + 9, w() - DONE_W - 4, ModernPalette.VALUE);
+        Ui.button(g, font, I18n.get("gui.minetuner.preset.done"), doneX(), doneY(), DONE_W, Ui.CONTROL_H,
+                Ui.isOver(mx, my, doneX(), doneY(), DONE_W, Ui.CONTROL_H));
+        if (hasField()) {
+            Ui.field(g, font, text, !text.isEmpty(), hint, x(), top() + 26, w());
+        }
+        int listY = listY();
         if (renaming != null) {
-            Ui.text(g, font, I18n.get("gui.minetuner.whatif.rename_hint"), x(), TOP + 4, w(), ModernPalette.LABEL);
+            Ui.text(g, font, I18n.get("gui.minetuner.whatif.rename_hint"), x(), listY + 4, w(), ModernPalette.LABEL);
         } else if (list.isEmpty()) {
-            Ui.text(g, font, I18n.get("gui.minetuner.whatif.no_match"), x(), TOP + 4, w(), ModernPalette.LABEL);
+            Ui.text(g, font, I18n.get("gui.minetuner.whatif.no_match"), x(), listY + 4, w(), ModernPalette.LABEL);
         }
         for (int i = first; i < Math.min(list.size(), first + rows()); i++) {
             Item item = list.get(i);
-            int y = TOP + (i - first) * ROW, nameW = w() - (item.delete() == null ? 0 : SIDE * 2);
+            int y = listY + (i - first) * ROW, nameW = nameW(item);
             Ui.surface(g, x(), y, nameW - 2, Ui.CONTROL_H, item.selected(),
                     Ui.isOver(mx, my, x(), y, nameW - 2, Ui.CONTROL_H));
             Ui.text(g, font, item.label(), x() + 4, y + 4, nameW - 10, ModernPalette.VALUE);
             if (item.delete() == null) continue;
             Ui.button(g, font, I18n.get("gui.minetuner.whatif.rename"), x() + nameW, y, SIDE - 2, Ui.CONTROL_H,
                     Ui.isOver(mx, my, x() + nameW, y, SIDE - 2, Ui.CONTROL_H));
-            Ui.button(g, font, I18n.get("gui.minetuner.whatif.delete"), x() + nameW + SIDE, y, SIDE, Ui.CONTROL_H,
-                    Ui.isOver(mx, my, x() + nameW + SIDE, y, SIDE, Ui.CONTROL_H));
+            int dx = x() + nameW + SIDE;
+            if (armed == i) Ui.danger(g, dx, y, SIDE, Ui.CONTROL_H);
+            else Ui.surface(g, dx, y, SIDE, Ui.CONTROL_H, false, Ui.isOver(mx, my, dx, y, SIDE, Ui.CONTROL_H));
+            Ui.centered(g, font, I18n.get("gui.minetuner.whatif.delete"), dx + SIDE / 2, y + 4, SIDE - 4,
+                    ModernPalette.VALUE);
         }
+        if (list.size() > rows()) {
+            int track = rows() * ROW - 2, thumb = Math.max(8, track * rows() / list.size());
+            HudShapes.roundedRect(g, x() + w() + 2, listY + (track - thumb) * first / (list.size() - rows()), 2,
+                    thumb, 1, ModernPalette.LABEL);
+        }
+        Ui.entered(g);
         super.extractRenderState(g);
+    }
+
+    private int nameW(Item item) {
+        return w() - (item.delete() == null ? 0 : SIDE * 2);
     }
 
     @Override
     public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
         if (event.button() != InputConstants.MOUSE_BUTTON_LEFT) return super.mouseClicked(event, doubleClick);
         int mx = (int) event.x(), my = (int) event.y();
-        if (Ui.isOver(mx, my, x() + w() - 40, 12, 40, Ui.CONTROL_H)) {
+        int wasArmed = armed;
+        armed = -1;
+        if (Ui.isOver(mx, my, doneX(), doneY(), DONE_W, Ui.CONTROL_H)) {
             onClose();
             return true;
         }
         List<Item> list = shown();
         for (int i = first; i < Math.min(list.size(), first + rows()); i++) {
             Item item = list.get(i);
-            int y = TOP + (i - first) * ROW, nameW = w() - (item.delete() == null ? 0 : SIDE * 2);
+            int y = listY() + (i - first) * ROW, nameW = nameW(item);
             if (Ui.isOver(mx, my, x(), y, nameW - 2, Ui.CONTROL_H)) {
-                item.pick().run();
+                // Closed first, so an action that opens something else isn't undone.
                 if (item.closes()) onClose();
+                item.pick().run();
                 return true;
             }
             if (item.delete() != null && Ui.isOver(mx, my, x() + nameW, y, SIDE - 2, Ui.CONTROL_H)) {
@@ -141,7 +201,8 @@ final class WhatIfPicker extends Screen implements TextKeys.Clipboard {
                 return true;
             }
             if (item.delete() != null && Ui.isOver(mx, my, x() + nameW + SIDE, y, SIDE, Ui.CONTROL_H)) {
-                item.delete().run();
+                if (wasArmed == i) item.delete().run();
+                else armed = i;
                 return true;
             }
         }
@@ -150,6 +211,7 @@ final class WhatIfPicker extends Screen implements TextKeys.Clipboard {
 
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double horizontalAmount, double verticalAmount) {
+        armed = -1;
         first = Math.max(0, first - (int) Math.signum(verticalAmount) * 2);
         return true;
     }
@@ -166,7 +228,7 @@ final class WhatIfPicker extends Screen implements TextKeys.Clipboard {
                 renaming = null;
                 text.clear();
             }
-        } else {
+        } else if (hasField()) {
             TextKeys.handle(text, event, this);
         }
         return true;
@@ -174,7 +236,9 @@ final class WhatIfPicker extends Screen implements TextKeys.Clipboard {
 
     @Override
     public boolean charTyped(CharacterEvent event) {
+        if (!hasField()) return false;
         text.appendCodePoint(event.codepoint());
+        armed = -1;
         first = 0;
         return true;
     }
