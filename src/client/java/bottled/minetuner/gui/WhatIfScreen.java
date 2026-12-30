@@ -98,7 +98,8 @@ public class WhatIfScreen extends Screen {
             MineTunerMod.LOGGER.warn("Could not read What-If scenarios: {}", e.getMessage());
         }
         try {
-            parts = HardwareList.load(folder().resolve("hardware.csv"));
+            parts = HardwareList.combine(HardwareList.load(folder().resolve("hardware.csv")),
+                    HardwareList.load(folder().resolve("hardware-cache.csv")), HardwareList.bundled());
         } catch (IOException e) {
             MineTunerMod.LOGGER.warn("Could not read hardware.csv: {}", e.getMessage());
         }
