@@ -573,6 +573,7 @@
   "gui.minetuner.whatif.button.changes": "Changes",
   "gui.minetuner.whatif.pick.changes": "Changes to the recording",
   "gui.minetuner.whatif.remove": "Remove %s",
+  "gui.minetuner.whatif.pick.resolution": "Resolution. Or type one, such as 3840x1600.",
   "gui.minetuner.whatif.quality.good": "Estimate quality: good.",
   "gui.minetuner.whatif.quality.fair": "Estimate quality: fair.",
   "gui.minetuner.whatif.quality.rough": "Estimate quality: rough.",

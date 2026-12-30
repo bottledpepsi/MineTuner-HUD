@@ -38,6 +38,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Supplier;
+import java.util.regex.Pattern;
 
 /** A recorded run beside an estimate of it with some things changed. */
 public class WhatIfScreen extends Screen {
@@ -47,10 +48,11 @@ public class WhatIfScreen extends Screen {
     private static final int BETTER = 0xFF30D158, WORSE = 0xFFFF453A;
 
     private static final float[] SPEEDS = {0, 0.5f, 0.75f, 1.25f, 1.5f, 2, 2.5f, 3};
-    private static final int[][] SIZES = {{0, 0}, {1280, 720}, {1920, 1080}, {2560, 1440}, {3440, 1440},
-            {3840, 2160}};
+    private static final int[][] SIZES = {{0, 0}, {1280, 720}, {1920, 1080}, {1920, 1200}, {2560, 1080},
+            {2560, 1440}, {2560, 1600}, {3440, 1440}, {3840, 2160}, {5120, 1440}};
     private static final int[] CAPS = {0, -1, 30, 60, 120, 144, 165, 240};
     private static final int[] HEAPS = {0, 2048, 4096, 6144, 8192, 12288, 16384};
+    private static final Pattern RESOLUTION = Pattern.compile("(\\d{3,5})\\s*x\\s*(\\d{3,5})");
     private static final String[] GRAPHS = {"frametime", "cpu", "fps"};
     private static final int TABS_W = 150;
     private static final String[] BUTTONS =
@@ -457,6 +459,27 @@ public class WhatIfScreen extends Screen {
         if (p.watts() > 0) out.append(", ").append(p.watts()).append(" W");
         if (p.year() > 0) out.append(", ").append(p.year());
         return out.toString();
+    }
+
+    private void setSize(int width, int height) {
+        Scenario s = scenario;
+        scenario = new Scenario(s.name(), s.gpuSpeed(), s.cpuSpeed(), width, height, s.fpsCap(), s.heapMb(),
+                s.measured(), s.tweaks());
+    }
+
+    /** The listed sizes, or any "width x height" typed in, for other shapes of screen. */
+    private void pickResolution() {
+        open(text("pick.resolution"), () -> Arrays.stream(SIZES).map(size -> new WhatIfPicker.Item(
+                size[0] == 0 ? text("unchanged") : size[0] + "x" + size[1],
+                size[0] == scenario.width() && size[1] == scenario.height(), () -> setSize(size[0], size[1])))
+                .toList(), typed -> {
+            var match = RESOLUTION.matcher(typed);
+            if (!match.matches()) return null;
+            int width = Integer.parseInt(match.group(1)), height = Integer.parseInt(match.group(2));
+            // Scenario drops sizes outside its limits; don't offer one that would do nothing.
+            if (width < 320 || width > 16384 || height < 200 || height > 16384) return null;
+            return new WhatIfPicker.Item(width + "x" + height, false, () -> setSize(width, height));
+        });
     }
 
     private void pickMeasured() {
@@ -1020,6 +1043,7 @@ public class WhatIfScreen extends Screen {
                     String row = ROWS[page][i];
                     if (row.equals("gpu") || row.equals("cpu")) pickPart(row);
                     else if (row.equals("measured")) pickMeasured();
+                    else if (row.equals("resolution")) pickResolution();
                     return true;
                 }
             }
