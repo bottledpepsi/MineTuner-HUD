@@ -12,12 +12,13 @@
 - What-If can combine measured changes, apply presets, rename and delete saved scenarios, show differences and frametime percentiles, and read off any moment on the graph.
 - Measure also reports how close the assumed costs came.
 - The live buffer keeps a full minute of frames.
+- What-If greys settings that are as recorded, keeps less used actions under More, confirms before deleting a scenario, fits small windows, and returns to the screen it was opened from. The Compare table and benchmark tiles fit small windows too.
 - Benchmarks record the shader pack name, so Measure can name a pack change.
 - What-If lists parts by name if you write `minetuner/hardware.csv` in the game folder, one `gpu,Name,score` or `cpu,Name,score` per line. Scores only need to be relative to each other, and your entries replace the built-in ones for that kind.
 - Saved benchmarks now include `context.csv` and `meta.json`: GPU and render thread load, memory, collection pauses and the settings in use. Load estimates need GPU sensors turned on while recording.
 - 28 stats. Settings and environment: render_dist, sim_dist, server_view, resolution, shaders, mods, mc_version, loader, java, os. Movement and player: sprinting, sneaking, move_state, vehicle, mount_hp, attack_cd, break_progress, absorption, xp_next, xp_total, effects, deaths_session. Items: durability, armor_dur, offhand, stack_size, empty_slots, cooldowns.
 - Share codes: copy one list or all of them as short text from the sidebar's Look tab, and paste a code to add its lists beside yours. List names and screen positions are not included.
-- Compare saved benchmark runs: the benchmark screen's Compare runs button shows two side by side with their frametimes overlaid.
+- Compare saved benchmark runs: the benchmark screen's Compare button shows two side by side with their frametimes overlaid.
 - Stutter detector: frames far slower than usual are listed on the Stutters screen and marked on Modern frametime graphs, with any garbage collection or chunk loading seen in the same frame. These are coincidences, not causes.
 - First-run presets (Minimal, PvP, Builder, Performance), offered when you first enter a world. Existing configs are not offered one and keep their lists.
 - Modern style: a rounded dark card with Inter text (SIL OFL 1.1), white values with orange or red only for problems, and smooth graphs. It is laid out in screen pixels, with its own HUD size setting.
