@@ -88,6 +88,7 @@ public final class Projector {
         float[] load = new float[frames.length], estimatedLoad = new float[frames.length];
         double total = 0, missing = 0, capped = 0, time = 0;
         double[] now = new double[Side.values().length], then = new double[Side.values().length];
+        float typical = median(frames);
         int j = 0;
         for (int i = 0; i < frames.length; i++) {
             float ms = frames[i];
@@ -100,6 +101,10 @@ public final class Projector {
             double[] tweak = second == null ? new double[]{1, 1} : t.factors(second);
             double kc = cpu * tweak[0];
             double kg = gpu * tweak[1] * Math.pow(pixels * drawn, PIXEL_EXPONENT);
+            boolean loading = second != null && second.extra().chunksLoaded() >= 32;
+            // Spikes while chunks arrive are taken to grow with the area of the view.
+            double area = loading && ms > 2 * typical && t.renderDist() > 0 && second.renderDist() > 0
+                    ? Math.pow((double) t.renderDist() / second.renderDist(), 2) : 1;
             boolean scaled = Math.abs(kc - 1) > 1e-6 || Math.abs(kg - 1) > 1e-6
                     || (s.width() > 0 || t.assumed()) && (second == null || second.width() <= 0);
             boolean held = originalPeriod > 0 && ms <= originalPeriod * 1.05;
@@ -117,6 +122,7 @@ public final class Projector {
                     // A frame held at the limit had slack, so its work is measured against the whole frame.
                     value = held ? ms * work : ms * work / Math.max(c, g);
                 }
+                if (area != 1) value *= (typical + (ms - typical) * Math.pow(area, SPREAD[v])) / ms;
                 if (newPeriod > 0 && (limitChanged || value != ms)) value = Math.max(value, newPeriod);
                 out[v][i] = (float) value;
             }
@@ -124,7 +130,6 @@ public final class Projector {
             // The same work, scaled, over the new frame length.
             estimatedLoad[i] = (float) Math.min(1, c * kc * ms / out[0][i]);
             // A second in which many chunks arrived is named for that, whichever side did the work.
-            boolean loading = second != null && second.extra().chunksLoaded() >= 32;
             now[(loading && !held ? Side.CHUNKS : side(c, g, held)).ordinal()] += ms;
             boolean limited = newPeriod > 0 && out[0][i] <= newPeriod * 1.05;
             then[(loading && !limited ? Side.CHUNKS

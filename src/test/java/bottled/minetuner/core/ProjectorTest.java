@@ -92,6 +92,20 @@ class ProjectorTest {
     }
 
     @Test
+    void aShorterViewShrinksSpikesWhileChunksArrive() {
+        var extra = RunContext.Extra.of(new float[]{1, 1, 1, 1, 1, 1, 100});
+        var context = new RunContext(List.of(new RunContext.Second(2000, 0, 1, 0, 0, 0, 0, 0, 12, 8, 1920, 1080,
+                0, 0, extra)), new RunContext.Meta("card", "", 4096, 0, false));
+        float[] frames = frames(100, 10);
+        frames[50] = 90;
+        var result = Projector.project(frames, context, tweak(0, 6));
+        // Every frame gets the CPU factor for half the distance; the spike's excess also drops to a quarter.
+        double factor = .5 + .5 * .25;
+        assertEquals(10 * factor, result.frames()[0], 1e-4);
+        assertEquals(90 * factor * (10 + 80 * .25) / 90, result.frames()[50], 1e-4);
+    }
+
+    @Test
     void namesChunkLoading() {
         var extra = RunContext.Extra.of(new float[]{1, 1, 1, 1, 1, 1, 100});
         var context = new RunContext(List.of(new RunContext.Second(1000, .9f, .5f, 0, 0, 0, 0, 0, 12, 8, 1920, 1080,
