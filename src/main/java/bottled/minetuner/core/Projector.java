@@ -25,6 +25,19 @@ public final class Projector {
     public record Bottleneck(Side side, int percent) {
     }
 
+    /** The median, 95th and 99th percentile and longest frametime, in ms. {@code NaN} with no frames. */
+    public static float[] percentiles(float[] frames) {
+        float[] sorted = frames.clone();
+        Arrays.sort(sorted);
+        float[] out = new float[4];
+        double[] at = {0.5, 0.95, 0.99, 1};
+        for (int i = 0; i < out.length; i++) {
+            // Nearest rank.
+            out[i] = sorted.length == 0 ? Float.NaN : sorted[(int) Math.ceil(at[i] * sorted.length) - 1];
+        }
+        return out;
+    }
+
     public record Stats(float avgFps, float low1, float low01, int stutters) {
         public static Stats of(float[] frames) {
             var lows = PercentileLowFps.computeLows(frames, 200, 2000);

@@ -44,6 +44,7 @@ public class WhatIfScreen extends Screen {
 
     private static final int MARGIN = 8, PADDING = Ui.PADDING, MAX_W = 460, GAP = 4, CARD_H = 42, ROW = 18;
     private static final int ORIGINAL = ModernPalette.ACCENT, ESTIMATE = ModernPalette.WARN;
+    private static final int BETTER = 0xFF30D158, WORSE = 0xFFFF453A;
 
     private static final float[] SPEEDS = {0, 0.5f, 0.75f, 1.25f, 1.5f, 2, 2.5f, 3};
     private static final int[][] SIZES = {{0, 0}, {1280, 720}, {1920, 1080}, {2560, 1440}, {3440, 1440},
@@ -96,6 +97,10 @@ public class WhatIfScreen extends Screen {
     private static final Map<String, HardwareList.Part> CHOSEN = new HashMap<>();
     private int graph;
     private int page;
+    /** The cards show frametime percentiles instead of FPS and stutters. */
+    private boolean times;
+    private float[] originalTimes, estimatedTimes;
+    private Object timesKey;
     private CompletableFuture<String> updating;
     private Source before;
     private String message = "";
@@ -750,20 +755,49 @@ public class WhatIfScreen extends Screen {
 
     private void drawCards(GuiGraphicsExtractor g) {
         int y = pickerY() + ROW, cardW = (w() - GAP * 3) / 4;
-        String[] names = {"avg_fps", "one_pct_low", "point_one_pct_low", "stutters"};
+        String[] names = times ? new String[]{"median", "p95", "p99", "worst"}
+                : new String[]{"avg_fps", "one_pct_low", "point_one_pct_low", "stutters"};
+        boolean estimated = data != null && result != null && result.quality() != Projector.Quality.NONE;
+        Object key = Arrays.asList(data, result);
+        if (times && data != null && !key.equals(timesKey)) {
+            timesKey = key;
+            originalTimes = Projector.percentiles(data.frames());
+            estimatedTimes = estimated ? Projector.percentiles(result.frames()) : null;
+        }
         for (int i = 0; i < 4; i++) {
             int left = x() + i * (cardW + GAP);
             Ui.surface(g, left, y, cardW, cardH(), false, false);
             Ui.text(g, font, text("card." + names[i]), left + 4, y + 3, cardW - 8, ModernPalette.LABEL);
             if (data == null) continue;
-            Ui.text(g, font, value(data.stats(), i), left + 4, y + 13, cardW - 8, ORIGINAL);
-            if (result == null || result.quality() == Projector.Quality.NONE) continue;
-            Ui.text(g, font, text("est", value(result.mid(), i)), left + 4, y + 22, cardW - 8, ESTIMATE);
+            float was = number(data.stats(), originalTimes, i);
+            Ui.text(g, font, shown(was, i), left + 4, y + 13, cardW - 8, ORIGINAL);
+            if (!estimated) continue;
+            float is = number(result.mid(), estimatedTimes, i);
+            String line = text("est", shown(is, i));
+            int color = ESTIMATE;
+            // Higher is better only for the three FPS figures.
+            boolean higher = !times && i < 3;
+            if (was > 0 && !Float.isNaN(is) && Math.abs(is - was) >= was * 0.01f) {
+                line += " " + String.format(Locale.ROOT, "%+d%%", Math.round(100 * (is - was) / was));
+                color = is > was == higher ? BETTER : WORSE;
+            }
+            Ui.text(g, font, line, left + 4, y + 22, cardW - 8, color);
+            if (times || cardH() < CARD_H) continue;
             String slow = value(result.slow(), i), fast = value(result.fast(), i);
-            if (cardH() == CARD_H && !slow.equals(fast)) {
+            if (!slow.equals(fast)) {
                 Ui.text(g, font, text("range", slow, fast), left + 4, y + 31, cardW - 8, ModernPalette.LABEL);
             }
         }
+    }
+
+    private float number(Projector.Stats s, float[] percentiles, int card) {
+        if (times) return percentiles == null ? Float.NaN : percentiles[card];
+        return card == 0 ? s.avgFps() : card == 1 ? s.low1() : card == 2 ? s.low01() : s.stutters();
+    }
+
+    private String shown(float v, int card) {
+        if (Float.isNaN(v)) return "-";
+        return !times && card == 3 ? Integer.toString((int) v) : String.format(Locale.ROOT, "%.1f", v);
     }
 
     private static String value(Projector.Stats s, int card) {
@@ -825,9 +859,18 @@ public class WhatIfScreen extends Screen {
         Ui.text(g, font, axis, plotX, y + 6, plotW - TABS_W - GAP, ModernPalette.LABEL);
         Ui.segmented(g, font, "whatif.graph", Arrays.stream(GRAPHS).map(name -> text("graph." + name)).toList(),
                 graph, tabsX(), y + 2, TABS_W);
-        int top = y + 21, plotH = h - 28;
+        int top = y + 21, plotH = h - 31;
         HudShapes.plot(g, originalColumns, peak, plotX, top, plotW, plotH, ORIGINAL);
         HudShapes.plot(g, estimateColumns, peak, plotX, top, plotW, plotH, ESTIMATE);
+        // Where the estimate is better or worse, by more than 3%. Load has no better direction.
+        if (graph != 1) {
+            for (int i = 0; i < Math.min(originalColumns.length, estimateColumns.length); i++) {
+                float ratio = estimateColumns[i] / originalColumns[i];
+                if (!(Math.abs(ratio - 1) > 0.03f)) continue;
+                boolean better = ratio > 1 == (graph == 2);
+                HudShapes.roundedRect(g, plotX + i, y + h - 9, 1, 3, 0, better ? BETTER : WORSE);
+            }
+        }
         // What held each second back.
         double start = 0;
         for (RunContext.Second s : data.context().seconds()) {
@@ -903,6 +946,11 @@ public class WhatIfScreen extends Screen {
             }
             if (Ui.isOver(mx, my, x() + w() - Ui.CONTROL_H, pickerY(), Ui.CONTROL_H, Ui.CONTROL_H)) {
                 pick(picked - 1);
+                return true;
+            }
+            if (Ui.isOver(mx, my, x(), pickerY() + ROW, w(), cardH())) {
+                times = !times;
+                timesKey = null;
                 return true;
             }
             if (Ui.isOver(mx, my, x(), pagesY(), w(), Ui.CONTROL_H)) {

@@ -71,6 +71,17 @@ class ProjectorTest {
     }
 
     @Test
+    void percentilesAreNearestRank() {
+        float[] frames = new float[100];
+        for (int i = 0; i < 100; i++) frames[i] = 100 - i;
+        float[] result = Projector.percentiles(frames);
+        assertEquals(50, result[0]);
+        assertEquals(95, result[1]);
+        assertEquals(99, result[2]);
+        assertEquals(100, result[3]);
+    }
+
+    @Test
     void namesChunkLoading() {
         var extra = RunContext.Extra.of(new float[]{1, 1, 1, 1, 1, 1, 100});
         var context = new RunContext(List.of(new RunContext.Second(1000, .9f, .5f, 0, 0, 0, 0, 0, 12, 8, 1920, 1080,
