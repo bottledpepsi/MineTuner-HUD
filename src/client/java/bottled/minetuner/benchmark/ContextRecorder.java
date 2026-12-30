@@ -46,11 +46,12 @@ public final class ContextRecorder {
     private static final Window RUN = new Window(), LIVE = new Window();
     private static final Deque<RunContext.Second> recent = new ArrayDeque<>();
     private static int recordingRun = -1;
+    private static boolean awaitingCpu;
     private static boolean live;
     private static double liveClockMs;
     /** Chunks that have arrived since the game started. */
     private static long chunkArrivals;
-    private static CompletableFuture<String> cpuName = CompletableFuture.completedFuture("");
+    private static CompletableFuture<String> cpuName;
 
     private ContextRecorder() {
     }
@@ -59,14 +60,15 @@ public final class ContextRecorder {
         chunkArrivals++;
     }
 
-    /** OSHI's first query is slow, so it runs off the render thread, once, from client start. */
-    public static void lookUpCpu() {
-        cpuName = CompletableFuture.supplyAsync(() ->
-                new SystemInfo().getHardware().getProcessor().getProcessorIdentifier().getName());
-    }
-
-    /** Empty until {@link #lookUpCpu} has finished, or if it failed. */
+    /**
+     * The processor's name, or empty until it is known. OSHI's first query is slow, so the first call starts
+     * it off the render thread. Nothing is asked until the player records or opens What-If.
+     */
     public static String cpuName() {
+        if (cpuName == null) {
+            cpuName = CompletableFuture.supplyAsync(() ->
+                    new SystemInfo().getHardware().getProcessor().getProcessorIdentifier().getName());
+        }
         return cpuName.isCompletedExceptionally() ? "" : cpuName.getNow("");
     }
 
@@ -98,11 +100,16 @@ public final class ContextRecorder {
         if (recordingRun != BenchmarkSession.runId()) {
             recordingRun = BenchmarkSession.runId();
             BenchmarkSession.setMeta(meta());
+            awaitingCpu = cpuName().isEmpty();
             RUN.reset();
         }
         RUN.ms += deltaMs;
         if (RUN.ms < 1000) return;
         BenchmarkSession.addSecond(sample(RUN, BenchmarkSession.capturedMs()));
+        if (awaitingCpu && !cpuName().isEmpty()) {
+            BenchmarkSession.setMeta(meta());
+            awaitingCpu = false;
+        }
         RUN.reset();
     }
 

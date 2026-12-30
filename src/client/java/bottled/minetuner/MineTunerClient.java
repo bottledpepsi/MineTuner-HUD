@@ -133,7 +133,6 @@ public class MineTunerClient implements ClientModInitializer {
             StutterMonitor.chunkLoaded();
             ContextRecorder.chunkArrived();
         });
-        ContextRecorder.lookUpCpu();
 
         // Session Avg/Min/Max FPS aggregates reset on every world join/disconnect, so a HUD
         // reading like "Min FPS: 12" from one world/server doesn't silently carry over into a
