@@ -54,7 +54,7 @@ public class WhatIfScreen extends Screen {
     private static final String[] GRAPHS = {"frametime", "cpu", "fps"};
     private static final int TABS_W = 150;
     private static final String[] BUTTONS =
-            {"reset", "save", "load", "copy", "paste", "export", "measure", "live", "presets", "update"};
+            {"changes", "save", "load", "copy", "paste", "export", "measure", "live", "presets", "update"};
     private static final int PER_ROW = 5;
 
     private static final String[] PAGES = {"hardware", "display", "world", "entities"};
@@ -558,6 +558,34 @@ public class WhatIfScreen extends Screen {
         scenario = new Scenario(s.name(), gpu, cpu, width, height, cap, heap, measured, Tweaks.of(tweaks));
     }
 
+    /** Everything that differs from the recording, each removable, so nothing hides on another page. */
+    private void pickChanges() {
+        open(text("pick.changes"), () -> {
+            List<WhatIfPicker.Item> out = new ArrayList<>();
+            if (scenario.equals(Scenario.NONE)) return out;
+            out.add(new WhatIfPicker.Item(text("button.reset"), false, () -> scenario = Scenario.NONE));
+            for (String[] rows : ROWS) {
+                for (String row : rows) {
+                    Scenario without = without(scenario, row);
+                    if (without.equals(scenario)) continue;
+                    out.add(new WhatIfPicker.Item(text("remove", rowText(row)), false, false,
+                            () -> scenario = without, null, null));
+                }
+            }
+            return out;
+        }, null);
+    }
+
+    private static Scenario without(Scenario s, String row) {
+        int[] tweaks = s.tweaks().values();
+        if (row.equals("shaders")) tweaks[9] = tweaks[10] = 0;
+        else if (Character.isDigit(row.charAt(0))) tweaks[Integer.parseInt(row)] = 0;
+        return new Scenario(s.name(), row.equals("gpu") ? 0 : s.gpuSpeed(), row.equals("cpu") ? 0 : s.cpuSpeed(),
+                row.equals("resolution") ? 0 : s.width(), row.equals("resolution") ? 0 : s.height(),
+                row.equals("cap") ? 0 : s.fpsCap(), row.equals("heap") ? 0 : s.heapMb(),
+                row.equals("measured") ? List.of() : s.measured(), Tweaks.of(tweaks));
+    }
+
     /** Presets add to what is already chosen. */
     private void pickPreset() {
         String[] names = {"shaders_off", "fewer_entities", "short_view", "few_particles", "clear", "faster_gpu",
@@ -601,7 +629,7 @@ public class WhatIfScreen extends Screen {
     private void press(int button) {
         var keyboard = Minecraft.getInstance().keyboardHandler;
         switch (button) {
-            case 0 -> scenario = Scenario.NONE;
+            case 0 -> pickChanges();
             case 1 -> {
                 if (keep(scenario)) message = text("saved");
             }
