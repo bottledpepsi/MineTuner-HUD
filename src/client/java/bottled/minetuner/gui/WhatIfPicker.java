@@ -149,8 +149,8 @@ final class WhatIfPicker extends Screen implements TextKeys.Clipboard {
         for (int i = first; i < Math.min(list.size(), first + rows()); i++) {
             Item item = list.get(i);
             int y = listY + (i - first) * ROW, nameW = nameW(item);
-            Ui.surface(g, x(), y, nameW - 2, Ui.CONTROL_H, item.selected(),
-                    Ui.isOver(mx, my, x(), y, nameW - 2, Ui.CONTROL_H));
+            int rowW = item.delete() == null ? nameW : nameW - 2; // a gap before Rename
+            Ui.surface(g, x(), y, rowW, Ui.CONTROL_H, item.selected(), Ui.isOver(mx, my, x(), y, rowW, Ui.CONTROL_H));
             Ui.text(g, font, item.label(), x() + 4, y + 4, nameW - 10, ModernPalette.VALUE);
             if (item.delete() == null) continue;
             Ui.button(g, font, I18n.get("gui.minetuner.whatif.rename"), x() + nameW, y, SIDE - 2, Ui.CONTROL_H,
@@ -188,7 +188,7 @@ final class WhatIfPicker extends Screen implements TextKeys.Clipboard {
         for (int i = first; i < Math.min(list.size(), first + rows()); i++) {
             Item item = list.get(i);
             int y = listY() + (i - first) * ROW, nameW = nameW(item);
-            if (Ui.isOver(mx, my, x(), y, nameW - 2, Ui.CONTROL_H)) {
+            if (Ui.isOver(mx, my, x(), y, item.delete() == null ? nameW : nameW - 2, Ui.CONTROL_H)) {
                 // Closed first, so an action that opens something else isn't undone.
                 if (item.closes()) onClose();
                 item.pick().run();

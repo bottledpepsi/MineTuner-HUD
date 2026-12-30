@@ -882,7 +882,7 @@ public class WhatIfScreen extends Screen {
                     ? String.format(Locale.ROOT, "%+d%%", Math.round(100 * (is - was) / was)) : "";
             String line = text("est", shown(is, i));
             // A narrow card keeps the difference and drops the word; the colour already says which is which.
-            if (HudText.width(font, line + change) + 4 > cardW - 8) line = shown(is, i);
+            if (cardW < 80) line = shown(is, i);
             Ui.text(g, font, line, left + 4, y + 22, cardW - 8, ESTIMATE);
             // Higher is better only for the three FPS figures.
             boolean higher = !times && i < 3;
