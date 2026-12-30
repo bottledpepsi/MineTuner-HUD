@@ -28,6 +28,9 @@ class HardwareListTest {
         assertTrue(parts.size() > 100);
         assertEquals("i5-12400", HardwareList.match(parts, "cpu", "Intel Core i5-12400F").orElseThrow().name());
         assertTrue(HardwareList.match(parts, "cpu", "Intel Core i7-12700H").isEmpty());
+        assertEquals("Ryzen 5 5600",
+                HardwareList.match(parts, "cpu", "AMD Ryzen 5 5600 6-Core Processor").orElseThrow().name());
+        assertEquals("i3-12100", HardwareList.match(parts, "cpu", "Intel Core i3-12100F").orElseThrow().name());
         assertEquals("RTX 3070 Ti",
                 HardwareList.match(parts, "gpu", "NVIDIA GeForce RTX 3070 Ti/PCIe/SSE2").orElseThrow().name());
     }

@@ -19,8 +19,8 @@ class HardwareUpdateTest {
         String parts = "gpu,A,1\n".repeat(20);
         assertThrows(IOException.class, () -> HardwareUpdate.keep(cache, "<html>not found</html>"));
         assertFalse(HardwareUpdate.keep(cache, "# version 1\n" + parts));
-        assertTrue(HardwareUpdate.keep(cache, "# version 2\n" + parts));
-        assertFalse(HardwareUpdate.keep(cache, "# version 2\n" + parts));
+        assertTrue(HardwareUpdate.keep(cache, "# version 99\n" + parts));
+        assertFalse(HardwareUpdate.keep(cache, "# version 99\n" + parts));
         assertTrue(Files.exists(cache));
     }
 }
