@@ -875,14 +875,17 @@ public class WhatIfScreen extends Screen {
             Ui.text(g, font, shown(was, i), left + 4, y + 13, cardW - 8, ORIGINAL);
             if (!estimated) continue;
             float is = number(result.mid(), estimatedTimes, i);
+            String change = was > 0 && !Float.isNaN(is) && Math.abs(is - was) >= was * 0.01f
+                    ? String.format(Locale.ROOT, "%+d%%", Math.round(100 * (is - was) / was)) : "";
             String line = text("est", shown(is, i));
+            // A narrow card keeps the difference and drops the word; the colour already says which is which.
+            if (HudText.width(font, line + change) + 4 > cardW - 8) line = shown(is, i);
             Ui.text(g, font, line, left + 4, y + 22, cardW - 8, ESTIMATE);
             // Higher is better only for the three FPS figures.
             boolean higher = !times && i < 3;
-            if (was > 0 && !Float.isNaN(is) && Math.abs(is - was) >= was * 0.01f) {
+            if (!change.isEmpty()) {
                 int used = HudText.width(font, line) + 4;
-                Ui.text(g, font, String.format(Locale.ROOT, "%+d%%", Math.round(100 * (is - was) / was)),
-                        left + 4 + used, y + 22, cardW - 8 - used, is > was == higher ? BETTER : WORSE);
+                Ui.text(g, font, change, left + 4 + used, y + 22, cardW - 8 - used, is > was == higher ? BETTER : WORSE);
             }
             if (times || cardH() < CARD_H) continue;
             String slow = value(result.slow(), i), fast = value(result.fast(), i);
@@ -993,9 +996,8 @@ public class WhatIfScreen extends Screen {
             int left = plotX + (int) (Math.max(0, start - from) / span * plotW);
             int right = plotX + (int) (Math.min(span, s.atMs() - from) / span * plotW);
             float gap = s.gpu() - s.thread();
-            int color = Float.isNaN(gap) ? 0x30FFFFFF : gap >= 0.15f ? 0xFF30D158 : gap <= -0.15f ? 0xFFBF5AF2
-                    : 0xFF8E8E93;
-            if (right > left) HudShapes.roundedRect(g, left, y + h - 5, right - left, 3, 0, color);
+            int color = gap >= 0.15f ? 0xFF30D158 : gap <= -0.15f ? 0xFFBF5AF2 : 0;
+            if (color != 0 && right > left) HudShapes.roundedRect(g, left, y + h - 5, right - left, 3, 0, color);
             start = s.atMs();
         }
     }
