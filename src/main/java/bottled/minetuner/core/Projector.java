@@ -63,32 +63,13 @@ public final class Projector {
     public static Result project(float[] frames, RunContext context, Scenario s) {
         RunContext.Meta meta = context.meta();
         List<RunContext.Second> seconds = context.seconds();
-        double originalPeriod = meta != null && meta.fpsCap() > 0 ? 1000.0 / meta.fpsCap() : 0;
-        double newPeriod = s.fpsCap() == 0 ? originalPeriod : s.fpsCap() < 0 ? 0 : 1000.0 / s.fpsCap();
         Tweaks t = s.tweaks();
-        // VSync with no limit set holds frames at the display's rate, which the typical frame shows.
-        if (t.vsync() == -1 && meta != null && meta.vsync() && originalPeriod == 0) originalPeriod = median(frames);
-        if (t.vsync() > 0) newPeriod = Math.max(newPeriod, 1000.0 / t.vsync());
-        boolean limitChanged = s.fpsCap() != 0 || t.vsync() != 0;
-        double drawn = t.renderScale() > 0 ? Math.pow(t.renderScale() / 100.0, 2) : 1;
-
-        double cpu = s.cpuSpeed() > 0 ? 1 / s.cpuSpeed() : 1;
-        double gpu = s.gpuSpeed() > 0 ? 1 / s.gpuSpeed() : 1;
-        boolean otherGpu = false;
-        for (Scenario.Measured m : s.measured()) {
-            if (meta == null || !m.gpuName().equals(meta.gpu())) {
-                otherGpu = true;
-                continue;
-            }
-            cpu *= m.cpu();
-            gpu *= m.gpu();
-        }
+        Setup setup = setup(frames, meta, s, t);
 
         float[][] out = new float[SPREAD.length][frames.length];
         float[] load = new float[frames.length], estimatedLoad = new float[frames.length];
         double total = 0, missing = 0, capped = 0, time = 0;
         double[] now = new double[Side.values().length], then = new double[Side.values().length];
-        float typical = median(frames);
         int j = 0;
         for (int i = 0; i < frames.length; i++) {
             float ms = frames[i];
@@ -96,44 +77,18 @@ public final class Projector {
             time += ms;
             while (j < seconds.size() - 1 && time > seconds.get(j).atMs() + 0.5) j++;
             RunContext.Second second = seconds.isEmpty() ? null : seconds.get(j);
-            double pixels = second != null && s.width() > 0 && second.width() > 0 && second.height() > 0
-                    ? (double) s.width() * s.height() / ((double) second.width() * second.height()) : 1;
-            double[] tweak = second == null ? new double[]{1, 1} : t.factors(second);
-            double kc = cpu * tweak[0];
-            double kg = gpu * tweak[1] * Math.pow(pixels * drawn, PIXEL_EXPONENT);
-            boolean loading = second != null && second.extra().chunksLoaded() >= 32;
-            // Spikes while chunks arrive are taken to grow with the area of the view.
-            double area = loading && ms > 2 * typical && t.renderDist() > 0 && second.renderDist() > 0
-                    ? Math.pow((double) t.renderDist() / second.renderDist(), 2) : 1;
-            boolean scaled = Math.abs(kc - 1) > 1e-6 || Math.abs(kg - 1) > 1e-6
-                    || (s.width() > 0 || t.assumed()) && (second == null || second.width() <= 0);
-            boolean held = originalPeriod > 0 && ms <= originalPeriod * 1.05;
-            if (held) capped += ms;
-            boolean uncapped = held && limitChanged;
+            Frame frame = projectFrame(ms, second, setup, s);
+            missing += frame.missing();
+            capped += frame.capped();
             float c = second == null ? Float.NaN : second.thread();
             float g = second == null ? Float.NaN : second.gpu();
-            boolean known = Math.max(c, g) > 0; // false if either is NaN
-            if ((scaled || uncapped) && !known) missing += ms;
-
             for (int v = 0; v < SPREAD.length; v++) {
-                double value = ms;
-                if ((scaled || uncapped) && known) {
-                    double work = Math.max(c * Math.pow(kc, SPREAD[v]), g * Math.pow(kg, SPREAD[v]));
-                    // A frame held at the limit had slack, so its work is measured against the whole frame.
-                    value = held ? ms * work : ms * work / Math.max(c, g);
-                }
-                if (area != 1) value *= (typical + (ms - typical) * Math.pow(area, SPREAD[v])) / ms;
-                if (newPeriod > 0 && (limitChanged || value != ms)) value = Math.max(value, newPeriod);
-                out[v][i] = (float) value;
+                out[v][i] = frame.values()[v];
             }
             load[i] = c;
-            // The same work, scaled, over the new frame length.
-            estimatedLoad[i] = (float) Math.min(1, c * kc * ms / out[0][i]);
-            // A second in which many chunks arrived is named for that, whichever side did the work.
-            now[(loading && !held ? Side.CHUNKS : side(c, g, held)).ordinal()] += ms;
-            boolean limited = newPeriod > 0 && out[0][i] <= newPeriod * 1.05;
-            then[(loading && !limited ? Side.CHUNKS
-                    : side(estimatedLoad[i], g * kg * ms / out[0][i], limited)).ordinal()] += out[0][i];
+            estimatedLoad[i] = frame.estimatedLoad();
+            now[frame.now().ordinal()] += ms;
+            then[frame.then().ordinal()] += out[0][i];
         }
 
         boolean moreHeap = meta != null && s.heapMb() > meta.heapMaxMb();
@@ -148,42 +103,10 @@ public final class Projector {
             fast[i] = Math.min(out[0][i], Math.min(out[1][i], out[2][i]));
         }
 
-        boolean hardware = s.gpuSpeed() > 0 || s.cpuSpeed() > 0;
-        boolean loadChange = hardware || s.width() > 0 || t.renderScale() > 0 || t.assumed() || !s.measured().isEmpty();
-        Quality quality = Quality.GOOD;
-        String reason = "";
-        if (otherGpu) {
-            quality = Quality.NONE;
-            reason = "other_gpu";
-        } else if (s.heapMb() > 0 && (meta == null || s.heapMb() < meta.heapMaxMb())) {
-            quality = Quality.NONE;
-            reason = "heap";
-        } else if (total > 0 && missing > total / 2) {
-            quality = Quality.NONE;
-            reason = "no_signals";
-        } else if (t.assumed()) {
-            quality = Quality.ROUGH;
-            reason = "assumed";
-        } else if (t.systemRamGb() > 0 && !moreRam) {
-            quality = Quality.ROUGH;
-            reason = "ram_enough";
-        } else if (hardware) {
-            quality = Quality.ROUGH;
-            reason = "manual";
-        } else if (loadChange && (meta != null && meta.vsync() || capped > total / 2)) {
-            quality = Quality.ROUGH;
-            reason = "capped";
-        } else if (!s.equals(Scenario.NONE) && frames.length < 2000) {
-            quality = Quality.ROUGH;
-            reason = "short";
-        } else if (s.width() > 0 || t.renderScale() > 0 || moreHeap || moreRam || missing > 0) {
-            quality = Quality.FAIR;
-            reason = s.width() > 0 || t.renderScale() > 0 ? "resolution" : moreHeap || moreRam ? "pauses" : "partial";
-        } else if (!s.equals(Scenario.NONE) && total < 60_000) {
-            quality = Quality.FAIR;
-            reason = "short";
-        }
-        return new Result(out[0], Stats.of(out[0]), Stats.of(slow), Stats.of(fast), quality, reason,
+        QualityResult assessment = quality(s, t, meta, setup.otherGpu(), total, missing, capped,
+                frames.length, moreHeap, moreRam);
+        return new Result(out[0], Stats.of(out[0]), Stats.of(slow), Stats.of(fast),
+                assessment.quality(), assessment.reason(),
                 load, estimatedLoad, most(now), most(then));
     }
 
@@ -192,6 +115,109 @@ public final class Projector {
         float[] sorted = frames.clone();
         Arrays.sort(sorted);
         return sorted[sorted.length / 2];
+    }
+
+    private record Setup(double originalPeriod, double newPeriod, double drawn, double cpu, double gpu,
+                         boolean otherGpu, boolean limitChanged, float typical, Tweaks tweaks) {
+    }
+
+    private record Frame(float[] values, float estimatedLoad, double missing, double capped, Side now, Side then) {
+    }
+
+    private record QualityResult(Quality quality, String reason) {
+    }
+
+    private static Setup setup(float[] frames, RunContext.Meta meta, Scenario s, Tweaks t) {
+        double originalPeriod = meta != null && meta.fpsCap() > 0 ? 1000.0 / meta.fpsCap() : 0;
+        double newPeriod = s.fpsCap() == 0 ? originalPeriod : s.fpsCap() < 0 ? 0 : 1000.0 / s.fpsCap();
+        // VSync with no limit set holds frames at the display's rate, which the typical frame shows.
+        if (t.vsync() == -1 && meta != null && meta.vsync() && originalPeriod == 0) originalPeriod = median(frames);
+        if (t.vsync() > 0) newPeriod = Math.max(newPeriod, 1000.0 / t.vsync());
+        double drawn = t.renderScale() > 0 ? Math.pow(t.renderScale() / 100.0, 2) : 1;
+
+        double cpu = s.cpuSpeed() > 0 ? 1 / s.cpuSpeed() : 1;
+        double gpu = s.gpuSpeed() > 0 ? 1 / s.gpuSpeed() : 1;
+        boolean otherGpu = false;
+        for (Scenario.Measured m : s.measured()) {
+            if (meta == null || !m.gpuName().equals(meta.gpu())) {
+                otherGpu = true;
+            } else {
+                cpu *= m.cpu();
+                gpu *= m.gpu();
+            }
+        }
+        return new Setup(originalPeriod, newPeriod, drawn, cpu, gpu, otherGpu,
+                s.fpsCap() != 0 || t.vsync() != 0, median(frames), t);
+    }
+
+    private static Frame projectFrame(float ms, RunContext.Second second, Setup setup, Scenario s) {
+        double pixels = second != null && s.width() > 0 && second.width() > 0 && second.height() > 0
+                ? (double) s.width() * s.height() / ((double) second.width() * second.height()) : 1;
+        double[] tweak = second == null ? new double[]{1, 1} : setup.tweaks().factors(second);
+        double kc = setup.cpu() * tweak[0];
+        double kg = setup.gpu() * tweak[1] * Math.pow(pixels * setup.drawn(), PIXEL_EXPONENT);
+        boolean loading = second != null && second.extra().chunksLoaded() >= 32;
+        // Spikes while chunks arrive are taken to grow with the area of the view.
+        double area = loading && ms > 2 * setup.typical() && setup.tweaks().renderDist() > 0
+                && second.renderDist() > 0
+                ? Math.pow((double) setup.tweaks().renderDist() / second.renderDist(), 2) : 1;
+        boolean scaled = Math.abs(kc - 1) > 1e-6 || Math.abs(kg - 1) > 1e-6
+                || (s.width() > 0 || setup.tweaks().assumed()) && (second == null || second.width() <= 0);
+        boolean held = setup.originalPeriod() > 0 && ms <= setup.originalPeriod() * 1.05;
+        boolean uncapped = held && setup.limitChanged();
+        float c = second == null ? Float.NaN : second.thread();
+        float g = second == null ? Float.NaN : second.gpu();
+        boolean known = Math.max(c, g) > 0; // false if either is NaN
+        double missing = (scaled || uncapped) && !known ? ms : 0;
+
+        float[] values = new float[SPREAD.length];
+        for (int v = 0; v < SPREAD.length; v++) {
+            double value = ms;
+            if ((scaled || uncapped) && known) {
+                double work = Math.max(c * Math.pow(kc, SPREAD[v]), g * Math.pow(kg, SPREAD[v]));
+                // A frame held at the limit had slack, so its work is measured against the whole frame.
+                value = held ? ms * work : ms * work / Math.max(c, g);
+            }
+            if (area != 1) value *= (setup.typical() + (ms - setup.typical()) * Math.pow(area, SPREAD[v])) / ms;
+            if (setup.newPeriod() > 0 && (setup.limitChanged() || value != ms)) {
+                value = Math.max(value, setup.newPeriod());
+            }
+            values[v] = (float) value;
+        }
+
+        float estimatedLoad = (float) Math.min(1, c * kc * ms / values[0]);
+        Side now = loading && !held ? Side.CHUNKS : side(c, g, held);
+        boolean limited = setup.newPeriod() > 0 && values[0] <= setup.newPeriod() * 1.05;
+        Side then = loading && !limited ? Side.CHUNKS
+                : side(estimatedLoad, g * kg * ms / values[0], limited);
+        return new Frame(values, estimatedLoad, missing, held ? ms : 0, now, then);
+    }
+
+    private static QualityResult quality(Scenario s, Tweaks t, RunContext.Meta meta, boolean otherGpu,
+                                         double total, double missing, double capped, int frameCount,
+                                         boolean moreHeap, boolean moreRam) {
+        boolean hardware = s.gpuSpeed() > 0 || s.cpuSpeed() > 0;
+        boolean loadChange = hardware || s.width() > 0 || t.renderScale() > 0
+                || t.assumed() || !s.measured().isEmpty();
+        if (otherGpu) return new QualityResult(Quality.NONE, "other_gpu");
+        if (s.heapMb() > 0 && (meta == null || s.heapMb() < meta.heapMaxMb())) {
+            return new QualityResult(Quality.NONE, "heap");
+        }
+        if (total > 0 && missing > total / 2) return new QualityResult(Quality.NONE, "no_signals");
+        if (t.assumed()) return new QualityResult(Quality.ROUGH, "assumed");
+        if (t.systemRamGb() > 0 && !moreRam) return new QualityResult(Quality.ROUGH, "ram_enough");
+        if (hardware) return new QualityResult(Quality.ROUGH, "manual");
+        if (loadChange && (meta != null && meta.vsync() || capped > total / 2)) {
+            return new QualityResult(Quality.ROUGH, "capped");
+        }
+        if (!s.equals(Scenario.NONE) && frameCount < 2000) return new QualityResult(Quality.ROUGH, "short");
+        if (s.width() > 0 || t.renderScale() > 0 || moreHeap || moreRam || missing > 0) {
+            String reason = s.width() > 0 || t.renderScale() > 0 ? "resolution"
+                    : moreHeap || moreRam ? "pauses" : "partial";
+            return new QualityResult(Quality.FAIR, reason);
+        }
+        if (!s.equals(Scenario.NONE) && total < 60_000) return new QualityResult(Quality.FAIR, "short");
+        return new QualityResult(Quality.GOOD, "");
     }
 
     private static Side side(double cpu, double gpu, boolean limited) {
