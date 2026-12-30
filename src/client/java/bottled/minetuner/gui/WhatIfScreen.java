@@ -649,7 +649,7 @@ public class WhatIfScreen extends Screen {
             case 5 -> {
                 try {
                     ScenarioFiles.saveEstimate(BenchmarkSession.savedRunsDir(), result.frames(), scenario,
-                            sources.get(picked).label());
+                            sources.get(picked).label(), result.quality());
                     message = text("exported");
                 } catch (IOException e) {
                     MineTunerMod.LOGGER.error("Could not save the estimate: {}", e.getMessage());

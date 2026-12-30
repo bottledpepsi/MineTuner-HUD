@@ -45,7 +45,8 @@ class ScenarioFilesTest {
 
     @Test
     void anEstimateReadsAsARun(@TempDir Path dir) throws IOException {
-        Path run = ScenarioFiles.saveEstimate(dir, new float[]{10, 20}, scenario, "x");
+        Path run = ScenarioFiles.saveEstimate(dir, new float[]{10, 20}, scenario, "x", Projector.Quality.ROUGH);
+        assertTrue(ScenarioFiles.label(run).endsWith("(estimate), rough"), ScenarioFiles.label(run));
         assertArrayEquals(new float[]{10, 20}, BenchmarkRuns.frametimes(run), .01f);
         assertTrue(ScenarioFiles.isEstimate(run));
         assertTrue(BenchmarkRuns.label(run).endsWith("(estimate)"));

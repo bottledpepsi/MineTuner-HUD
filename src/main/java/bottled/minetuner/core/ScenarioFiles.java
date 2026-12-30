@@ -13,6 +13,7 @@ import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Locale;
 
 /** Saved scenarios, their share codes, and estimates saved as runs. */
 public final class ScenarioFiles {
@@ -99,7 +100,8 @@ public final class ScenarioFiles {
      * Writes an estimate as a run folder, so the compare screen can show it. Its name ends in "-estimate",
      * which the screen prints beside the date.
      */
-    public static Path saveEstimate(Path root, float[] frames, Scenario scenario, String source) throws IOException {
+    public static Path saveEstimate(Path root, float[] frames, Scenario scenario, String source,
+                                    Projector.Quality quality) throws IOException {
         String time = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd_HH-mm-ss"));
         Path run = root.resolve(time + ESTIMATE);
         for (int i = 2; Files.exists(run); i++) run = root.resolve(time + ESTIMATE + "-" + i);
@@ -110,8 +112,21 @@ public final class ScenarioFiles {
             BenchmarkReport.writeCsv(w, frames, blank, blank, frames.length);
         }
         Files.writeString(run.resolve("projection.json"),
-                new Gson().toJson(java.util.Map.of("source", source, "scenario", scenario)));
+                new Gson().toJson(java.util.Map.of("source", source, "scenario", scenario, "quality", quality)));
         return run;
+    }
+
+    /** The run's usual label; an estimate also says how far to trust it. */
+    public static String label(Path run) {
+        String label = BenchmarkRuns.label(run);
+        if (!isEstimate(run)) return label;
+        try {
+            var saved = new Gson().fromJson(Files.readString(run.resolve("projection.json")), com.google.gson.JsonObject.class);
+            var quality = saved == null ? null : saved.get("quality");
+            return quality == null ? label : label + ", " + quality.getAsString().toLowerCase(Locale.ROOT);
+        } catch (IOException | RuntimeException e) {
+            return label; // a missing or damaged note only loses the rating
+        }
     }
 
     public static boolean isEstimate(Path run) {

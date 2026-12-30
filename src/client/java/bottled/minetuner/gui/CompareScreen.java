@@ -4,6 +4,7 @@ import bottled.minetuner.MineTunerDataHolder;
 import bottled.minetuner.MineTunerMod;
 import bottled.minetuner.benchmark.BenchmarkSession;
 import bottled.minetuner.core.BenchmarkRuns;
+import bottled.minetuner.core.ScenarioFiles;
 import bottled.minetuner.core.Controls;
 import bottled.minetuner.core.FpsMath;
 import bottled.minetuner.core.ModernPalette;
@@ -117,7 +118,7 @@ public class CompareScreen extends Screen {
         zoom = ZoomWindow.ALL;
         runs[slot] = NOTHING;
         Path path = saved.get(picked[slot]);
-        labels[slot] = BenchmarkRuns.label(path);
+        labels[slot] = ScenarioFiles.label(path);
         // A long run is megabytes of text, too much to parse between two frames.
         loading[slot] = CompletableFuture.supplyAsync(() -> read(path));
     }
