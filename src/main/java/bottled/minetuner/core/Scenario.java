@@ -9,9 +9,14 @@ import java.util.List;
  * @param fpsCap   a new frame limit, or -1 for none
  */
 public record Scenario(String name, float gpuSpeed, float cpuSpeed, int width, int height, int fpsCap, int heapMb,
-                       List<Measured> measured) {
+                       List<Measured> measured, Tweaks tweaks) {
 
     public static final Scenario NONE = new Scenario("", 0, 0, 0, 0, 0, 0, List.of());
+
+    public Scenario(String name, float gpuSpeed, float cpuSpeed, int width, int height, int fpsCap, int heapMb,
+                    List<Measured> measured) {
+        this(name, gpuSpeed, cpuSpeed, width, height, fpsCap, heapMb, measured, Tweaks.NONE);
+    }
 
     /** A change timed on one machine: what it multiplied CPU and GPU work by. */
     public record Measured(String label, float cpu, float gpu, String gpuName) {
@@ -28,6 +33,7 @@ public record Scenario(String name, float gpuSpeed, float cpuSpeed, int width, i
         measured = measured == null ? List.of() : measured.stream()
                 .filter(m -> m != null && within(m.cpu(), 0.05f, 20f) && within(m.gpu(), 0.05f, 20f))
                 .limit(8).toList();
+        tweaks = tweaks == null ? Tweaks.NONE : tweaks;
     }
 
     private static boolean within(float v, float low, float high) {

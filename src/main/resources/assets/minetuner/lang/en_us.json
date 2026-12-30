@@ -504,6 +504,8 @@
   "gui.minetuner.whatif.side.limit": "FPS limit",
   "gui.minetuner.whatif.side.other": "neither CPU nor GPU",
   "gui.minetuner.whatif.side.unknown": "unknown without load data",
+  "gui.minetuner.whatif.reason.assumed": "setting costs are assumed, not measured",
+  "gui.minetuner.whatif.reason.ram_enough": "this machine wasn't short of memory",
   "gui.minetuner.whatif.quality.good": "Estimate quality: good.",
   "gui.minetuner.whatif.quality.fair": "Estimate quality: fair.",
   "gui.minetuner.whatif.quality.rough": "Estimate quality: rough.",

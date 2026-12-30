@@ -59,6 +59,11 @@ public final class ScenarioFiles {
         if (s.fpsCap() != 0) out.signed(s.fpsCap());
         out.bit(s.heapMb() > 0, 6);
         if (s.heapMb() > 0) out.number(s.heapMb() / 256);
+        // Appended later; absent fields cost nothing, so earlier codes still read.
+        for (int value : s.tweaks().values()) {
+            out.bit(value != 0, 6);
+            if (value != 0) out.signed(value);
+        }
         BigInteger payload = out.pack();
         return ShareCode.text(payload.shiftLeft(8).or(BigInteger.valueOf(check(payload))));
     }
@@ -79,8 +84,10 @@ public final class ScenarioFiles {
         }
         int cap = in.bit(6) ? in.signed() : 0;
         int heap = in.bit(6) ? in.number() * 256 : 0;
+        int[] tweaks = new int[Tweaks.NONE.values().length];
+        for (int i = 0; i < tweaks.length; i++) tweaks[i] = in.bit(6) ? in.signed() : 0;
         if (in.state.signum() != 0) throw new IllegalArgumentException("damaged code");
-        return new Scenario("", gpu, cpu, width, height, cap, heap, List.of());
+        return new Scenario("", gpu, cpu, width, height, cap, heap, List.of(), Tweaks.of(tweaks));
     }
 
     /** Differs from the list codes' check, so neither kind pastes as the other. */

@@ -8,6 +8,7 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class ProjectorTest {
 
@@ -44,6 +45,29 @@ class ProjectorTest {
         assertEquals(Projector.Quality.ROUGH, result.quality());
         assertEquals(.55f, result.load()[0], 1e-4);
         assertEquals(.95f, result.estimatedLoad()[0], 1e-4);
+    }
+
+    private static Scenario tweak(int... values) {
+        return new Scenario("", 0, 0, 0, 0, 0, 0, List.of(), Tweaks.of(values));
+    }
+
+    @Test
+    void settingsMoveTheSideTheyCostAndAreRough() {
+        var cpuBound = context(2, 10, .5f, 1, 0, 0);
+        // A smaller render scale can't speed up a run the CPU holds back.
+        var scaled = Projector.project(frames(100, 10), cpuBound, tweak(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 50));
+        assertEquals(10, scaled.frames()[0], 1e-4);
+        var fov = Projector.project(frames(100, 10), cpuBound, tweak(0, 0, 0, 0, 0, 0, 30));
+        assertTrue(fov.frames()[0] < 10);
+        assertEquals(Projector.Quality.ROUGH, fov.quality());
+        assertEquals("assumed", fov.reason());
+    }
+
+    @Test
+    void vsyncHoldsFramesAtTheDisplayRate() {
+        var result = Projector.project(frames(100, 10), context(2, 10, .5f, .5f, 0, 0),
+                tweak(0, 0, 0, 0, 0, 0, 0, 0, 50));
+        assertEquals(20, result.frames()[0], 1e-4);
     }
 
     @Test

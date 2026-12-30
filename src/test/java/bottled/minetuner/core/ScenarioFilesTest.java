@@ -38,6 +38,12 @@ class ScenarioFilesTest {
     }
 
     @Test
+    void codesCarrySettings() {
+        var tweaked = new Scenario("", 0, 0, 0, 0, 0, 0, List.of(), Tweaks.of(new int[]{60, 8, 5, 3, 1, 75, 90, 2, -1, 1, 50, 75, 32}));
+        assertEquals(tweaked, ScenarioFiles.decode(ScenarioFiles.encode(tweaked)));
+    }
+
+    @Test
     void anEstimateReadsAsARun(@TempDir Path dir) throws IOException {
         Path run = ScenarioFiles.saveEstimate(dir, new float[]{10, 20}, scenario, "x");
         assertArrayEquals(new float[]{10, 20}, BenchmarkRuns.frametimes(run), .01f);

@@ -52,6 +52,12 @@ public final class Projector {
         List<RunContext.Second> seconds = context.seconds();
         double originalPeriod = meta != null && meta.fpsCap() > 0 ? 1000.0 / meta.fpsCap() : 0;
         double newPeriod = s.fpsCap() == 0 ? originalPeriod : s.fpsCap() < 0 ? 0 : 1000.0 / s.fpsCap();
+        Tweaks t = s.tweaks();
+        // VSync with no limit set holds frames at the display's rate, which the typical frame shows.
+        if (t.vsync() == -1 && meta != null && meta.vsync() && originalPeriod == 0) originalPeriod = median(frames);
+        if (t.vsync() > 0) newPeriod = Math.max(newPeriod, 1000.0 / t.vsync());
+        boolean limitChanged = s.fpsCap() != 0 || t.vsync() != 0;
+        double drawn = t.renderScale() > 0 ? Math.pow(t.renderScale() / 100.0, 2) : 1;
 
         double cpu = s.cpuSpeed() > 0 ? 1 / s.cpuSpeed() : 1;
         double gpu = s.gpuSpeed() > 0 ? 1 / s.gpuSpeed() : 1;
@@ -78,12 +84,14 @@ public final class Projector {
             RunContext.Second second = seconds.isEmpty() ? null : seconds.get(j);
             double pixels = second != null && s.width() > 0 && second.width() > 0 && second.height() > 0
                     ? (double) s.width() * s.height() / ((double) second.width() * second.height()) : 1;
-            double kg = gpu * Math.pow(pixels, PIXEL_EXPONENT);
-            boolean scaled = Math.abs(cpu - 1) > 1e-6 || Math.abs(kg - 1) > 1e-6
-                    || s.width() > 0 && (second == null || second.width() <= 0);
+            double[] tweak = second == null ? new double[]{1, 1} : t.factors(second);
+            double kc = cpu * tweak[0];
+            double kg = gpu * tweak[1] * Math.pow(pixels * drawn, PIXEL_EXPONENT);
+            boolean scaled = Math.abs(kc - 1) > 1e-6 || Math.abs(kg - 1) > 1e-6
+                    || (s.width() > 0 || t.assumed()) && (second == null || second.width() <= 0);
             boolean held = originalPeriod > 0 && ms <= originalPeriod * 1.05;
             if (held) capped += ms;
-            boolean uncapped = held && s.fpsCap() != 0;
+            boolean uncapped = held && limitChanged;
             float c = second == null ? Float.NaN : second.thread();
             float g = second == null ? Float.NaN : second.gpu();
             boolean known = Math.max(c, g) > 0; // false if either is NaN
@@ -92,23 +100,26 @@ public final class Projector {
             for (int v = 0; v < SPREAD.length; v++) {
                 double value = ms;
                 if ((scaled || uncapped) && known) {
-                    double work = Math.max(c * Math.pow(cpu, SPREAD[v]), g * Math.pow(kg, SPREAD[v]));
+                    double work = Math.max(c * Math.pow(kc, SPREAD[v]), g * Math.pow(kg, SPREAD[v]));
                     // A frame held at the limit had slack, so its work is measured against the whole frame.
                     value = held ? ms * work : ms * work / Math.max(c, g);
                 }
-                if (newPeriod > 0 && (s.fpsCap() != 0 || value != ms)) value = Math.max(value, newPeriod);
+                if (newPeriod > 0 && (limitChanged || value != ms)) value = Math.max(value, newPeriod);
                 out[v][i] = (float) value;
             }
             load[i] = c;
             // The same work, scaled, over the new frame length.
-            estimatedLoad[i] = (float) Math.min(1, c * cpu * ms / out[0][i]);
+            estimatedLoad[i] = (float) Math.min(1, c * kc * ms / out[0][i]);
             now[side(c, g, held).ordinal()] += ms;
             boolean limited = newPeriod > 0 && out[0][i] <= newPeriod * 1.05;
             then[side(estimatedLoad[i], g * kg * ms / out[0][i], limited).ordinal()] += out[0][i];
         }
 
         boolean moreHeap = meta != null && s.heapMb() > meta.heapMaxMb();
-        if (moreHeap) for (float[] series : out) removePauses(series, frames, seconds);
+        // More system memory only helps a machine that was short of it.
+        boolean moreRam = meta != null && t.systemRamGb() > 0 && meta.systemRamMb() > 0
+                && meta.systemRamMb() < 15_000 && t.systemRamGb() * 1024 > meta.systemRamMb();
+        if (moreHeap || moreRam) for (float[] series : out) removePauses(series, frames, seconds);
 
         float[] slow = new float[frames.length], fast = new float[frames.length];
         for (int i = 0; i < frames.length; i++) {
@@ -117,7 +128,7 @@ public final class Projector {
         }
 
         boolean hardware = s.gpuSpeed() > 0 || s.cpuSpeed() > 0;
-        boolean loadChange = hardware || s.width() > 0 || !s.measured().isEmpty();
+        boolean loadChange = hardware || s.width() > 0 || t.renderScale() > 0 || t.assumed() || !s.measured().isEmpty();
         Quality quality = Quality.GOOD;
         String reason = "";
         if (otherGpu) {
@@ -129,6 +140,12 @@ public final class Projector {
         } else if (total > 0 && missing > total / 2) {
             quality = Quality.NONE;
             reason = "no_signals";
+        } else if (t.assumed()) {
+            quality = Quality.ROUGH;
+            reason = "assumed";
+        } else if (t.systemRamGb() > 0 && !moreRam) {
+            quality = Quality.ROUGH;
+            reason = "ram_enough";
         } else if (hardware) {
             quality = Quality.ROUGH;
             reason = "manual";
@@ -138,15 +155,22 @@ public final class Projector {
         } else if (!s.equals(Scenario.NONE) && frames.length < 2000) {
             quality = Quality.ROUGH;
             reason = "short";
-        } else if (s.width() > 0 || moreHeap || missing > 0) {
+        } else if (s.width() > 0 || t.renderScale() > 0 || moreHeap || moreRam || missing > 0) {
             quality = Quality.FAIR;
-            reason = s.width() > 0 ? "resolution" : moreHeap ? "pauses" : "partial";
+            reason = s.width() > 0 || t.renderScale() > 0 ? "resolution" : moreHeap || moreRam ? "pauses" : "partial";
         } else if (!s.equals(Scenario.NONE) && total < 60_000) {
             quality = Quality.FAIR;
             reason = "short";
         }
         return new Result(out[0], Stats.of(out[0]), Stats.of(slow), Stats.of(fast), quality, reason,
                 load, estimatedLoad, most(now), most(then));
+    }
+
+    private static float median(float[] frames) {
+        if (frames.length == 0) return 0;
+        float[] sorted = frames.clone();
+        Arrays.sort(sorted);
+        return sorted[sorted.length / 2];
     }
 
     private static Side side(double cpu, double gpu, boolean limited) {
