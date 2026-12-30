@@ -28,6 +28,8 @@ public final class ContextRecorder {
 
     /** How much of the recent past the live buffer keeps. */
     private static final int LIVE_SECONDS = 60;
+    /** A minute at 1000 FPS. */
+    private static final int LIVE_FRAMES = 60_000;
 
     /** One second being gathered: the benchmark and the live buffer each have their own. */
     private static final class Window {
@@ -46,6 +48,9 @@ public final class ContextRecorder {
     private static final Window RUN = new Window(), LIVE = new Window();
     private static final Deque<RunContext.Second> recent = new ArrayDeque<>();
     private static int recordingRun = -1;
+    /** Every frame of the last minute while the buffer is on; the HUD's own history is far shorter. */
+    private static float[] ring;
+    private static int ringNext, ringCount;
     private static boolean awaitingCpu;
     private static boolean live;
     private static double liveClockMs;
@@ -77,6 +82,7 @@ public final class ContextRecorder {
     }
 
     public static void setLive(boolean on) {
+        ringNext = ringCount = 0;
         live = on;
         recent.clear();
         liveClockMs = 0;
@@ -88,6 +94,10 @@ public final class ContextRecorder {
         // No client in unit tests.
         if (Minecraft.getInstance() == null) return;
         if (live) {
+            if (ring == null) ring = new float[LIVE_FRAMES];
+            ring[ringNext] = deltaMs;
+            ringNext = (ringNext + 1) % ring.length;
+            ringCount = Math.min(ringCount + 1, ring.length);
             liveClockMs += deltaMs;
             LIVE.ms += deltaMs;
             if (LIVE.ms >= 1000) {
@@ -115,8 +125,7 @@ public final class ContextRecorder {
 
     /** A copy of the last frames the mod holds, with the seconds that cover them. */
     public static Frozen freeze() {
-        float[] buffer = new float[MineTunerDataHolder.HISTORY_SIZE];
-        float[] frames = Arrays.copyOf(buffer, MineTunerDataHolder.copyRawFrametimes(buffer));
+        float[] frames = lastMinute();
         double start = liveClockMs;
         for (float ms : frames) start -= ms;
         List<RunContext.Second> seconds = new ArrayList<>();
@@ -127,6 +136,20 @@ public final class ContextRecorder {
                     s.shaders(), s.mspt(), s.extra()));
         }
         return new Frozen(frames, new RunContext(seconds, meta()));
+    }
+
+    private static float[] lastMinute() {
+        if (ringCount == 0) {
+            float[] buffer = new float[MineTunerDataHolder.HISTORY_SIZE];
+            return Arrays.copyOf(buffer, MineTunerDataHolder.copyRawFrametimes(buffer));
+        }
+        int take = 0;
+        for (double ms = 0; take < ringCount && ms < LIVE_SECONDS * 1000; take++) {
+            ms += ring[Math.floorMod(ringNext - 1 - take, ring.length)];
+        }
+        float[] out = new float[take];
+        for (int i = 0; i < take; i++) out[i] = ring[Math.floorMod(ringNext - take + i, ring.length)];
+        return out;
     }
 
     public record Frozen(float[] frames, RunContext context) {
