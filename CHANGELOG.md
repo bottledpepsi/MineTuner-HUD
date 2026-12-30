@@ -12,6 +12,7 @@
 - What-If can combine measured changes, apply presets, rename and delete saved scenarios, show differences and frametime percentiles, and read off any moment on the graph.
 - Measure also reports how close the assumed costs came.
 - The live buffer keeps a full minute of frames.
+- Benchmarks record the shader pack name, so Measure can name a pack change.
 - What-If lists parts by name if you write `minetuner/hardware.csv` in the game folder, one `gpu,Name,score` or `cpu,Name,score` per line. Scores only need to be relative to each other, and your entries replace the built-in ones for that kind.
 - Saved benchmarks now include `context.csv` and `meta.json`: GPU and render thread load, memory, collection pauses and the settings in use. Load estimates need GPU sensors turned on while recording.
 - 28 stats. Settings and environment: render_dist, sim_dist, server_view, resolution, shaders, mods, mc_version, loader, java, os. Movement and player: sprinting, sneaking, move_state, vehicle, mount_hp, attack_cd, break_progress, absorption, xp_next, xp_total, effects, deaths_session. Items: durability, armor_dur, offhand, stack_size, empty_slots, cooldowns.

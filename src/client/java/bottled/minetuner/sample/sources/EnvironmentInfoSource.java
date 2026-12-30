@@ -109,6 +109,20 @@ public final class EnvironmentInfoSource implements StatSource {
         }
     }
 
+    /**
+     * The active shader pack's name, or empty. Iris's public API doesn't give it, so this reads an internal
+     * method and reads as empty if that moves.
+     */
+    public static String shaderPackName() {
+        if (!Boolean.TRUE.equals(shadersInUse())) return "";
+        try {
+            Object name = Class.forName("net.irisshaders.iris.Iris").getMethod("getCurrentPackName").invoke(null);
+            return name == null ? "" : name.toString();
+        } catch (ReflectiveOperationException e) {
+            return "";
+        }
+    }
+
     private static void findIris() {
         if (!FabricLoader.getInstance().isModLoaded("iris")) return;
         try {

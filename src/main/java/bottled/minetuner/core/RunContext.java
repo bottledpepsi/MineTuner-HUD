@@ -72,7 +72,16 @@ public record RunContext(List<Second> seconds, Meta meta) {
     }
 
     /** {@code fpsCap} is 0 when there is no limit. */
-    public record Meta(String gpu, String cpu, int heapMaxMb, int fpsCap, boolean vsync, int systemRamMb) {
+    public record Meta(String gpu, String cpu, int heapMaxMb, int fpsCap, boolean vsync, int systemRamMb,
+                       String shaderPack) {
+
+        public Meta {
+            shaderPack = shaderPack == null ? "" : shaderPack; // runs saved before it was recorded
+        }
+
+        public Meta(String gpu, String cpu, int heapMaxMb, int fpsCap, boolean vsync, int systemRamMb) {
+            this(gpu, cpu, heapMaxMb, fpsCap, vsync, systemRamMb, "");
+        }
 
         public Meta(String gpu, String cpu, int heapMaxMb, int fpsCap, boolean vsync) {
             this(gpu, cpu, heapMaxMb, fpsCap, vsync, 0);

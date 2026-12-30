@@ -251,6 +251,7 @@ public final class ContextRecorder {
                 (int) (Runtime.getRuntime().maxMemory() / (1024 * 1024)),
                 limit >= 260 ? 0 : limit, mc.options.enableVsync().get(), // 260 is the slider's "unlimited"
                 (int) (((com.sun.management.OperatingSystemMXBean) ManagementFactory.getOperatingSystemMXBean())
-                        .getTotalMemorySize() / (1024 * 1024)));
+                        .getTotalMemorySize() / (1024 * 1024)),
+                EnvironmentInfoSource.shaderPackName());
     }
 }

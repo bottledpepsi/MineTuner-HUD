@@ -32,7 +32,7 @@ public final class Calibration {
         }
         float cpu = (float) (median(b, Work::cpu) / median(a, Work::cpu));
         float gpu = (float) (median(b, Work::gpu) / median(a, Work::gpu));
-        return new Scenario.Measured(label(a, b), cpu, gpu, beforeContext.meta().gpu());
+        return new Scenario.Measured(label(a, b, beforeContext.meta().shaderPack(), afterContext.meta().shaderPack()), cpu, gpu, beforeContext.meta().gpu());
     }
 
     /** What the assumed costs said the second run would average, beside what it did. */
@@ -97,7 +97,7 @@ public final class Calibration {
         return values[values.length / 2];
     }
 
-    private static String label(List<Work> a, List<Work> b) {
+    private static String label(List<Work> a, List<Work> b, String wasPack, String isPack) {
         List<String> changes = new ArrayList<>();
         change(changes, "render distance", a, b, w -> w.at().renderDist());
         change(changes, "simulation distance", a, b, w -> w.at().simDist());
@@ -109,6 +109,10 @@ public final class Calibration {
         change(changes, "entity distance %", a, b, w -> 100 * w.at().extra().entityDistance());
         change(changes, "FOV", a, b, w -> w.at().extra().fov());
         change(changes, "GUI scale", a, b, w -> w.at().extra().guiScale());
+        if (!wasPack.equals(isPack)) {
+            changes.add("shader pack " + (wasPack.isEmpty() ? "none" : wasPack) + " to "
+                    + (isPack.isEmpty() ? "none" : isPack));
+        }
         String text = changes.isEmpty() ? "measured change" : String.join(", ", changes);
         return text.replace("shaders 0 to 1", "shaders on").replace("shaders 1 to 0", "shaders off");
     }

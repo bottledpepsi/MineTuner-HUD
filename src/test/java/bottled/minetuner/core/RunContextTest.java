@@ -26,7 +26,7 @@ class RunContextTest {
         var extra = RunContext.Extra.of(new float[]{64, 2500, 3000, 8192, .5f, 900, 4, 1, 2, 3, 1, 0, 250, 1, 90, 3});
         RunContext context = new RunContext(
                 List.of(new RunContext.Second(1000, 1, 1, 900, 0, 0, 7, 300, 12, 8, 1920, 1080, 0, 3, extra)),
-                new RunContext.Meta("GPU", "CPU", 4096, 0, false, 16384));
+                new RunContext.Meta("GPU", "CPU", 4096, 0, false, 16384, "Some Pack.zip"));
         context.write(run);
         assertEquals(context, RunContext.read(run));
     }
