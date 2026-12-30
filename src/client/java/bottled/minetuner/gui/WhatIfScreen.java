@@ -16,6 +16,7 @@ import bottled.minetuner.core.ScenarioFiles;
 import bottled.minetuner.core.Tweaks;
 import bottled.minetuner.core.ZoomWindow;
 import bottled.minetuner.hud.HudShapes;
+import bottled.minetuner.hud.HudText;
 import com.mojang.blaze3d.platform.InputConstants;
 import com.mojang.blaze3d.systems.RenderSystem;
 import net.fabricmc.loader.api.FabricLoader;
@@ -105,7 +106,9 @@ public class WhatIfScreen extends Screen {
     private Object timesKey;
     private CompletableFuture<String> updating;
     private Source before;
+    private static final long MESSAGE_MS = 6000;
     private String message = "";
+    private long messageAt;
     private boolean writable = true;
 
     private ZoomWindow zoom = ZoomWindow.ALL;
@@ -125,7 +128,7 @@ public class WhatIfScreen extends Screen {
             saved = new ArrayList<>(ScenarioFiles.load(scenarioFile()));
         } catch (IOException e) {
             writable = false; // leave a damaged file for the player to look at
-            message = text("bad_file");
+            say(text("bad_file"));
             MineTunerMod.LOGGER.warn("Could not read What-If scenarios: {}", e.getMessage());
         }
         loadParts();
@@ -134,6 +137,11 @@ public class WhatIfScreen extends Screen {
             if (start != null && start.equals(sources.get(i).path())) picked = i;
         }
         pick(picked);
+    }
+
+    private void say(String line) {
+        message = line;
+        messageAt = System.currentTimeMillis();
     }
 
     private void loadParts() {
@@ -190,7 +198,7 @@ public class WhatIfScreen extends Screen {
     /** Takes in finished work and starts the next projection, so only the newest choice is computed. */
     private void update() {
         if (updating != null && updating.isDone()) {
-            message = updating.join();
+            say(updating.join());
             updating = null;
             loadParts();
             columnsKey = null;
@@ -667,20 +675,20 @@ public class WhatIfScreen extends Screen {
     }
 
     private void save() {
-        if (keep(scenario)) message = text("saved");
+        if (keep(scenario)) say(text("saved"));
     }
 
     private void copy() {
         Minecraft.getInstance().keyboardHandler.setClipboard(ScenarioFiles.encode(scenario));
-        message = text(scenario.measured().isEmpty() ? "copied" : "copied_without_measured");
+        say(text(scenario.measured().isEmpty() ? "copied" : "copied_without_measured"));
     }
 
     private void paste() {
         try {
             scenario = ScenarioFiles.decode(Minecraft.getInstance().keyboardHandler.getClipboard());
-            message = text("pasted");
+            say(text("pasted"));
         } catch (IllegalArgumentException e) {
-            message = text("bad_code");
+            say(text("bad_code"));
         }
     }
 
@@ -688,10 +696,10 @@ public class WhatIfScreen extends Screen {
         try {
             ScenarioFiles.saveEstimate(BenchmarkSession.savedRunsDir(), result.frames(), scenario,
                     sources.get(picked).label(), result.quality());
-            message = text("exported");
+            say(text("exported"));
         } catch (IOException e) {
             MineTunerMod.LOGGER.error("Could not save the estimate: {}", e.getMessage());
-            message = text("save_failed");
+            say(text("save_failed"));
         }
     }
 
@@ -715,7 +723,7 @@ public class WhatIfScreen extends Screen {
     /** The only thing here that uses the network, and only on this press. */
     private void updateList() {
         Path cache = folder().resolve("hardware-cache.csv");
-        message = text("updating");
+        say(text("updating"));
         updating = CompletableFuture.supplyAsync(() -> {
             try {
                 return text(HardwareUpdate.refresh(cache) ? "updated" : "up_to_date");
@@ -742,7 +750,7 @@ public class WhatIfScreen extends Screen {
             return true;
         } catch (IOException e) {
             MineTunerMod.LOGGER.error("Could not save What-If scenarios: {}", e.getMessage());
-            message = text("save_failed");
+            say(text("save_failed"));
             return false;
         }
     }
@@ -752,7 +760,7 @@ public class WhatIfScreen extends Screen {
         Source now = sources.get(picked);
         if (before == null || before.path().equals(now.path())) {
             before = now;
-            message = text("measure_next");
+            say(text("measure_next"));
             return;
         }
         // shortcut: read on the render thread, so a very long run hitches once; move off it if that shows.
@@ -763,13 +771,13 @@ public class WhatIfScreen extends Screen {
                     data.context());
             Scenario next = new Scenario(measured.label(), 0, 0, 0, 0, 0, 0, List.of(measured));
             if (keep(next)) {
-                message = Calibration.check(first.frames(), first.context(), data.frames(), data.context())
+                say(Calibration.check(first.frames(), first.context(), data.frames(), data.context())
                         .map(c -> text("checked", String.format(Locale.ROOT, "%.0f", c.predictedFps()),
                                 String.format(Locale.ROOT, "%.0f", c.actualFps())))
-                        .orElseGet(() -> text("measured", measured.label()));
+                        .orElseGet(() -> text("measured", measured.label())));
             }
         } catch (IllegalArgumentException e) {
-            message = text("measure_" + e.getMessage());
+            say(text("measure_" + e.getMessage()));
         }
     }
 
@@ -777,7 +785,7 @@ public class WhatIfScreen extends Screen {
     private void live() {
         if (!ContextRecorder.live()) {
             ContextRecorder.setLive(true);
-            message = text("live_on");
+            say(text("live_on"));
             return;
         }
         ContextRecorder.Frozen frozen = ContextRecorder.freeze();
@@ -799,7 +807,8 @@ public class WhatIfScreen extends Screen {
         Ui.enter(g, openedAt);
         Ui.card(g, x() - PADDING, MARGIN, cardW(), height - MARGIN * 2);
         Ui.text(g, font, text("title"), x(), MARGIN + PADDING, w() - DONE_W - GAP, ModernPalette.VALUE);
-        Ui.text(g, font, message.isEmpty() ? text("subtitle") : message, x(), MARGIN + PADDING + 10,
+        boolean fresh = !message.isEmpty() && System.currentTimeMillis() - messageAt < MESSAGE_MS;
+        Ui.text(g, font, fresh ? message : text("subtitle"), x(), MARGIN + PADDING + 10,
                 w() - DONE_W - GAP, ModernPalette.LABEL);
         if (sources.isEmpty()) {
             Ui.centered(g, font, text("none"), width / 2, pickerY() + 4, w(), ModernPalette.LABEL);
@@ -848,7 +857,8 @@ public class WhatIfScreen extends Screen {
         int y = pickerY() + ROW, cardW = (w() - GAP * 3) / 4;
         String[] names = times ? new String[]{"median", "p95", "p99", "worst"}
                 : new String[]{"avg_fps", "one_pct_low", "point_one_pct_low", "stutters"};
-        boolean estimated = data != null && result != null && result.quality() != Projector.Quality.NONE;
+        boolean estimated = data != null && result != null && result.quality() != Projector.Quality.NONE
+                && !scenario.equals(Scenario.NONE);
         Object key = Arrays.asList(data, result);
         if (times && data != null && !key.equals(timesKey)) {
             timesKey = key;
@@ -866,14 +876,14 @@ public class WhatIfScreen extends Screen {
             if (!estimated) continue;
             float is = number(result.mid(), estimatedTimes, i);
             String line = text("est", shown(is, i));
-            int color = ESTIMATE;
+            Ui.text(g, font, line, left + 4, y + 22, cardW - 8, ESTIMATE);
             // Higher is better only for the three FPS figures.
             boolean higher = !times && i < 3;
             if (was > 0 && !Float.isNaN(is) && Math.abs(is - was) >= was * 0.01f) {
-                line += " " + String.format(Locale.ROOT, "%+d%%", Math.round(100 * (is - was) / was));
-                color = is > was == higher ? BETTER : WORSE;
+                int used = HudText.width(font, line) + 4;
+                Ui.text(g, font, String.format(Locale.ROOT, "%+d%%", Math.round(100 * (is - was) / was)),
+                        left + 4 + used, y + 22, cardW - 8 - used, is > was == higher ? BETTER : WORSE);
             }
-            Ui.text(g, font, line, left + 4, y + 22, cardW - 8, color);
             if (times || cardH() < CARD_H) continue;
             String slow = value(result.slow(), i), fast = value(result.fast(), i);
             if (!slow.equals(fast)) {
@@ -899,7 +909,11 @@ public class WhatIfScreen extends Screen {
     }
 
     private void drawQuality(GuiGraphicsExtractor g) {
-        if (result == null || scenario.equals(Scenario.NONE)) return;
+        if (result == null) return;
+        if (scenario.equals(Scenario.NONE)) {
+            Ui.text(g, font, text("start"), x(), pickerY() + ROW + cardH() + 4, w(), ModernPalette.LABEL);
+            return;
+        }
         String line = text("quality." + result.quality().name().toLowerCase(Locale.ROOT));
         if (!result.reason().isEmpty()) line += " " + text("reason." + result.reason());
         Ui.text(g, font, line, x(), pickerY() + ROW + cardH() + 4, w(),
@@ -908,10 +922,10 @@ public class WhatIfScreen extends Screen {
 
     private void drawBottleneck(GuiGraphicsExtractor g) {
         if (result == null) return;
-        String line = text("bottleneck", side(result.now()));
-        if (!scenario.equals(Scenario.NONE) && scenario.equals(shownFor) && result.quality() != Projector.Quality.NONE) {
-            line += " " + text("bottleneck.est", side(result.then()));
-        }
+        boolean both = !scenario.equals(Scenario.NONE) && scenario.equals(shownFor)
+                && result.quality() != Projector.Quality.NONE;
+        String line = both ? text("bottleneck.both", side(result.now()), side(result.then()))
+                : text("bottleneck", side(result.now()));
         Ui.text(g, font, line, x(), pickerY() + ROW + cardH() + 14, w(), ModernPalette.VALUE);
     }
 
@@ -931,7 +945,8 @@ public class WhatIfScreen extends Screen {
         }
         Ui.surface(g, x(), y, w(), h, false, false);
         double from = zoom.start() * data.totalMs(), span = zoom.span() * data.totalMs();
-        Object key = List.of(System.identityHashCode(data), System.identityHashCode(result), graph, from, span, plotW);
+        Object key = List.of(System.identityHashCode(data), System.identityHashCode(result), graph, from, span, plotW,
+                scenario.equals(Scenario.NONE));
         if (!key.equals(columnsKey)) {
             columnsKey = key;
             boolean estimated = result != null && result.quality() != Projector.Quality.NONE;
@@ -939,7 +954,7 @@ public class WhatIfScreen extends Screen {
             originalColumns = graph != 1 ? columns(data.frames(), data.frames(), from, span)
                     : result == null ? new float[0] : columns(result.load(), data.frames(), from, span);
             // Laid over the original's time axis, so the same moment is in the same place.
-            estimateColumns = !estimated ? new float[0]
+            estimateColumns = !estimated || scenario.equals(Scenario.NONE) ? new float[0]
                     : columns(graph == 1 ? result.estimatedLoad() : result.frames(), data.frames(), from, span);
             peak = 1;
             for (float v : originalColumns) if (v > peak) peak = v;
@@ -954,6 +969,7 @@ public class WhatIfScreen extends Screen {
             double seconds = (from + span * cursor / plotW) / 1000;
             axis = text("cursor", String.format(Locale.ROOT, "%.1f", seconds), at(originalColumns, cursor));
             if (cursor < estimateColumns.length) axis += " " + text("cursor.est", at(estimateColumns, cursor));
+            axis += busy(seconds * 1000); // names the coloured strip under the pointer
         }
         Ui.text(g, font, axis, plotX, y + 6, plotW - TABS_W - GAP, ModernPalette.LABEL);
         Ui.segmented(g, font, "whatif.graph", Arrays.stream(GRAPHS).map(name -> text("graph." + name)).toList(),
@@ -982,6 +998,16 @@ public class WhatIfScreen extends Screen {
             if (right > left) HudShapes.roundedRect(g, left, y + h - 5, right - left, 3, 0, color);
             start = s.atMs();
         }
+    }
+
+    /** Which side the recording waited on at a moment, or nothing if neither stood out. */
+    private String busy(double atMs) {
+        for (RunContext.Second s : data.context().seconds()) {
+            if (s.atMs() < atMs) continue;
+            float gap = s.gpu() - s.thread();
+            return gap >= 0.15f ? " " + text("busy.gpu") : gap <= -0.15f ? " " + text("busy.cpu") : "";
+        }
+        return "";
     }
 
     /**
