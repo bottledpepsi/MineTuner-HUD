@@ -28,6 +28,10 @@ import java.io.IOException;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.Optional;
+import java.util.function.Function;
 import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.CompletableFuture;
@@ -71,7 +75,8 @@ public class WhatIfScreen extends Screen {
 
     private List<Scenario> saved = new ArrayList<>();
     private List<HardwareList.Part> parts = List.of();
-    private int loaded = -1;
+    /** The player's choice of their own part, for when the detected name isn't listed. */
+    private static final Map<String, HardwareList.Part> CHOSEN = new HashMap<>();
     private int graph;
     private Source before;
     private String message = "";
@@ -258,10 +263,8 @@ public class WhatIfScreen extends Screen {
     private List<Speed> speeds(String kind) {
         List<Speed> out = new ArrayList<>();
         for (float s : SPEEDS) out.add(new Speed(s == 0 ? text("unchanged") : text("times", s), s));
-        String current = kind.equals("cpu") ? ContextRecorder.cpuName()
-                : data != null && data.context().meta() != null ? data.context().meta().gpu()
-                : RenderSystem.getDevice().getDeviceInfo().name();
-        HardwareList.match(parts, kind, current).ifPresent(now -> {
+        String current = detected(kind);
+        current(kind, current).ifPresent(now -> {
             for (HardwareList.Part part : parts) {
                 if (part.kind().equals(kind) && part != now) {
                     out.add(new Speed(part.name(), part.score() / now.score()));
@@ -269,6 +272,16 @@ public class WhatIfScreen extends Screen {
             }
         });
         return out;
+    }
+
+    private Optional<HardwareList.Part> current(String kind, String detected) {
+        return HardwareList.match(parts, kind, detected).or(() -> Optional.ofNullable(CHOSEN.get(kind)));
+    }
+
+    private String detected(String kind) {
+        return kind.equals("cpu") ? ContextRecorder.cpuName()
+                : data != null && data.context().meta() != null ? data.context().meta().gpu()
+                : RenderSystem.getDevice().getDeviceInfo().name();
     }
 
     private List<Scenario.Measured> measurements() {
@@ -283,14 +296,117 @@ public class WhatIfScreen extends Screen {
             case 3 -> scenario.fpsCap() == 0 ? text("unchanged")
                     : scenario.fpsCap() < 0 ? text("no_limit") : Integer.toString(scenario.fpsCap());
             case 4 -> scenario.heapMb() == 0 ? text("unchanged") : text("megabytes", scenario.heapMb());
-            default -> scenario.measured().isEmpty() ? text("unchanged") : scenario.measured().get(0).label();
+            default -> scenario.measured().isEmpty() ? text("unchanged")
+                    : scenario.measured().size() == 1 ? scenario.measured().get(0).label()
+                    : text("changes", scenario.measured().size());
         };
         return text("row." + row, value);
     }
 
     private String speedLabel(String kind, float speed) {
-        return speeds(kind).stream().filter(s -> s.speed() == speed).map(Speed::label).findFirst()
-                .orElseGet(() -> text("times", speed));
+        if (speed == 0) {
+            // Say what they have, so an upgrade is picked against something.
+            String have = current(kind, detected(kind)).map(HardwareList.Part::name).orElse(detected(kind));
+            return have.isEmpty() ? text("unchanged") : text("now", have);
+        }
+        // Codes carry speeds in hundredths.
+        return speeds(kind).stream().filter(s -> Math.abs(s.speed() - speed) < 0.006f).map(Speed::label).findFirst()
+                .orElseGet(() -> text("times", String.format(Locale.ROOT, "%.2f", speed)));
+    }
+
+    // --- Pickers ---
+
+    private void open(String title, Supplier<List<WhatIfPicker.Item>> items,
+                      Function<String, WhatIfPicker.Item> typed) {
+        message = "";
+        Minecraft.getInstance().gui.setScreen(new WhatIfPicker(this, title, items, typed));
+    }
+
+    private void setSpeed(boolean gpu, float speed) {
+        Scenario s = scenario;
+        scenario = new Scenario(s.name(), gpu ? speed : s.gpuSpeed(), gpu ? s.cpuSpeed() : speed, s.width(),
+                s.height(), s.fpsCap(), s.heapMb(), s.measured(), s.tweaks());
+    }
+
+    private void pickPart(String kind) {
+        boolean gpu = kind.equals("gpu");
+        float set = gpu ? scenario.gpuSpeed() : scenario.cpuSpeed();
+        open(text("pick." + kind, detected(kind)), () -> {
+            List<WhatIfPicker.Item> out = new ArrayList<>();
+            Optional<HardwareList.Part> now = current(kind, detected(kind));
+            out.add(new WhatIfPicker.Item(text("unchanged"), set == 0, () -> setSpeed(gpu, 0)));
+            for (HardwareList.Part part : parts) {
+                if (!part.kind().equals(kind)) continue;
+                String name = describe(part);
+                if (now.isEmpty()) {
+                    // Not listed: the player names the closest part, then picks the one to try.
+                    out.add(new WhatIfPicker.Item(text("mine", name), false, false,
+                            () -> CHOSEN.put(kind, part), null, null));
+                } else {
+                    float speed = part.score() / now.get().score();
+                    out.add(new WhatIfPicker.Item(text("part", name, String.format(Locale.ROOT, "%.2f", speed)),
+                            Math.abs(set - speed) < 0.006f, () -> setSpeed(gpu, speed)));
+                }
+            }
+            return out;
+        }, typed -> {
+            try {
+                float speed = Float.parseFloat(typed.replace("x", ""));
+                if (speed < 0.05f || speed > 20) return null;
+                return new WhatIfPicker.Item(text("times", speed), false, () -> setSpeed(gpu, speed));
+            } catch (NumberFormatException e) {
+                return null;
+            }
+        });
+    }
+
+    private static String describe(HardwareList.Part p) {
+        StringBuilder out = new StringBuilder(p.name());
+        if (p.vramGb() > 0) out.append(", ").append(p.vramGb()).append(" GB");
+        if (p.watts() > 0) out.append(", ").append(p.watts()).append(" W");
+        if (p.year() > 0) out.append(", ").append(p.year());
+        return out.toString();
+    }
+
+    private void pickMeasured() {
+        open(text("pick.measured"), () -> measurements().stream().map(m -> new WhatIfPicker.Item(m.label(),
+                scenario.measured().contains(m), false, () -> toggle(m), null, null)).toList(), null);
+    }
+
+    private void toggle(Scenario.Measured m) {
+        Scenario s = scenario;
+        List<Scenario.Measured> next = new ArrayList<>(s.measured());
+        if (!next.remove(m)) next.add(m);
+        scenario = new Scenario(s.name(), s.gpuSpeed(), s.cpuSpeed(), s.width(), s.height(), s.fpsCap(), s.heapMb(),
+                next, s.tweaks());
+    }
+
+    private void pickSaved() {
+        open(text("pick.saved"), () -> {
+            List<WhatIfPicker.Item> out = new ArrayList<>();
+            for (int i = 0; i < saved.size(); i++) {
+                int at = i;
+                Scenario s = saved.get(i);
+                String name = s.name().isEmpty() ? text("scenario", i + 1) : s.name();
+                out.add(new WhatIfPicker.Item(name, s.equals(scenario), true, () -> scenario = s,
+                        () -> store(without(at)), renamed -> store(renamed(at, renamed))));
+            }
+            return out;
+        }, null);
+    }
+
+    private List<Scenario> without(int index) {
+        List<Scenario> next = new ArrayList<>(saved);
+        next.remove(index);
+        return next;
+    }
+
+    private List<Scenario> renamed(int index, String name) {
+        Scenario s = saved.get(index);
+        List<Scenario> next = new ArrayList<>(saved);
+        next.set(index, new Scenario(name, s.gpuSpeed(), s.cpuSpeed(), s.width(), s.height(), s.fpsCap(), s.heapMb(),
+                s.measured(), s.tweaks()));
+        return next;
     }
 
     private static int step(int index, int by, int size) {
@@ -332,7 +448,7 @@ public class WhatIfScreen extends Screen {
             int next = step(at, by, all.size() + 1);
             measured = next == 0 ? List.of() : List.of(all.get(next - 1));
         }
-        scenario = new Scenario(s.name(), gpu, cpu, width, height, cap, heap, measured);
+        scenario = new Scenario(s.name(), gpu, cpu, width, height, cap, heap, measured, s.tweaks());
     }
 
     // --- Actions ---
@@ -340,7 +456,7 @@ public class WhatIfScreen extends Screen {
     private boolean enabled(int button) {
         return switch (button) {
             case 1 -> writable && !scenario.equals(Scenario.NONE);
-            case 2 -> !saved.isEmpty();
+            case 2 -> writable && !saved.isEmpty();
             case 3 -> !scenario.equals(Scenario.NONE);
             case 5 -> result != null && scenario.equals(shownFor) && !scenario.equals(Scenario.NONE)
                     && result.quality() != Projector.Quality.NONE;
@@ -356,11 +472,7 @@ public class WhatIfScreen extends Screen {
             case 1 -> {
                 if (keep(scenario)) message = text("saved");
             }
-            case 2 -> {
-                loaded = Math.floorMod(loaded + 1, saved.size());
-                scenario = saved.get(loaded);
-                message = text("loaded", loaded + 1, saved.size());
-            }
+            case 2 -> pickSaved();
             case 3 -> {
                 keyboard.setClipboard(ScenarioFiles.encode(scenario));
                 message = text(scenario.measured().isEmpty() ? "copied" : "copied_without_measured");
@@ -391,6 +503,10 @@ public class WhatIfScreen extends Screen {
     private boolean keep(Scenario s) {
         List<Scenario> next = new ArrayList<>(saved);
         next.add(s);
+        return store(next);
+    }
+
+    private boolean store(List<Scenario> next) {
         try {
             ScenarioFiles.save(scenarioFile(), next);
             saved = next;
@@ -651,6 +767,11 @@ public class WhatIfScreen extends Screen {
                 }
                 if (Ui.isOver(mx, my, rowX(i) + rowW() - Ui.CONTROL_H, rowY(i), Ui.CONTROL_H, Ui.CONTROL_H)) {
                     change(i, 1);
+                    return true;
+                }
+                if (Ui.isOver(mx, my, rowX(i), rowY(i), rowW(), Ui.CONTROL_H)) {
+                    if (i < 2) pickPart(i == 0 ? "gpu" : "cpu");
+                    else if (i == 5) pickMeasured();
                     return true;
                 }
             }
