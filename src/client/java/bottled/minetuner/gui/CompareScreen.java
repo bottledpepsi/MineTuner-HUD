@@ -415,7 +415,7 @@ public class CompareScreen extends Screen {
             }
             if (!saved.isEmpty() && Ui.isOver(mx, my, innerX(), doneY(), DONE_W, Ui.CONTROL_H)) {
                 // Opens on run A.
-                Minecraft.getInstance().gui.setScreen(new WhatIfScreen(saved.get(picked[0])));
+                Minecraft.getInstance().gui.setScreen(new WhatIfScreen(saved.get(picked[0]), this));
                 return true;
             }
             if (!saved.isEmpty() && clickTabs(mx, my)) return true;

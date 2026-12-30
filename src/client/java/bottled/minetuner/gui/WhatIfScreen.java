@@ -84,6 +84,8 @@ public class WhatIfScreen extends Screen {
     }
 
     private final long openedAt = System.nanoTime();
+    /** Where Done and Escape go: the screen this was opened from. */
+    private final Screen back;
     private final List<Source> sources = new ArrayList<>();
     private int picked;
     private CompletableFuture<Data> loading;
@@ -118,12 +120,13 @@ public class WhatIfScreen extends Screen {
     private Object columnsKey;
 
     public WhatIfScreen() {
-        this(null);
+        this(null, null);
     }
 
     /** {@code start} is the run to open with, or null for the newest. */
-    public WhatIfScreen(Path start) {
+    public WhatIfScreen(Path start, Screen back) {
         super(Component.translatable("gui.minetuner.whatif.title"));
+        this.back = back;
         try {
             saved = new ArrayList<>(ScenarioFiles.load(scenarioFile()));
         } catch (IOException e) {
@@ -239,7 +242,7 @@ public class WhatIfScreen extends Screen {
 
     @Override
     public void onClose() {
-        Minecraft.getInstance().gui.setScreen(new BenchmarkGuiScreen());
+        Minecraft.getInstance().gui.setScreen(back != null ? back : new BenchmarkGuiScreen());
     }
 
     // --- Geometry ---
