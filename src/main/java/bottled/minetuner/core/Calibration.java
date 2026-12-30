@@ -66,13 +66,21 @@ public final class Calibration {
         change(changes, "shaders", a, b, w -> w.at().shaders());
         long was = Math.round(median(a, w -> w.at().entities())), is = Math.round(median(b, w -> w.at().entities()));
         if (Math.abs(is - was) > Math.max(5, was / 10)) changes.add("entities " + was + " to " + is);
+        change(changes, "particle setting", a, b, w -> w.at().extra().particleSetting());
+        change(changes, "weather", a, b, w -> w.at().extra().weather());
+        change(changes, "entity distance %", a, b, w -> 100 * w.at().extra().entityDistance());
+        change(changes, "FOV", a, b, w -> w.at().extra().fov());
+        change(changes, "GUI scale", a, b, w -> w.at().extra().guiScale());
         String text = changes.isEmpty() ? "measured change" : String.join(", ", changes);
         return text.replace("shaders 0 to 1", "shaders on").replace("shaders 1 to 0", "shaders off");
     }
 
     private static void change(List<String> changes, String name, List<Work> a, List<Work> b,
                                ToDoubleFunction<Work> value) {
-        long was = Math.round(median(a, value)), is = Math.round(median(b, value));
+        double before = median(a, value), after = median(b, value);
+        // Runs saved without this reading can't say whether it changed.
+        if (Double.isNaN(before) || Double.isNaN(after)) return;
+        long was = Math.round(before), is = Math.round(after);
         if (was != is) changes.add(name + " " + was + " to " + is);
     }
 }
