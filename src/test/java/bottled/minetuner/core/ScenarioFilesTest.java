@@ -39,7 +39,7 @@ class ScenarioFilesTest {
 
     @Test
     void codesCarrySettings() {
-        var tweaked = new Scenario("", 0, 0, 0, 0, 0, 0, List.of(), Tweaks.of(new int[]{60, 8, 5, 3, 1, 75, 90, 2, -1, 1, 50, 75, 32}));
+        var tweaked = new Scenario("", 0, 0, 0, 0, 0, 0, List.of(), Tweaks.of(new int[]{60, 8, 5, 3, 1, 75, 90, 2, -1, 1, 50, 75, 32, 40, 150, 10}));
         assertEquals(tweaked, ScenarioFiles.decode(ScenarioFiles.encode(tweaked)));
     }
 

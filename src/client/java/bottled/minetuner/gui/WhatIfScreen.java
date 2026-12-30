@@ -57,17 +57,19 @@ public class WhatIfScreen extends Screen {
             {"reset", "save", "load", "copy", "paste", "export", "measure", "live", "presets", "update"};
     private static final int PER_ROW = 5;
 
-    private static final String[] PAGES = {"hardware", "display", "world"};
-    /** Six rows to a page. A number is a {@link Tweaks} value's place; the names have handling of their own. */
+    private static final String[] PAGES = {"hardware", "display", "world", "entities"};
+    /** Up to six rows to a page. A number is a {@link Tweaks} value's place; the names have handling of their own. */
     private static final String[][] ROWS = {
             {"gpu", "cpu", "heap", "12", "measured", "11"},
-            {"resolution", "cap", "8", "6", "7", "shaders"},
-            {"1", "2", "0", "5", "3", "4"}};
+            {"resolution", "cap", "8", "6", "shaders"},
+            {"1", "2", "3", "4"},
+            {"0", "13", "14", "15", "5"}};
     /** The steps of each {@link Tweaks} value, in its order. Shaders and their cost are stepped together. */
     private static final int[][] STEPS = {
             {0, 10, 25, 50, 60, 75, 150, 200}, {0, 4, 6, 8, 10, 12, 16, 24, 32}, {0, 5, 6, 8, 10, 12},
             {0, 1, 2, 3}, {0, 1, 2, 3}, {0, 50, 75, 100, 150, 200}, {0, 50, 70, 90, 110}, {0, 1, 2, 3, 4},
-            {0, -1, 60, 75, 120, 144, 165, 240}, {}, {}, {0, 50, 67, 75, 150}, {0, 8, 16, 32, 64}};
+            {0, -1, 60, 75, 120, 144, 165, 240}, {}, {}, {0, 50, 67, 75, 150}, {0, 8, 16, 32, 64},
+            {0, 10, 25, 50, 75, 150, 200}, {0, 10, 25, 50, 75, 150, 200}, {0, 10, 25, 50, 75, 150, 200}};
     private static final int[][] SHADERS = {{0, 0}, {1, 0}, {2, 0}, {0, 50}, {0, 75}, {0, 150}, {0, 200}};
 
     private record Data(float[] frames, RunContext context, Projector.Stats stats, double totalMs) {
@@ -359,7 +361,7 @@ public class WhatIfScreen extends Screen {
             return now.isEmpty() ? text("unchanged") : text("now", now);
         }
         return switch (tweak) {
-            case 0, 5, 11 -> value + "%";
+            case 0, 5, 11, 13, 14, 15 -> value + "%";
             case 3 -> text("particles." + value);
             case 4 -> text("weather." + value);
             case 8 -> value < 0 ? text("off") : text("hertz", value);
@@ -381,7 +383,9 @@ public class WhatIfScreen extends Screen {
             case 4 -> Float.isNaN(x.weather()) ? "" : text("weather." + ((int) x.weather() + 1));
             case 5 -> Float.isNaN(x.entityDistance()) ? "" : Math.round(x.entityDistance() * 100) + "%";
             case 6 -> Float.isNaN(x.fov()) ? "" : Integer.toString(Math.round(x.fov()));
-            case 7 -> Float.isNaN(x.guiScale()) ? "" : Integer.toString(Math.round(x.guiScale()));
+            case 13 -> Float.isNaN(x.hostiles()) ? "" : Integer.toString(Math.round(x.hostiles()));
+            case 14 -> Float.isNaN(x.passives()) ? "" : Integer.toString(Math.round(x.passives()));
+            case 15 -> Float.isNaN(x.items()) ? "" : Integer.toString(Math.round(x.items()));
             case 12 -> {
                 RunContext.Meta meta = data.context().meta();
                 yield meta == null || meta.systemRamMb() <= 0 ? "" : Math.round(meta.systemRamMb() / 1024f) + " GB";
@@ -729,7 +733,7 @@ public class WhatIfScreen extends Screen {
             drawBottleneck(g);
             Ui.segmented(g, font, "whatif.page", Arrays.stream(PAGES).map(name -> text("page." + name)).toList(),
                     page, x(), pagesY(), w());
-            for (int i = 0; i < 6; i++) Ui.stepper(g, font, rowText(ROWS[page][i]), rowX(i), rowY(i), rowW());
+            for (int i = 0; i < ROWS[page].length; i++) Ui.stepper(g, font, rowText(ROWS[page][i]), rowX(i), rowY(i), rowW());
             int top = pickerY() + ROW + cardH() + 26;
             drawGraph(g, top, pagesY() - GAP - top);
         }
@@ -975,7 +979,7 @@ public class WhatIfScreen extends Screen {
                 page = Controls.segmentAt(mx, x(), w(), PAGES.length);
                 return true;
             }
-            for (int i = 0; i < 6; i++) {
+            for (int i = 0; i < ROWS[page].length; i++) {
                 if (Ui.isOver(mx, my, rowX(i), rowY(i), Ui.CONTROL_H, Ui.CONTROL_H)) {
                     change(ROWS[page][i], -1);
                     return true;

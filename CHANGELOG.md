@@ -7,7 +7,7 @@
 - The What-If graph switches between frametime, render thread load and FPS.
 - What-If names the bottleneck of the recording and of the estimate.
 - Benchmarks also record GPU temperature, clock and VRAM, CPU load, rendered sections, chunk arrivals, entity types, particles, weather, FOV, GUI scale, entity distance, particle setting, processor and system memory.
-- What-If can try render and simulation distance, entities, entity distance, particles, weather, FOV, GUI scale, VSync, shaders, render scale and system memory. Their costs are assumptions and marked rough.
+- What-If can try render and simulation distance, entities, entity distance, particles, weather, FOV, hostile, passive and item entities, VSync, shaders, render scale and system memory. Their costs are assumptions and marked rough.
 - What-If has a built-in GPU and CPU speed list based on Tom's Hardware figures, with search and an Update list button that downloads a newer one only when pressed.
 - What-If can combine measured changes, apply presets, rename and delete saved scenarios, show differences and frametime percentiles, and read off any moment on the graph.
 - Measure also reports how close the assumed costs came.

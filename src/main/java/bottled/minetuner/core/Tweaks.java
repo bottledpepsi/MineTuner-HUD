@@ -12,10 +12,11 @@ package bottled.minetuner.core;
  * @param shaders        1 off, 2 on
  * @param shaderLoad     percentage of the recorded shader pack's GPU cost, for a lighter or heavier one
  * @param renderScale    percentage of the resolution per axis the world is drawn at
+ * @param hostiles       percentage of the recorded hostile mobs; likewise {@code passives} and {@code items}
  */
 public record Tweaks(int entities, int renderDist, int simDist, int particles, int weather, int entityDistance,
                      int fov, int guiScale, int vsync, int shaders, int shaderLoad, int renderScale,
-                     int systemRamGb) {
+                     int systemRamGb, int hostiles, int passives, int items) {
 
     public static final Tweaks NONE = of(new int[0]);
 
@@ -33,23 +34,27 @@ public record Tweaks(int entities, int renderDist, int simDist, int particles, i
         shaderLoad = within(shaderLoad, 10, 400);
         renderScale = within(renderScale, 25, 200);
         systemRamGb = within(systemRamGb, 2, 1024);
+        hostiles = within(hostiles, 1, 400);
+        passives = within(passives, 1, 400);
+        items = within(items, 1, 400);
     }
 
     /** Values in declaration order; missing ones are unchanged. Codes and the screen rely on the order. */
     public static Tweaks of(int[] v) {
-        int[] a = java.util.Arrays.copyOf(v, 13);
-        return new Tweaks(a[0], a[1], a[2], a[3], a[4], a[5], a[6], a[7], a[8], a[9], a[10], a[11], a[12]);
+        int[] a = java.util.Arrays.copyOf(v, 16);
+        return new Tweaks(a[0], a[1], a[2], a[3], a[4], a[5], a[6], a[7], a[8], a[9], a[10], a[11], a[12], a[13], a[14], a[15]);
     }
 
     public int[] values() {
         return new int[]{entities, renderDist, simDist, particles, weather, entityDistance, fov, guiScale, vsync,
-                shaders, shaderLoad, renderScale, systemRamGb};
+                shaders, shaderLoad, renderScale, systemRamGb,
+                hostiles, passives, items};
     }
 
     /** True if something here rests on an assumed cost. VSync, render scale and RAM follow other rules. */
     public boolean assumed() {
         return entities > 0 || renderDist > 0 || simDist > 0 || particles > 0 || weather > 0 || entityDistance > 0
-                || fov > 0 || guiScale > 0 || shaders > 0 || shaderLoad > 0;
+                || fov > 0 || shaders > 0 || shaderLoad > 0 || hostiles > 0 || passives > 0 || items > 0;
     }
 
     /** What the CPU and GPU work of one recorded second is multiplied by. */
@@ -69,6 +74,12 @@ public record Tweaks(int entities, int renderDist, int simDist, int particles, i
             cpu *= share(crowd, entities / 100.0);
             gpu *= share(crowd / 2, entities / 100.0);
         }
+        // One kind of entity is its part of the crowd. Mobs think on the CPU; dropped items mostly just draw.
+        cpu *= kind(crowd, s.entities(), x.hostiles(), hostiles) * kind(crowd, s.entities(), x.passives(), passives)
+                * kind(crowd / 2, s.entities(), x.items(), items);
+        gpu *= kind(crowd / 2, s.entities(), x.hostiles(), hostiles)
+                * kind(crowd / 2, s.entities(), x.passives(), passives)
+                * kind(crowd / 2, s.entities(), x.items(), items);
         if (entityDistance > 0) {
             double was = Float.isNaN(x.entityDistance()) ? 1 : x.entityDistance();
             double drawn = Math.min(4, entityDistance / 100.0 / was);
@@ -94,7 +105,6 @@ public record Tweaks(int entities, int renderDist, int simDist, int particles, i
             cpu *= share(0.2, seen);
             gpu *= share(0.15, seen);
         }
-        // GUI scale draws the same elements larger; no cost worth modelling.
         boolean wasOn = s.shaders() == 1;
         if (shaders == 1 && wasOn) {
             cpu *= 0.8;
@@ -106,6 +116,11 @@ public record Tweaks(int entities, int renderDist, int simDist, int particles, i
         // The pack is taken to be most of the GPU's work while shaders are on.
         if (shaderLoad > 0 && (shaders == 2 || shaders == 0 && wasOn)) gpu *= share(0.7, shaderLoad / 100.0);
         return new double[]{cpu, gpu};
+    }
+
+    private static double kind(double crowd, int all, float count, int percent) {
+        if (percent == 0 || all <= 0 || Float.isNaN(count)) return 1;
+        return share(crowd * Math.min(1, count / all), percent / 100.0);
     }
 
     /** The factor on a whole when {@code part} of it is scaled. */

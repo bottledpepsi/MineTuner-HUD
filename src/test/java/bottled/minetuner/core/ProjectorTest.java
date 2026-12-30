@@ -64,6 +64,16 @@ class ProjectorTest {
     }
 
     @Test
+    void oneKindOfEntityCountsOnlyItsOwnShare() {
+        // 1000 entities, a fifth of them hostile.
+        var extra = RunContext.Extra.of(new float[]{1, 1, 1, 1, 1, 1, 0, 200, 800, 0});
+        var context = new RunContext(List.of(new RunContext.Second(1000, .5f, 1, 0, 0, 0, 1000, 0, 12, 8, 1920, 1080,
+                0, 0, extra)), new RunContext.Meta("card", "", 4096, 0, false));
+        var hostile = Projector.project(frames(100, 10), context, tweak(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 50));
+        assertEquals(10 * (1 - .5 * .2 * .5), hostile.frames()[0], 1e-4);
+    }
+
+    @Test
     void vsyncHoldsFramesAtTheDisplayRate() {
         var result = Projector.project(frames(100, 10), context(2, 10, .5f, .5f, 0, 0),
                 tweak(0, 0, 0, 0, 0, 0, 0, 0, 50));
