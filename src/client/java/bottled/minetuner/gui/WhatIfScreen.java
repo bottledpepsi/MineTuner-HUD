@@ -7,6 +7,7 @@ import bottled.minetuner.core.BenchmarkRuns;
 import bottled.minetuner.core.Calibration;
 import bottled.minetuner.core.Controls;
 import bottled.minetuner.core.HardwareList;
+import bottled.minetuner.core.HardwareUpdate;
 import bottled.minetuner.core.ModernPalette;
 import bottled.minetuner.core.Projector;
 import bottled.minetuner.core.RunContext;
@@ -52,7 +53,7 @@ public class WhatIfScreen extends Screen {
     private static final String[] GRAPHS = {"frametime", "cpu", "fps"};
     private static final int TABS_W = 150;
     private static final String[] BUTTONS =
-            {"reset", "save", "load", "copy", "paste", "export", "measure", "live", "presets"};
+            {"reset", "save", "load", "copy", "paste", "export", "measure", "live", "presets", "update"};
     private static final int PER_ROW = 5;
 
     private static final String[] PAGES = {"hardware", "display", "world"};
@@ -95,6 +96,7 @@ public class WhatIfScreen extends Screen {
     private static final Map<String, HardwareList.Part> CHOSEN = new HashMap<>();
     private int graph;
     private int page;
+    private CompletableFuture<String> updating;
     private Source before;
     private String message = "";
     private boolean writable = true;
@@ -119,17 +121,21 @@ public class WhatIfScreen extends Screen {
             message = text("bad_file");
             MineTunerMod.LOGGER.warn("Could not read What-If scenarios: {}", e.getMessage());
         }
-        try {
-            parts = HardwareList.combine(HardwareList.load(folder().resolve("hardware.csv")),
-                    HardwareList.load(folder().resolve("hardware-cache.csv")), HardwareList.bundled());
-        } catch (IOException e) {
-            MineTunerMod.LOGGER.warn("Could not read hardware.csv: {}", e.getMessage());
-        }
+        loadParts();
         listSources();
         for (int i = 0; i < sources.size(); i++) {
             if (start != null && start.equals(sources.get(i).path())) picked = i;
         }
         pick(picked);
+    }
+
+    private void loadParts() {
+        try {
+            parts = HardwareList.combine(HardwareList.load(folder().resolve("hardware.csv")),
+                    HardwareList.load(folder().resolve("hardware-cache.csv")), HardwareList.bundled());
+        } catch (IOException e) {
+            MineTunerMod.LOGGER.warn("Could not read the hardware list: {}", e.getMessage());
+        }
     }
 
     private void listSources() {
@@ -176,6 +182,12 @@ public class WhatIfScreen extends Screen {
 
     /** Takes in finished work and starts the next projection, so only the newest choice is computed. */
     private void update() {
+        if (updating != null && updating.isDone()) {
+            message = updating.join();
+            updating = null;
+            loadParts();
+            columnsKey = null;
+        }
         if (loading != null && loading.isDone()) {
             data = loading.join();
             loading = null;
@@ -572,6 +584,7 @@ public class WhatIfScreen extends Screen {
             case 5 -> result != null && scenario.equals(shownFor) && !scenario.equals(Scenario.NONE)
                     && result.quality() != Projector.Quality.NONE;
             case 6 -> writable && data != null && sources.get(picked).path() != null;
+            case 9 -> updating == null;
             default -> true;
         };
     }
@@ -608,8 +621,26 @@ public class WhatIfScreen extends Screen {
             }
             case 6 -> measure();
             case 7 -> live();
-            default -> pickPreset();
+            case 8 -> pickPreset();
+            default -> updateList();
         }
+    }
+
+    /** The only thing here that uses the network, and only on this press. */
+    private void updateList() {
+        Path cache = folder().resolve("hardware-cache.csv");
+        message = text("updating");
+        updating = CompletableFuture.supplyAsync(() -> {
+            try {
+                return text(HardwareUpdate.refresh(cache) ? "updated" : "up_to_date");
+            } catch (IOException e) {
+                MineTunerMod.LOGGER.warn("Could not update the hardware list: {}", e.getMessage());
+                return text("update_failed");
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                return text("update_failed");
+            }
+        });
     }
 
     private boolean keep(Scenario s) {
