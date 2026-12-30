@@ -564,6 +564,8 @@
   "gui.minetuner.whatif.card.p95": "95th ms",
   "gui.minetuner.whatif.card.p99": "99th ms",
   "gui.minetuner.whatif.card.worst": "Worst ms",
+  "gui.minetuner.whatif.cursor": "%s s: %s",
+  "gui.minetuner.whatif.cursor.est": "est. %s",
   "gui.minetuner.whatif.quality.good": "Estimate quality: good.",
   "gui.minetuner.whatif.quality.fair": "Estimate quality: fair.",
   "gui.minetuner.whatif.quality.rough": "Estimate quality: rough.",

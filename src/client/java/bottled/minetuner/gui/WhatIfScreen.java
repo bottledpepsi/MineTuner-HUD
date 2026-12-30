@@ -856,12 +856,20 @@ public class WhatIfScreen extends Screen {
         }
         String axis = graph == 1 ? text("axis.cpu")
                 : text("axis." + GRAPHS[graph], String.format(Locale.ROOT, "%.1f", peak));
+        // Under the pointer, the header reads off that moment instead of naming the graph.
+        int cursor = onGraph(g.mouseX(), g.mouseY()) && g.mouseY() >= y + 21 ? g.mouseX() - plotX : -1;
+        if (cursor >= 0 && cursor < originalColumns.length && !Float.isNaN(originalColumns[cursor])) {
+            double seconds = (from + span * cursor / plotW) / 1000;
+            axis = text("cursor", String.format(Locale.ROOT, "%.1f", seconds), at(originalColumns, cursor));
+            if (cursor < estimateColumns.length) axis += " " + text("cursor.est", at(estimateColumns, cursor));
+        }
         Ui.text(g, font, axis, plotX, y + 6, plotW - TABS_W - GAP, ModernPalette.LABEL);
         Ui.segmented(g, font, "whatif.graph", Arrays.stream(GRAPHS).map(name -> text("graph." + name)).toList(),
                 graph, tabsX(), y + 2, TABS_W);
         int top = y + 21, plotH = h - 31;
         HudShapes.plot(g, originalColumns, peak, plotX, top, plotW, plotH, ORIGINAL);
         HudShapes.plot(g, estimateColumns, peak, plotX, top, plotW, plotH, ESTIMATE);
+        if (cursor >= 0) HudShapes.roundedRect(g, plotX + cursor, top, 1, plotH, 0, ModernPalette.LABEL);
         // Where the estimate is better or worse, by more than 3%. Load has no better direction.
         if (graph != 1) {
             for (int i = 0; i < Math.min(originalColumns.length, estimateColumns.length); i++) {
@@ -893,6 +901,11 @@ public class WhatIfScreen extends Screen {
         if (graph == 1) for (int i = 0; i < out.length; i++) out[i] *= 100;
         if (graph == 2) for (int i = 0; i < out.length; i++) out[i] = 1000 / out[i];
         return out;
+    }
+
+    private String at(float[] columns, int i) {
+        if (Float.isNaN(columns[i])) return "-";
+        return String.format(Locale.ROOT, "%.1f", columns[i]) + (graph == 0 ? " ms" : graph == 1 ? "%" : " FPS");
     }
 
     private int tabsX() {
