@@ -267,7 +267,7 @@ public class WhatIfScreen extends Screen {
     }
 
     private int rowsY() {
-        return buttonsY() - ROW * 2;
+        return buttonsY() - ROW * ((6 + columns() - 1) / columns());
     }
 
     private int pagesY() {
@@ -287,16 +287,21 @@ public class WhatIfScreen extends Screen {
         return (w() + GAP) / BUTTONS.length - GAP;
     }
 
+    /** Two on a narrow window, so the values can still be read. */
+    private int columns() {
+        return w() < 360 ? 2 : 3;
+    }
+
     private int rowX(int i) {
-        return x() + (i % 3) * (w() + GAP) / 3;
+        return x() + (i % columns()) * (w() + GAP) / columns();
     }
 
     private int rowY(int i) {
-        return rowsY() + i / 3 * ROW;
+        return rowsY() + i / columns() * ROW;
     }
 
     private int rowW() {
-        return (w() + GAP) / 3 - GAP;
+        return (w() + GAP) / columns() - GAP;
     }
 
     // --- Choices ---
@@ -800,12 +805,18 @@ public class WhatIfScreen extends Screen {
             Ui.centered(g, font, text("none"), width / 2, pickerY() + 4, w(), ModernPalette.LABEL);
         } else {
             drawPicker(g, mx, my);
-            drawCards(g);
+            drawCards(g, mx, my);
             drawQuality(g);
             drawBottleneck(g);
             Ui.segmented(g, font, "whatif.page", Arrays.stream(PAGES).map(name -> text("page." + name)).toList(),
                     page, x(), pagesY(), w());
-            for (int i = 0; i < ROWS[page].length; i++) Ui.stepper(g, font, rowText(ROWS[page][i]), rowX(i), rowY(i), rowW());
+            for (int i = 0; i < ROWS[page].length; i++) {
+                String row = ROWS[page][i];
+                // What is still as recorded stays grey, so the changes stand out.
+                boolean changed = !without(scenario, row).equals(scenario);
+                Ui.stepper(g, font, rowText(row), rowX(i), rowY(i), rowW(),
+                        changed ? ModernPalette.VALUE : ModernPalette.LABEL, mx, my);
+            }
             int top = pickerY() + ROW + cardH() + 26;
             drawGraph(g, top, pagesY() - GAP - top);
         }
@@ -833,7 +844,7 @@ public class WhatIfScreen extends Screen {
         Ui.centered(g, font, label, x() + w() / 2, y + 4, w() - 44, ModernPalette.VALUE);
     }
 
-    private void drawCards(GuiGraphicsExtractor g) {
+    private void drawCards(GuiGraphicsExtractor g, int mx, int my) {
         int y = pickerY() + ROW, cardW = (w() - GAP * 3) / 4;
         String[] names = times ? new String[]{"median", "p95", "p99", "worst"}
                 : new String[]{"avg_fps", "one_pct_low", "point_one_pct_low", "stutters"};
@@ -844,9 +855,10 @@ public class WhatIfScreen extends Screen {
             originalTimes = Projector.percentiles(data.frames());
             estimatedTimes = estimated ? Projector.percentiles(result.frames()) : null;
         }
+        boolean hovered = Ui.isOver(mx, my, x(), y, w(), cardH()); // a press flips all four
         for (int i = 0; i < 4; i++) {
             int left = x() + i * (cardW + GAP);
-            Ui.surface(g, left, y, cardW, cardH(), false, false);
+            Ui.surface(g, left, y, cardW, cardH(), false, hovered);
             Ui.text(g, font, text("card." + names[i]), left + 4, y + 3, cardW - 8, ModernPalette.LABEL);
             if (data == null) continue;
             float was = number(data.stats(), originalTimes, i);

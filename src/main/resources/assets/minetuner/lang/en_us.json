@@ -511,7 +511,7 @@
   "gui.minetuner.whatif.no_match": "Nothing matches.",
   "gui.minetuner.whatif.rename": "Rename",
   "gui.minetuner.whatif.delete": "Delete",
-  "gui.minetuner.whatif.now": "%s now",
+  "gui.minetuner.whatif.now": "%s",
   "gui.minetuner.whatif.mine": "Mine is closest to %s",
   "gui.minetuner.whatif.part": "%s (%sx)",
   "gui.minetuner.whatif.pick.gpu": "Graphics card",

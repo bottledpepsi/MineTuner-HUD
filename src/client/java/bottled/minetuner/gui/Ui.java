@@ -191,10 +191,19 @@ final class Ui {
     }
 
     static void stepper(GuiGraphicsExtractor g, Font font, String value, int x, int y, int w) {
+        stepper(g, font, value, x, y, w, ModernPalette.VALUE, -1, -1);
+    }
+
+    /** {@code color} is the value's; the end under the pointer lights up. */
+    static void stepper(GuiGraphicsExtractor g, Font font, String value, int x, int y, int w, int color,
+                        int mx, int my) {
         surface(g, x, y, w, CONTROL_H, false, false);
+        if (isOver(mx, my, x, y, CONTROL_H, CONTROL_H)) surface(g, x, y, CONTROL_H, CONTROL_H, false, true);
+        int plus = x + w - CONTROL_H;
+        if (isOver(mx, my, plus, y, CONTROL_H, CONTROL_H)) surface(g, plus, y, CONTROL_H, CONTROL_H, false, true);
         centered(g, font, "\u2212", x + CONTROL_H / 2, y + 4, CONTROL_H, ModernPalette.VALUE);
         centered(g, font, "+", x + w - CONTROL_H / 2, y + 4, CONTROL_H, ModernPalette.VALUE);
-        centered(g, font, value, x + w / 2, y + 4, w - CONTROL_H * 2, ModernPalette.VALUE);
+        centered(g, font, value, x + w / 2, y + 4, w - CONTROL_H * 2, color);
     }
 
     /** One vertical line: this can be picked up. */
