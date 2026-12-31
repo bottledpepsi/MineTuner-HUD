@@ -92,6 +92,7 @@ final class SidePanel {
         searching = false;
         if (found == null) return; // whatever is on screen stays while it leaves
         shown = found;
+        flippedAt.remove("list.visible");
         look.reset();
         templates.reset();
         closeStats();
@@ -132,7 +133,16 @@ final class SidePanel {
     }
 
     private boolean onName(int mx, int my) {
-        return Ui.isOver(mx, my, innerX(), nameY(), innerW(), Ui.CONTROL_H);
+        return Ui.isOver(mx, my, innerX(), nameY(), nameW(), Ui.CONTROL_H);
+    }
+
+    /** The name leaves room for the list's switch on its right. */
+    private static int nameW() {
+        return innerW() - Ui.TOGGLE_W - GAP;
+    }
+
+    private int listToggleX() {
+        return innerX() + innerW() - Ui.TOGGLE_W;
     }
 
     // --- Geometry, shared by drawing and hit testing ---
@@ -360,14 +370,15 @@ final class SidePanel {
     private void renderHeader(GuiGraphicsExtractor g, Font font, int mx, int my,
                               MineTunerConfig.StatListConfig list) {
         int x = innerX();
-        int nameX = x, nameW = innerW();
+        int nameX = x, nameW = nameW();
         if (NAME.equals(editId)) {
             Ui.field(g, font, edit, true, "", nameX, nameY(), nameW);
         } else {
             if (onName(mx, my)) Ui.surface(g, nameX, nameY(), nameW, Ui.CONTROL_H, false, false);
-            Ui.centered(g, font, list.displayName(), x + innerW() / 2, nameY() + 4, nameW - 8,
-                    ModernPalette.VALUE);
+            Ui.text(g, font, list.displayName(), nameX + 4, nameY() + 4, nameW - 8,
+                    list.visible ? ModernPalette.VALUE : ModernPalette.LABEL);
         }
+        renderToggle(g, "list.visible", listToggleX(), nameY(), list.visible);
 
         if (deleteArmed && System.nanoTime() - deleteArmedAt > CONFIRM_NANOS) deleteArmed = false;
         String[] actions = {"copy", deleteArmed ? "confirm" : "delete"};
@@ -599,6 +610,10 @@ final class SidePanel {
                 startEditing(NAME, list.displayName(), NAME_MAX, typed -> {
                     if (!typed.isBlank()) list.name = typed.trim();
                 });
+            } else if (mx >= listToggleX()) {
+                list.visible = !list.visible;
+                flippedAt.put("list.visible", System.nanoTime());
+                config.requestSave();
             }
         } else if (my >= actionsY() && my < actionsY() + Ui.CONTROL_H) {
             clickAction(mx, config, list);

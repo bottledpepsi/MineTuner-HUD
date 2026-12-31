@@ -10,6 +10,7 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.CharacterEvent;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.client.resources.language.I18n;
 import net.minecraft.network.chat.Component;
 
 import java.util.List;
@@ -71,6 +72,11 @@ public class MineTunerGuiScreen extends Screen implements TextKeys.Clipboard {
         return config.overlayEnabled ? config.lists : List.of();
     }
 
+    /** The key of the tag for a list the HUD is leaving out, or null if it shows. */
+    private static String whyHidden(MineTunerConfig.StatListConfig list) {
+        return list.visible ? null : "gui.minetuner.list.off";
+    }
+
     @Override
     public void extractRenderState(GuiGraphicsExtractor g) {
         int mx = g.mouseX();
@@ -88,6 +94,12 @@ public class MineTunerGuiScreen extends Screen implements TextKeys.Clipboard {
             boolean isBeingDragged = dragging && lc.id == draggingListId;
             ListPreviewRenderer.drawList(g, font, lc, mx, my, isBeingDragged, dragLiveX, dragLiveY,
                     width, height);
+            String why = whyHidden(lc);
+            if (why != null) {
+                int[] b = getListBounds(lc);
+                int bx = isBeingDragged ? dragLiveX : b[0], by = isBeingDragged ? dragLiveY : b[1];
+                Ui.tag(g, font, I18n.get(why), bx, by, b[2], b[3], width);
+            }
         }
         // Out of the way while a list is being moved.
         sidePanel.render(g, font, mx, my, width, height, dragging && dragMoved);

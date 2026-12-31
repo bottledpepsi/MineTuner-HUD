@@ -23,6 +23,7 @@
 - First-run presets (Minimal, PvP, Builder, Performance), offered when you first enter a world. Existing configs are not offered one and keep their lists.
 - Modern style: a rounded dark card with Inter text (SIL OFL 1.1), white values with orange or red only for problems, and smooth graphs. It is laid out in screen pixels, with its own HUD size setting.
 - Style setting per list. New lists are Modern; existing lists stay on Legacy.
+- Each list has its own on/off switch beside its name in the editor. Lists that are off stay editable there.
 
 ### Fixed
 - Modern lists have a text shadow you can see, and no longer read the saved text size.

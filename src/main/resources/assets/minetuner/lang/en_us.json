@@ -615,5 +615,6 @@
   "gui.minetuner.whatif.measured": "Measured: %s. Choose it in the Measured row.",
   "gui.minetuner.whatif.measure_too_short": "Both runs need 10 seconds of load data.",
   "gui.minetuner.whatif.measure_different_setup": "Both runs need the same graphics card and resolution.",
-  "gui.minetuner.whatif.live_on": "Live buffer on. Play, then choose More, Freeze."
+  "gui.minetuner.whatif.live_on": "Live buffer on. Play, then choose More, Freeze.",
+  "gui.minetuner.list.off": "Off"
 }

@@ -338,7 +338,7 @@ public class MineTunerConfig {
 
     private static final int MAX_SHARED_LISTS = 16;
     private static final List<String> NOT_SHARED =
-            List.of("name", "anchorCorner", "anchorFracX", "anchorFracY", "snapX", "snapY");
+            List.of("name", "visible", "anchorCorner", "anchorFracX", "anchorFracY", "snapX", "snapY");
 
     /** Lists as text for a chat message: each list's differences from a new one. */
     public String shareCode(List<StatListConfig> shared) {
@@ -1038,6 +1038,8 @@ public class MineTunerConfig {
          * User-visible name shown in the GUI.
          */
         public String name;
+        /** The list's own on/off switch. Missing from older configs, which leaves it on. */
+        public boolean visible = true;
 
         // Per-stat enabled flags, display order, and individual settings.
         public Map<String, Boolean> statEnabled = defaultEnabledMap();
