@@ -110,6 +110,10 @@ public final class StatRegistry {
         register(new ValueStat(MineTunerConfig.Stat.STACK_SIZE));
         register(new ValueStat(MineTunerConfig.Stat.EMPTY_SLOTS));
         register(new ValueStat(MineTunerConfig.Stat.COOLDOWNS));
+        register(new ValueStat(MineTunerConfig.Stat.CLOCK));
+        register(new ValueStat(MineTunerConfig.Stat.GAME_TIME));
+        register(new ValueStat(MineTunerConfig.Stat.DAY));
+        register(new ValueStat(MineTunerConfig.Stat.SESSION));
     }
 
     private StatRegistry() {

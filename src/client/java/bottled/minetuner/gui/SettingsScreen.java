@@ -74,6 +74,9 @@ public class SettingsScreen extends Screen implements TextKeys.Clipboard {
                 () -> config.stutterDetector = !config.stutterDetector));
         rows.add(new Row("theme", text("settings.default_theme"), new Row.Segmented(
                 List.of(config.resolveDefaultTheme().name), 0, i -> nextDefaultTheme(config))));
+        rows.add(new Row("clock", text("stats.clock_style"), new Row.Segmented(
+                List.of(text("stats.clock_24"), text("stats.clock_12")), config.twelveHourClock ? 1 : 0,
+                i -> config.twelveHourClock = i == 1)));
         addSensors(rows, config);
         return rows;
     }

@@ -60,7 +60,7 @@ public class MineTunerConfig {
     private static final List<String> GLOBAL_KEYS = List.of("overlayEnabled", "vanillaFont", "reduceMotion",
             "stutterDetector", "hudScale", "defaultThemeName", "gpuSource", "gpuName",
             "hardwareSensorsEnabled", "hardwareSensorBaseUrl",
-            "hardwareSensorPollIntervalMs", "hardwareSensorRequestTimeoutMs");
+            "hardwareSensorPollIntervalMs", "hardwareSensorRequestTimeoutMs", "twelveHourClock");
     /** Marks a lists file whose global settings are newer than the global file's. */
     private static final String GLOBAL_NEWER = "globalSettingsNewer";
     public int nextId = 1;
@@ -103,6 +103,9 @@ public class MineTunerConfig {
     public volatile String gpuName = "";
     /** Enables LibreHardwareMonitor, which in AUTO fills what OSHI can't read. */
     public volatile boolean hardwareSensorsEnabled = false;
+
+    /** How the clock stats read. */
+    public boolean twelveHourClock = false;
 
     /** Size of Modern lists, 0.75 to 2; snaps to quarter steps. */
     public float hudScale = 1.0f;
@@ -150,7 +153,7 @@ public class MineTunerConfig {
             case HEALTH, HUNGER, SATURATION, ARMOR, AIR, XP_LEVEL, XP_PROGRESS, GAME_MODE, SELECTED_SLOT, HELD_ITEM,
                  SPEED, VERTICAL_SPEED, MOVING -> StatCategory.PLAYER;
             case ENTITIES, CHUNKS, BIOME, DIMENSION, WEATHER, DIFFICULTY, LIGHT_LEVEL, SKY_LIGHT, BLOCK_LIGHT,
-                 CAN_SEE_SKY, LOOKING_AT -> StatCategory.WORLD;
+                 CAN_SEE_SKY, LOOKING_AT, CLOCK, GAME_TIME, DAY, SESSION -> StatCategory.WORLD;
             case COORDS, X, Y, Z, FACING, YAW, PITCH, CHUNK_POS, DISTANCE_FROM_SPAWN -> StatCategory.POSITION;
             case RENDER_DIST, SIM_DIST, SERVER_VIEW, RESOLUTION, SHADERS, MODS,
                  MC_VERSION, LOADER, JAVA, OS -> StatCategory.PERFORMANCE;
@@ -801,7 +804,8 @@ public class MineTunerConfig {
         MC_VERSION, LOADER, JAVA, OS, SPRINTING, SNEAKING,
         MOVE_STATE, VEHICLE, MOUNT_HP, ATTACK_CD, BREAK_PROGRESS, ABSORPTION,
         XP_NEXT, XP_TOTAL, EFFECTS, DEATHS_SESSION, DURABILITY, ARMOR_DUR,
-        OFFHAND, STACK_SIZE, EMPTY_SLOTS, COOLDOWNS;
+        OFFHAND, STACK_SIZE, EMPTY_SLOTS, COOLDOWNS,
+        CLOCK, GAME_TIME, DAY, SESSION;
 
         private static final Map<String, Stat> BY_NAME = new HashMap<>();
 

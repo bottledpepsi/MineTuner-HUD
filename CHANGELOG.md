@@ -25,6 +25,7 @@
 - Style setting per list. New lists are Modern; existing lists stay on Legacy.
 - Each list has its own on/off switch beside its name in the editor. Lists that are off stay editable there.
 - Smart Lists: the new Smart tab shows a list only in a chosen dimension, in multiplayer, while holding a tool, or while FPS is below a number you type. Require all or any. Lists currently hidden this way are marked in the editor.
+- Time stats: a real-world clock and the in-game time (12 or 24-hour), the in-game day, and how long you have been in the current world or server. Share codes holding them need this version or newer.
 
 ### Fixed
 - Modern lists have a text shadow you can see, and no longer read the saved text size.

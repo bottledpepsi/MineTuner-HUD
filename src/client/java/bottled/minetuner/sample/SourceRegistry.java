@@ -25,7 +25,8 @@ public final class SourceRegistry {
             new FastMetricsSource(),         // memory + history push.
             new EnvironmentInfoSource(),     // THROTTLED. settings, versions, mods.
             new PlayerStateSource(),         // movement, mount, XP, effects.
-            new ItemSource()                // inventory.
+            new ItemSource(),               // inventory.
+            new TimeSource()                // clocks, day, session length.
             // Server tick rate is EVENT_PUSHED by ClientPacketListenerMixin#minetuner$onTickingState,
             // not driven from here — not registered as an instance, since its sample() would
             // never be called under an EVENT_PUSHED cadence. Listed here only for discoverability.

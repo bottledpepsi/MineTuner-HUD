@@ -155,6 +155,11 @@ final class StatList {
             rows.add(sub("decimals", "decimals", new Row.Stepper(Integer.toString(settings.decimals),
                     by -> settings.decimals = Math.max(0, Math.min(MAX_DECIMALS, settings.decimals + by)), null)));
         }
+        if (stat == MineTunerConfig.Stat.CLOCK || stat == MineTunerConfig.Stat.GAME_TIME) {
+            MineTunerConfig config = MineTunerConfig.getInstance();
+            rows.add(sub("hours", "clock_style", new Row.Segmented(texts("clock_24", "clock_12"),
+                    config.twelveHourClock ? 1 : 0, i -> config.twelveHourClock = i == 1)));
+        }
         if (definition.supportsGraph()) {
             rows.add(sub("graph", "graph", new Row.Toggle(settings.renderAsGraph,
                     () -> settings.renderAsGraph = !settings.renderAsGraph)));

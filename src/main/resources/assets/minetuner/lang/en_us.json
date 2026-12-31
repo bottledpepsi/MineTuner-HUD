@@ -634,5 +634,20 @@
   "gui.minetuner.smart.always": "Nothing set: always shows.",
   "gui.minetuner.smart.waiting": "Checked once in a world.",
   "gui.minetuner.smart.showing": "Showing right now.",
-  "gui.minetuner.smart.hidden": "Hidden right now."
+  "gui.minetuner.smart.hidden": "Hidden right now.",
+  "stat.minetuner.clock": "Clock",
+  "minetuner.stat.clock": "Time: %s",
+  "minetuner.label.clock": "Time",
+  "stat.minetuner.game_time": "In-game time",
+  "minetuner.stat.game_time": "Game time: %s",
+  "minetuner.label.game_time": "Game time",
+  "stat.minetuner.day": "In-game day",
+  "minetuner.stat.day": "Day: %s",
+  "minetuner.label.day": "Day",
+  "stat.minetuner.session": "Session length",
+  "minetuner.stat.session": "Session: %s",
+  "minetuner.label.session": "Session",
+  "gui.minetuner.stats.clock_style": "Clock",
+  "gui.minetuner.stats.clock_24": "24-hour",
+  "gui.minetuner.stats.clock_12": "12-hour"
 }

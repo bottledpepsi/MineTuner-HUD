@@ -47,7 +47,8 @@ public final class ShareCode {
             + "RENDER_DIST SIM_DIST SERVER_VIEW RESOLUTION SHADERS MODS MC_VERSION LOADER JAVA OS "
             + "SPRINTING SNEAKING MOVE_STATE VEHICLE MOUNT_HP ATTACK_CD BREAK_PROGRESS "
             + "ABSORPTION XP_NEXT XP_TOTAL EFFECTS DEATHS_SESSION "
-            + "DURABILITY ARMOR_DUR OFFHAND STACK_SIZE EMPTY_SLOTS COOLDOWNS")
+            + "DURABILITY ARMOR_DUR OFFHAND STACK_SIZE EMPTY_SLOTS COOLDOWNS "
+            + "CLOCK GAME_TIME DAY SESSION")
             .split(" "));
     private static final Map<String, Integer> STAT_NUMBERS = IntStream.range(0, STATS.size()).boxed()
             .collect(Collectors.toUnmodifiableMap(STATS::get, i -> i));

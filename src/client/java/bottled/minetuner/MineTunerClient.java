@@ -1,5 +1,6 @@
 package bottled.minetuner;
 
+import bottled.minetuner.sample.sources.TimeSource;
 import bottled.minetuner.benchmark.BenchmarkSession;
 import bottled.minetuner.benchmark.ContextRecorder;
 import bottled.minetuner.command.MineTunerCommand;
@@ -142,6 +143,7 @@ public class MineTunerClient implements ClientModInitializer {
         // vs "server" distinction to make here.
         ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> {
             StutterMonitor.reset();
+            TimeSource.joined();
             MineTunerDataHolder.resetSessionFpsStats();
             MineTunerDataHolder.resetPercentileLowFps();
         });
@@ -149,6 +151,7 @@ public class MineTunerClient implements ClientModInitializer {
             MineTunerDataHolder.resetSessionFpsStats();
             MineTunerDataHolder.resetPercentileLowFps();
             MineTunerDataHolder.resetConnectionStats();
+            TimeSource.left();
             // Don't lose a debounced edit because the user left the world right after it.
             MineTunerConfig.getInstance().flushSave();
         });
