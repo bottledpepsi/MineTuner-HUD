@@ -20,6 +20,11 @@ public final class TimeSource implements StatSource {
     private static final Set<Stat> FEEDS = Collections.unmodifiableSet(EnumSet.of(
             Stat.CLOCK, Stat.GAME_TIME, Stat.DAY, Stat.SESSION));
 
+    // The texts last built, so a tick builds one only when what it shows has changed.
+    private long minute = -1, gameMinute = -1, session = -1;
+    private boolean clockTwelve, gameTwelve;
+    private String clockText, gameText, sessionText;
+
     /** When the current world or server was joined, from System.nanoTime; 0 outside one. */
     private static long joinedAt;
 
@@ -50,9 +55,21 @@ public final class TimeSource implements StatSource {
     public void sample(SamplingContext ctx) {
         boolean twelve = MineTunerConfig.getInstance().twelveHourClock;
         LocalTime now = LocalTime.now();
-        put(Stat.CLOCK, TimeText.clock(now.getHour(), now.getMinute(), twelve));
-        put(Stat.SESSION, joinedAt == 0 ? null
-                : TimeText.duration((System.nanoTime() - joinedAt) / 1_000_000_000L));
+        long nowMinute = now.getHour() * 60L + now.getMinute();
+        if (nowMinute != minute || twelve != clockTwelve) {
+            minute = nowMinute;
+            clockTwelve = twelve;
+            clockText = TimeText.clock(now.getHour(), now.getMinute(), twelve);
+        }
+        put(Stat.CLOCK, clockText);
+
+        long seconds = joinedAt == 0 ? -1 : (System.nanoTime() - joinedAt) / 1_000_000_000L;
+        if (seconds != session) {
+            session = seconds;
+            sessionText = seconds < 0 ? null : TimeText.duration(seconds);
+        }
+        put(Stat.SESSION, sessionText);
+
         var level = ctx.level();
         if (level == null) {
             put(Stat.GAME_TIME, null);
@@ -60,7 +77,14 @@ public final class TimeSource implements StatSource {
             return;
         }
         long ticks = level.getOverworldClockTime();
-        put(Stat.GAME_TIME, TimeText.gameClock(ticks, twelve));
+        // A world minute is under 17 ticks: most ticks change the clock, but not every one.
+        long worldMinute = TimeText.gameMinute(ticks);
+        if (worldMinute != gameMinute || twelve != gameTwelve) {
+            gameMinute = worldMinute;
+            gameTwelve = twelve;
+            gameText = TimeText.gameClock(ticks, twelve);
+        }
+        put(Stat.GAME_TIME, gameText);
         put(Stat.DAY, TimeText.day(ticks));
     }
 }

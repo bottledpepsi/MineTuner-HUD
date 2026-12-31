@@ -30,4 +30,11 @@ class TimeTextTest {
         assertEquals("1:02:05", TimeText.duration(3725));
         assertEquals("0:00", TimeText.duration(-3));
     }
+
+    @Test
+    void countsWorldMinutesFromMidnight() {
+        org.junit.jupiter.api.Assertions.assertEquals(6 * 60, TimeText.gameMinute(0));
+        org.junit.jupiter.api.Assertions.assertEquals(0, TimeText.gameMinute(18_000));
+        org.junit.jupiter.api.Assertions.assertEquals(6 * 60 + 30, TimeText.gameMinute(24_500));
+    }
 }

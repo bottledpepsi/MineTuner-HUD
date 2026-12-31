@@ -78,6 +78,9 @@ public class SettingsScreen extends Screen implements TextKeys.Clipboard {
         rows.add(new Row("clock", text("stats.clock_style"), new Row.Segmented(
                 List.of(text("stats.clock_24"), text("stats.clock_12")), config.twelveHourClock ? 1 : 0,
                 i -> config.twelveHourClock = i == 1)));
+        var time = java.time.LocalTime.now();
+        rows.add(Row.info("clockNow", I18n.get("gui.minetuner.stats.clock_now",
+                bottled.minetuner.core.TimeText.clock(time.getHour(), time.getMinute(), config.twelveHourClock)), false));
         addSensors(rows, config);
         addAlerts(rows, config);
         return rows;

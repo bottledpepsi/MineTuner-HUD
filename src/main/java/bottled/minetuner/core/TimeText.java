@@ -20,8 +20,14 @@ public final class TimeText {
 
     /** The time on the world's clock, where tick 0 is six in the morning. */
     public static String gameClock(long ticks, boolean twelveHour) {
+        int minute = gameMinute(ticks);
+        return clock(minute / 60, minute % 60, twelveHour);
+    }
+
+    /** Minutes past midnight on the world's clock. */
+    public static int gameMinute(long ticks) {
         long t = Math.floorMod(ticks + 6_000, DAY_TICKS);
-        return clock((int) (t / 1_000), (int) (t % 1_000 * 60 / 1_000), twelveHour);
+        return (int) (t / 1_000 * 60 + t % 1_000 * 60 / 1_000);
     }
 
     /** Whole days gone by, counted as the debug screen counts them: the first day is 0. */

@@ -694,5 +694,6 @@
   "gui.minetuner.smart.why.multiplayer": "Hidden: this is singleplayer.",
   "gui.minetuner.smart.why.tool": "Hidden: no tool in your hand.",
   "gui.minetuner.smart.why.fps": "Hidden: FPS isn't below %s.",
-  "gui.minetuner.smart.why.any": "Hidden: none of these is true."
+  "gui.minetuner.smart.why.any": "Hidden: none of these is true.",
+  "gui.minetuner.stats.clock_now": "Your clock now: %s"
 }
