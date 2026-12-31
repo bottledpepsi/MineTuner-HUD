@@ -1,5 +1,10 @@
 package bottled.minetuner.gui;
 
+import net.minecraft.client.input.KeyEvent;
+import net.minecraft.client.input.CharacterEvent;
+import bottled.minetuner.core.Keys;
+import bottled.minetuner.core.EditBuffer;
+import bottled.minetuner.core.BenchmarkTimer;
 import bottled.minetuner.benchmark.BenchmarkSession;
 import bottled.minetuner.core.BenchmarkRuns;
 import bottled.minetuner.core.Controls;
@@ -19,12 +24,17 @@ import java.util.List;
 import java.util.Locale;
 
 /** Record a run, stop, save and compare, with each number explained. */
-public class BenchmarkGuiScreen extends Screen {
+public class BenchmarkGuiScreen extends Screen implements TextKeys.Clipboard {
 
     private static final int MARGIN = 8, PADDING = Ui.PADDING, MAX_W = 420, GAP = 4, DONE_W = 80, TILE_H = 24, SCALE_W = 42;
     private static final long MESSAGE_MS = 4000;
     private static final int FRAMETIME = 0;
     private static final String[] GRAPHS = {"frametime", "cpu", "gpu"};
+    private static final int LIMIT_W = 56, LIMIT_DIGITS = 6;
+    /** What was last typed as the time limit, kept for as long as the game runs. */
+    private static String typedLimit = "";
+    private final EditBuffer limit = new EditBuffer(LIMIT_DIGITS, typedLimit);
+    private boolean typing;
 
     private int graph = FRAMETIME;
     private boolean awaitingSave;
@@ -87,6 +97,14 @@ public class BenchmarkGuiScreen extends Screen {
         return height - MARGIN - PADDING - Ui.CONTROL_H;
     }
 
+    private int limitX() {
+        return innerX() + innerW() - LIMIT_W;
+    }
+
+    private static int limitY() {
+        return MARGIN + PADDING - 4;
+    }
+
     // --- Drawing ---
 
     @Override
@@ -98,7 +116,12 @@ public class BenchmarkGuiScreen extends Screen {
         Ui.card(g, innerX() - PADDING, MARGIN, cardW(), height - MARGIN * 2);
         int x = innerX(), w = innerW();
         BenchmarkSession.State state = BenchmarkSession.state();
-        Ui.text(g, font, I18n.get("gui.minetuner.benchmark.title"), x, MARGIN + PADDING, w, ModernPalette.VALUE);
+        String limitLabel = I18n.get("gui.minetuner.benchmark.limit");
+        int labelW = bottled.minetuner.hud.HudText.width(font, limitLabel);
+        Ui.text(g, font, I18n.get("gui.minetuner.benchmark.title"), x, MARGIN + PADDING,
+                w - LIMIT_W - labelW - GAP * 3, ModernPalette.VALUE);
+        Ui.text(g, font, limitLabel, limitX() - GAP - labelW, MARGIN + PADDING, labelW, ModernPalette.LABEL);
+        Ui.field(g, font, limit, typing, I18n.get("gui.minetuner.benchmark.limit_off"), limitX(), limitY(), LIMIT_W);
         drawStatus(g, state, x, MARGIN + PADDING + 12, w);
         drawButtons(g, mx, my, state);
         if (state == BenchmarkSession.State.STOPPED) {
@@ -119,21 +142,33 @@ public class BenchmarkGuiScreen extends Screen {
         pickUpSaveResult();
         String text;
         int color = ModernPalette.LABEL;
-        if (BenchmarkSession.saveState() == BenchmarkSession.SaveState.SAVING) {
+        int seconds = BenchmarkTimer.parse(limit.toString());
+        if (state != BenchmarkSession.State.RECORDING && seconds < 0) {
+            text = seconds == BenchmarkTimer.TOO_LONG
+                    ? I18n.get("gui.minetuner.benchmark.limit_too_long", BenchmarkTimer.MAX_SECONDS)
+                    : I18n.get("gui.minetuner.benchmark.limit_invalid");
+            color = ModernPalette.BAD;
+        } else if (BenchmarkSession.saveState() == BenchmarkSession.SaveState.SAVING) {
             text = I18n.get("gui.minetuner.benchmark.saving");
         } else if (message != null && System.currentTimeMillis() - messageAt < MESSAGE_MS) {
             text = message;
             color = ModernPalette.VALUE;
         } else if (state == BenchmarkSession.State.RECORDING) {
-            text = I18n.get("gui.minetuner.benchmark.status.recording",
-                    duration(BenchmarkSession.elapsedNanos()), BenchmarkSession.liveSampleCount());
+            int timed = BenchmarkSession.limitSeconds();
+            text = timed > 0
+                    ? I18n.get("gui.minetuner.benchmark.status.timed",
+                            BenchmarkTimer.remaining(BenchmarkSession.elapsedNanos(), timed),
+                            BenchmarkSession.liveSampleCount())
+                    : I18n.get("gui.minetuner.benchmark.status.recording",
+                            duration(BenchmarkSession.elapsedNanos()), BenchmarkSession.liveSampleCount());
             color = ModernPalette.BAD;
         } else if (state == BenchmarkSession.State.STOPPED) {
             text = I18n.get(BenchmarkSession.wasAutoStopped() ? "gui.minetuner.benchmark.status.limit"
                             : "gui.minetuner.benchmark.status.stopped",
                     duration(BenchmarkSession.finalDurationNanos()), BenchmarkSession.finalSampleCount());
         } else {
-            text = I18n.get("gui.minetuner.benchmark.status.idle");
+            text = seconds > 0 ? I18n.get("gui.minetuner.benchmark.status.idle_timed", seconds)
+                    : I18n.get("gui.minetuner.benchmark.status.idle");
         }
         Ui.text(g, font, text, x, y, w, color);
     }
@@ -300,6 +335,11 @@ public class BenchmarkGuiScreen extends Screen {
         if (event.button() != InputConstants.MOUSE_BUTTON_LEFT) return super.mouseClicked(event, doubleClick);
         int mx = (int) event.x();
         int my = (int) event.y();
+        typing = Ui.isOver(mx, my, limitX(), limitY(), LIMIT_W, Ui.CONTROL_H);
+        if (typing) {
+            limit.selectAll();
+            return true;
+        }
         if (Ui.isOver(mx, my, doneX(), doneY(), DONE_W, Ui.CONTROL_H)) {
             onClose();
             return true;
@@ -318,9 +358,38 @@ public class BenchmarkGuiScreen extends Screen {
         return super.mouseClicked(event, doubleClick);
     }
 
+    @Override
+    public boolean keyPressed(KeyEvent event) {
+        if (!typing) return super.keyPressed(event);
+        if (event.key() == Keys.ESCAPE || Keys.isEnter(event.key())) typing = false;
+        else TextKeys.handle(limit, event, this);
+        typedLimit = limit.toString();
+        return true;
+    }
+
+    @Override
+    public boolean charTyped(CharacterEvent event) {
+        if (!typing) return super.charTyped(event);
+        limit.appendCodePoint(event.codepoint());
+        typedLimit = limit.toString();
+        return true;
+    }
+
+    @Override
+    public String readClipboard() {
+        return Minecraft.getInstance().keyboardHandler.getClipboard();
+    }
+
+    @Override
+    public void writeClipboard(String text) {
+        Minecraft.getInstance().keyboardHandler.setClipboard(text);
+    }
+
     private void press(int button) {
         if (button == 0) {
-            BenchmarkSession.start();
+            int seconds = BenchmarkTimer.parse(limit.toString());
+            if (seconds < 0) return; // the status line already says why
+            BenchmarkSession.start(seconds);
             message = null;
             awaitingSave = false;
         } else if (button == 1) {

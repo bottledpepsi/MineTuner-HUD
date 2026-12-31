@@ -192,6 +192,9 @@ public class MineTunerClient implements ClientModInitializer {
             // lows keep updating while the overlay is hidden, F3 is open or a screen is up.
             SamplingDriver.instance().sampleTick();
             SmartLists.tick(client);
+            if (BenchmarkSession.tick() && client.gui != null) {
+                client.gui.hud.setOverlayMessage(Component.translatable("minetuner.benchmark.time_up"), false);
+            }
             // Offered once in a world, where the preview has real numbers to show.
             if (MineTunerConfig.getInstance().presetPending && client.player != null && client.gui.screen() == null) {
                 client.gui.setScreen(new PresetScreen());

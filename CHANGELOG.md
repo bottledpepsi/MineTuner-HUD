@@ -27,6 +27,8 @@
 - Smart Lists: the new Smart tab shows a list only in a chosen dimension, in multiplayer, while holding a tool, or while FPS is below a number you type. Require all or any. Lists currently hidden this way are marked in the editor.
 - Time stats: a real-world clock and the in-game time (12 or 24-hour), the in-game day, and how long you have been in the current world or server. Share codes holding them need this version or newer.
 - Profiles: separate sets of lists, with create, rename, copy, delete and switch from the new Profiles button in the editor. Your current lists become the first profile. Settings and saved themes are shared.
+- Timed benchmarks: type a number of seconds and the run stops itself. Leave it blank to stop by hand as before.
+- A recording pill at the top of the screen shows time left or elapsed, even with the overlay hidden.
 
 ### Fixed
 - Modern lists have a text shadow you can see, and no longer read the saved text size.

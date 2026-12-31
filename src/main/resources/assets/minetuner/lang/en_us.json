@@ -655,5 +655,14 @@
   "gui.minetuner.profiles.hint": "Click to switch, or the current one to rename.",
   "gui.minetuner.profiles.new": "New profile",
   "gui.minetuner.profiles.default_name": "Profile",
-  "gui.minetuner.profiles.copy": "Copy"
+  "gui.minetuner.profiles.copy": "Copy",
+  "minetuner.recording.left": "REC %s left",
+  "minetuner.recording.elapsed": "REC %s",
+  "minetuner.benchmark.time_up": "Benchmark finished",
+  "gui.minetuner.benchmark.limit": "Seconds",
+  "gui.minetuner.benchmark.limit_off": "No limit",
+  "gui.minetuner.benchmark.limit_too_long": "The longest run is %s seconds.",
+  "gui.minetuner.benchmark.limit_invalid": "Type a whole number of seconds, or leave it blank.",
+  "gui.minetuner.benchmark.status.idle_timed": "Press Start and play. It stops after %s s.",
+  "gui.minetuner.benchmark.status.timed": "Recording: %s s left, %s frames."
 }

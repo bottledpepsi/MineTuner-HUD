@@ -1,5 +1,6 @@
 package bottled.minetuner.benchmark;
 
+import bottled.minetuner.core.BenchmarkTimer;
 import bottled.minetuner.MineTunerDataHolder;
 import bottled.minetuner.MineTunerMod;
 import bottled.minetuner.core.FpsMath;
@@ -107,6 +108,10 @@ public final class BenchmarkSession {
      * discarded and not report its outcome against the next run.
      */
     private static volatile int runId = 0;
+    /** The run's time limit in seconds, or 0 without one. */
+    private static int limitSeconds;
+    /** A timed run has ended and nobody has been told yet. */
+    private static boolean timeUpUnannounced;
     private static volatile SaveState saveState = SaveState.IDLE;
     private static volatile Path lastSavedPath = null;
     private static final List<RunContext.Second> seconds = new ArrayList<>();
@@ -161,6 +166,7 @@ public final class BenchmarkSession {
      */
     public static void recordFrametimeIfRecording(float deltaMs) {
         if (state != State.RECORDING) return;
+        if (stopIfTimeUp()) return;
 
         if (captureSize >= MAX_SAMPLES || capturedMs >= MAX_CAPTURE_MS) {
             // Auto-stop cleanly rather than growing the buffers indefinitely — see the
@@ -195,6 +201,30 @@ public final class BenchmarkSession {
         sawGpu |= gpuCapture[captureSize] >= 0f;
         captureSize++;
         capturedMs += deltaMs;
+    }
+
+    private static boolean stopIfTimeUp() {
+        if (!BenchmarkTimer.isUp(System.nanoTime() - startNanos, limitSeconds)) return false;
+        stop();
+        finalDurationNanos = limitSeconds * 1_000_000_000L; // noticed a frame or a tick late
+        timeUpUnannounced = true;
+        return true;
+    }
+
+    /**
+     * Called every client tick, so a timed run also ends where no world is being drawn.
+     * True once for each timed run that has ended.
+     */
+    public static boolean tick() {
+        if (state == State.RECORDING) stopIfTimeUp();
+        boolean ended = timeUpUnannounced;
+        timeUpUnannounced = false;
+        return ended;
+    }
+
+    /** The current or last run's time limit in seconds, or 0 without one. */
+    public static int limitSeconds() {
+        return limitSeconds;
     }
 
     // --- Live/state getters, for the GUI ---
@@ -287,6 +317,13 @@ public final class BenchmarkSession {
      * restarts cleanly rather than corrupting/appending to the in-progress capture.
      */
     public static void start() {
+        start(0);
+    }
+
+    /** The same, ending by itself after {@code length} seconds; 0 runs until stopped. */
+    public static void start(int length) {
+        limitSeconds = Math.max(0, Math.min(length, BenchmarkTimer.MAX_SECONDS));
+        timeUpUnannounced = false;
         autoStopped = false;
         capturedMs = 0;
         captureSize = 0;
@@ -376,6 +413,8 @@ public final class BenchmarkSession {
      * small, clearly-named seam rather than folding "discard" logic only into start().
      */
     public static void reset() {
+        limitSeconds = 0;
+        timeUpUnannounced = false;
         autoStopped = false;
         captureSize = 0;
         capturedMs = 0;
