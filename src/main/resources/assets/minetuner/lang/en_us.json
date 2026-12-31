@@ -672,5 +672,21 @@
   "minetuner.cmd.list_on": "List %s is on",
   "minetuner.cmd.list_off": "List %s is off",
   "minetuner.cmd.no_profile": "No profile called %s",
-  "minetuner.cmd.profile": "Profile: %s"
+  "minetuner.cmd.profile": "Profile: %s",
+  "minetuner.alert.gpu_temp": "GPU is running hot",
+  "minetuner.alert.gpu_temp.detail": "%s °C",
+  "minetuner.alert.heap": "Java memory nearly full",
+  "minetuner.alert.heap.detail": "%s%% in use",
+  "minetuner.alert.vram": "Video memory nearly full",
+  "minetuner.alert.vram.detail": "%s%% in use",
+  "gui.minetuner.settings.alerts": "Alerts",
+  "gui.minetuner.settings.alert_gpu_temp": "GPU temperature",
+  "gui.minetuner.settings.alert_heap": "Java memory",
+  "gui.minetuner.settings.alert_vram": "Video memory",
+  "gui.minetuner.settings.alert_at_temp": "Warn at (°C)",
+  "gui.minetuner.settings.alert_at_percent": "Warn at (%%)",
+  "gui.minetuner.settings.alert_sound": "Alert sound",
+  "gui.minetuner.settings.needs_source": "Needs a GPU source: choose one above.",
+  "gui.minetuner.settings.no_temp": "No GPU temperature reading right now.",
+  "gui.minetuner.settings.no_vram": "No video memory reading right now."
 }

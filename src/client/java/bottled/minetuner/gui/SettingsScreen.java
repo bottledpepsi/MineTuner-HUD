@@ -1,5 +1,6 @@
 package bottled.minetuner.gui;
 
+import bottled.minetuner.MineTunerDataHolder;
 import bottled.minetuner.config.MineTunerConfig;
 import bottled.minetuner.core.EditBuffer;
 import bottled.minetuner.core.Keys;
@@ -78,6 +79,7 @@ public class SettingsScreen extends Screen implements TextKeys.Clipboard {
                 List.of(text("stats.clock_24"), text("stats.clock_12")), config.twelveHourClock ? 1 : 0,
                 i -> config.twelveHourClock = i == 1)));
         addSensors(rows, config);
+        addAlerts(rows, config);
         return rows;
     }
 
@@ -123,6 +125,56 @@ public class SettingsScreen extends Screen implements TextKeys.Clipboard {
                     v -> config.hardwareSensorRequestTimeoutMs = v));
         }
         if (!error.isEmpty()) rows.add(Row.info("error", error, false));
+    }
+
+    private void addAlerts(List<Row> rows, MineTunerConfig config) {
+        rows.add(Row.info("alerts", text("settings.alerts"), true));
+        rows.add(toggle("alertGpuTemp", "settings.alert_gpu_temp", config.alertGpuTemp,
+                () -> config.alertGpuTemp = !config.alertGpuTemp));
+        if (config.alertGpuTemp) {
+            rows.add(limit("alertGpuTempC", "settings.alert_at_temp", config.alertGpuTempC,
+                    MineTunerConfig.ALERT_TEMP_MIN, MineTunerConfig.ALERT_TEMP_MAX, v -> config.alertGpuTempC = v));
+            sensorNote(rows, config, "warnTemp", MineTunerDataHolder.gpuTempC < 0, "settings.no_temp");
+        }
+        rows.add(toggle("alertHeap", "settings.alert_heap", config.alertHeap,
+                () -> config.alertHeap = !config.alertHeap));
+        if (config.alertHeap) {
+            rows.add(limit("alertHeapPercent", "settings.alert_at_percent", config.alertHeapPercent,
+                    MineTunerConfig.ALERT_PERCENT_MIN, MineTunerConfig.ALERT_PERCENT_MAX,
+                    v -> config.alertHeapPercent = v));
+        }
+        rows.add(toggle("alertVram", "settings.alert_vram", config.alertVram,
+                () -> config.alertVram = !config.alertVram));
+        if (config.alertVram) {
+            rows.add(limit("alertVramPercent", "settings.alert_at_percent", config.alertVramPercent,
+                    MineTunerConfig.ALERT_PERCENT_MIN, MineTunerConfig.ALERT_PERCENT_MAX,
+                    v -> config.alertVramPercent = v));
+            sensorNote(rows, config, "warnVram",
+                    MineTunerDataHolder.vramUsedMb < 0 || MineTunerDataHolder.vramMaxMb <= 0, "settings.no_vram");
+        }
+        rows.add(toggle("alertSound", "settings.alert_sound", config.alertSound,
+                () -> config.alertSound = !config.alertSound));
+    }
+
+    /** Says why an alert that is on can't work. Readings only exist in a world. */
+    private static void sensorNote(List<Row> rows, MineTunerConfig config, String id, boolean missing, String key) {
+        if (config.gpuSource == MineTunerConfig.GpuSource.OFF) {
+            rows.add(Row.info(id, text("settings.needs_source"), false));
+        } else if (missing && Minecraft.getInstance().level != null) {
+            rows.add(Row.info(id, text(key), false));
+        }
+    }
+
+    private Row limit(String id, String key, int value, int min, int max, IntConsumer set) {
+        return new Row(id, text(key), field(Integer.toString(value), 3, typed -> {
+            var parsed = SensorSettings.millis(typed, min, max); // a whole number in range
+            if (parsed.isEmpty()) {
+                error = I18n.get("gui.minetuner.settings.out_of_range", min, max);
+                return;
+            }
+            set.accept(parsed.getAsInt());
+            MineTunerConfig.getInstance().requestSave();
+        }));
     }
 
     private Row millis(String id, String key, int value, int min, int max, IntConsumer set) {
@@ -255,6 +307,7 @@ public class SettingsScreen extends Screen implements TextKeys.Clipboard {
             drawField(g, mx, my, row, field, y);
         } else if (row.control() instanceof Row.Info info) {
             int color = row.id().equals("error") ? ModernPalette.BAD
+                    : row.id().startsWith("warn") ? ModernPalette.WARN
                     : info.strong() ? ModernPalette.VALUE : ModernPalette.LABEL;
             Ui.text(g, font, row.label(), x, y + 4, innerW(), color);
         }

@@ -23,8 +23,9 @@ public final class RecordingPill {
     private RecordingPill() {
     }
 
-    static void draw(GuiGraphicsExtractor g, Font font) {
-        if (!BenchmarkSession.isRecording()) return;
+    /** Returns where the next thing at the top of the screen can start. */
+    static int draw(GuiGraphicsExtractor g, Font font) {
+        if (!BenchmarkSession.isRecording()) return TOP;
         int limit = BenchmarkSession.limitSeconds();
         long elapsed = BenchmarkSession.elapsedNanos();
         long seconds = limit > 0 ? BenchmarkTimer.remaining(elapsed, limit) : elapsed / 1_000_000_000L;
@@ -43,5 +44,6 @@ public final class RecordingPill {
         int dot = Math.round(wave * 255) << 24 | ModernPalette.BAD & 0xFFFFFF;
         HudShapes.roundedRect(g, x + 8, TOP + (HEIGHT - DOT) / 2, DOT, DOT, DOT / 2, dot);
         HudText.draw(g, font, label, x + 8 + DOT + 6, TOP + 4, ModernPalette.VALUE, false);
+        return TOP + HEIGHT + 4;
     }
 }

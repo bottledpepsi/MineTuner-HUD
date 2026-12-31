@@ -95,8 +95,8 @@ public class MineTunerRenderer {
         MineTunerConfig root = MineTunerConfig.getInstance();
         var screen = mc.gui.screen();
         if (mc.getConnection() == null) return;
-        // Before the checks below: it shows whatever else is hidden.
-        RecordingPill.draw(graphics, mc.font);
+        // Before the checks below: these show whatever else is hidden.
+        HardwareAlerts.draw(graphics, mc.font, RecordingPill.draw(graphics, mc.font));
         if (!root.overlayEnabled || mc.getDebugOverlay().showDebugScreen()
                 || screen instanceof bottled.minetuner.gui.MineTunerGuiScreen
                 || screen instanceof bottled.minetuner.gui.PresetScreen)

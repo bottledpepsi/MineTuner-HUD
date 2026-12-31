@@ -31,6 +31,7 @@
 - A recording pill at the top of the screen shows time left or elapsed, even with the overlay hidden.
 - Saved benchmarks can be renamed (click the name on the Compare screen) and deleted.
 - Commands: /minetuner whatif, /minetuner toggle [list], /minetuner profile <name> and /minetuner benchmark start [seconds], with name suggestions.
+- Hardware alerts in Settings for GPU temperature, Java memory and video memory, each with its own limit, with an optional sound. All off until you choose them.
 
 ### Fixed
 - Modern lists have a text shadow you can see, and no longer read the saved text size.

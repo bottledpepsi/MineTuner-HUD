@@ -61,7 +61,9 @@ public class MineTunerConfig {
     private static final List<String> GLOBAL_KEYS = List.of("overlayEnabled", "vanillaFont", "reduceMotion",
             "stutterDetector", "hudScale", "defaultThemeName", "gpuSource", "gpuName",
             "hardwareSensorsEnabled", "hardwareSensorBaseUrl",
-            "hardwareSensorPollIntervalMs", "hardwareSensorRequestTimeoutMs", "twelveHourClock");
+            "hardwareSensorPollIntervalMs", "hardwareSensorRequestTimeoutMs", "twelveHourClock",
+            "alertGpuTemp", "alertGpuTempC", "alertHeap", "alertHeapPercent", "alertVram", "alertVramPercent",
+            "alertSound");
     /** Marks a lists file whose global settings are newer than the global file's. */
     private static final String GLOBAL_NEWER = "globalSettingsNewer";
     public int nextId = 1;
@@ -108,6 +110,14 @@ public class MineTunerConfig {
     public volatile String gpuName = "";
     /** Enables LibreHardwareMonitor, which in AUTO fills what OSHI can't read. */
     public volatile boolean hardwareSensorsEnabled = false;
+
+    /** Hardware warnings, all off until chosen. */
+    public boolean alertGpuTemp, alertHeap, alertVram, alertSound;
+    public static final int ALERT_TEMP_MIN = 40, ALERT_TEMP_MAX = 120;
+    public static final int ALERT_PERCENT_MIN = 50, ALERT_PERCENT_MAX = 99;
+    public int alertGpuTempC = 85;
+    public int alertHeapPercent = 90;
+    public int alertVramPercent = 90;
 
     /** How the clock stats read. */
     public boolean twelveHourClock = false;
@@ -623,6 +633,9 @@ public class MineTunerConfig {
     public void clampGuiTuning() {
         hudScale = Sanitize.clamp(hudScale, 0.75f, 2.0f, 1.0f);
         hardwareSensorPollIntervalMs = Math.max(100, hardwareSensorPollIntervalMs);
+        alertGpuTempC = Sanitize.clamp(alertGpuTempC, ALERT_TEMP_MIN, ALERT_TEMP_MAX);
+        alertHeapPercent = Sanitize.clamp(alertHeapPercent, ALERT_PERCENT_MIN, ALERT_PERCENT_MAX);
+        alertVramPercent = Sanitize.clamp(alertVramPercent, ALERT_PERCENT_MIN, ALERT_PERCENT_MAX);
         hardwareSensorRequestTimeoutMs = Math.max(50, hardwareSensorRequestTimeoutMs);
         if (gpuSource == null) gpuSource = hardwareSensorsEnabled ? GpuSource.AUTO : GpuSource.OFF;
         if (gpuName == null) gpuName = "";
@@ -630,6 +643,11 @@ public class MineTunerConfig {
 
     public boolean usesOshi() {
         return gpuSource == GpuSource.AUTO || gpuSource == GpuSource.OSHI;
+    }
+
+    /** Whether an alert needs the GPU sensors. It never chooses a source by itself. */
+    public boolean alertsWantGpu() {
+        return (alertGpuTemp || alertVram) && gpuSource != GpuSource.OFF;
     }
 
     public boolean usesLhm() {

@@ -38,7 +38,8 @@ public final class GpuSensors {
     /** Once per client tick. {@code gpuName} and {@code gpuVendor} are what Minecraft renders on. */
     public static void tick(boolean inWorld, String gpuName, String gpuVendor) {
         rendererVendor = gpuVendor == null ? "" : gpuVendor;
-        setDemand(inWorld && !Collections.disjoint(DemandTracker.currentDemand(), GPU_STATS), gpuName);
+        setDemand(inWorld && (MineTunerConfig.getInstance().alertsWantGpu()
+                || !Collections.disjoint(DemandTracker.currentDemand(), GPU_STATS)), gpuName);
         publish(System.nanoTime()); // expires readings from a source that has hung
     }
 
