@@ -1,5 +1,6 @@
 package bottled.minetuner.gui;
 
+import bottled.minetuner.hud.HardwareAlerts;
 import bottled.minetuner.MineTunerDataHolder;
 import bottled.minetuner.config.MineTunerConfig;
 import bottled.minetuner.core.EditBuffer;
@@ -137,6 +138,7 @@ public class SettingsScreen extends Screen implements TextKeys.Clipboard {
         if (config.alertGpuTemp) {
             rows.add(limit("alertGpuTempC", "settings.alert_at_temp", config.alertGpuTempC,
                     MineTunerConfig.ALERT_TEMP_MIN, MineTunerConfig.ALERT_TEMP_MAX, v -> config.alertGpuTempC = v));
+            now(rows, "nowTemp", "settings.alert_now_temp", HardwareAlerts.gpuTemp());
             sensorNote(rows, config, "warnTemp", MineTunerDataHolder.gpuTempC < 0, "settings.no_temp");
         }
         rows.add(toggle("alertHeap", "settings.alert_heap", config.alertHeap,
@@ -145,6 +147,7 @@ public class SettingsScreen extends Screen implements TextKeys.Clipboard {
             rows.add(limit("alertHeapPercent", "settings.alert_at_percent", config.alertHeapPercent,
                     MineTunerConfig.ALERT_PERCENT_MIN, MineTunerConfig.ALERT_PERCENT_MAX,
                     v -> config.alertHeapPercent = v));
+            now(rows, "nowHeap", "settings.alert_now_percent", HardwareAlerts.heapPercent());
         }
         rows.add(toggle("alertVram", "settings.alert_vram", config.alertVram,
                 () -> config.alertVram = !config.alertVram));
@@ -152,11 +155,21 @@ public class SettingsScreen extends Screen implements TextKeys.Clipboard {
             rows.add(limit("alertVramPercent", "settings.alert_at_percent", config.alertVramPercent,
                     MineTunerConfig.ALERT_PERCENT_MIN, MineTunerConfig.ALERT_PERCENT_MAX,
                     v -> config.alertVramPercent = v));
+            now(rows, "nowVram", "settings.alert_now_percent", HardwareAlerts.vramPercent());
             sensorNote(rows, config, "warnVram",
                     MineTunerDataHolder.vramUsedMb < 0 || MineTunerDataHolder.vramMaxMb <= 0, "settings.no_vram");
         }
         rows.add(toggle("alertSound", "settings.alert_sound", config.alertSound,
-                () -> config.alertSound = !config.alertSound));
+                () -> {
+                    config.alertSound = !config.alertSound;
+                    if (config.alertSound) HardwareAlerts.playSound(); // so you know what to listen for
+                }));
+    }
+
+    /** The reading a limit is about, to set it by. Only shown in a world, and when there is one. */
+    private static void now(List<Row> rows, String id, String key, double value) {
+        if (Double.isNaN(value) || Minecraft.getInstance().level == null) return;
+        rows.add(Row.info(id, I18n.get("gui.minetuner." + key, Math.round(value)), false));
     }
 
     /** Says why an alert that is on can't work. Readings only exist in a world. */

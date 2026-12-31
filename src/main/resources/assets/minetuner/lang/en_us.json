@@ -701,5 +701,7 @@
   "minetuner.cmd.benchmark.not_recording": "No benchmark is recording",
   "minetuner.cmd.benchmark.started_timed": "Benchmark started. It stops after %s.",
   "minetuner.cmd.overlay_off": "Lists are hidden. /minetuner toggle shows them.",
-  "minetuner.cmd.profiles": "Profile: %s. All: %s"
+  "minetuner.cmd.profiles": "Profile: %s. All: %s",
+  "gui.minetuner.settings.alert_now_temp": "Now: %s °C",
+  "gui.minetuner.settings.alert_now_percent": "Now: %s%%"
 }

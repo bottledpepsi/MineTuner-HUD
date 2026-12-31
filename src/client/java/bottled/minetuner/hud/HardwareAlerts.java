@@ -59,20 +59,33 @@ public final class HardwareAlerts {
         checkedAt = now;
         MineTunerConfig config = MineTunerConfig.getInstance();
 
-        double temp = MineTunerDataHolder.gpuTempC;
-        check(mc, GPU, config.alertGpuTemp, temp < 0 ? Double.NaN : temp, config.alertGpuTempC, now);
-
-        Runtime runtime = Runtime.getRuntime();
-        check(mc, HEAP, config.alertHeap,
-                100.0 * (runtime.totalMemory() - runtime.freeMemory()) / runtime.maxMemory(),
-                config.alertHeapPercent, now);
-
-        double used = MineTunerDataHolder.vramUsedMb, max = MineTunerDataHolder.vramMaxMb;
-        check(mc, VRAM, config.alertVram, used < 0 || max <= 0 ? Double.NaN : 100.0 * used / max,
-                config.alertVramPercent, now);
+        check(GPU, config.alertGpuTemp, gpuTemp(), config.alertGpuTempC, now);
+        check(HEAP, config.alertHeap, heapPercent(), config.alertHeapPercent, now);
+        check(VRAM, config.alertVram, vramPercent(), config.alertVramPercent, now);
     }
 
-    private static void check(Minecraft mc, Alert alert, boolean enabled, double value, int limit, long now) {
+    /** The readings the limits are compared with; NaN where there is none. */
+    public static double gpuTemp() {
+        double temp = MineTunerDataHolder.gpuTempC;
+        return temp < 0 ? Double.NaN : temp;
+    }
+
+    public static double heapPercent() {
+        Runtime runtime = Runtime.getRuntime();
+        return 100.0 * (runtime.totalMemory() - runtime.freeMemory()) / runtime.maxMemory();
+    }
+
+    public static double vramPercent() {
+        double used = MineTunerDataHolder.vramUsedMb, max = MineTunerDataHolder.vramMaxMb;
+        return used < 0 || max <= 0 ? Double.NaN : 100.0 * used / max;
+    }
+
+    public static void playSound() {
+        Minecraft.getInstance().getSoundManager()
+                .play(SimpleSoundInstance.forUI(SoundEvents.EXPERIENCE_ORB_PICKUP, 0.6f));
+    }
+
+    private static void check(Alert alert, boolean enabled, double value, int limit, long now) {
         if (!enabled) {
             alert.off();
             return;
@@ -80,9 +93,7 @@ public final class HardwareAlerts {
         if (!alert.latch.update(value, limit, now)) return;
         alert.raisedAt = now;
         alert.detail = I18n.get("minetuner.alert." + alert.key + ".detail", Math.round(value));
-        if (MineTunerConfig.getInstance().alertSound) {
-            mc.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.EXPERIENCE_ORB_PICKUP, 0.6f));
-        }
+        if (MineTunerConfig.getInstance().alertSound) playSound();
     }
 
     /** Draws any banners from {@code top} down. */
