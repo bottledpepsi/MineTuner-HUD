@@ -7,15 +7,14 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.core.component.DataComponents;
 
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.Map;
-import java.util.Set;
 
 /** Which lists their conditions are hiding right now. Checked once a tick, not per frame. */
 public final class SmartLists {
 
     private static final Map<Integer, FpsLatch> LATCHES = new HashMap<>();
-    private static final Set<Integer> HIDDEN = new HashSet<>();
+    /** Why each hidden list is hidden, as {@link SmartRules#unmet} names it. */
+    private static final Map<Integer, String> HIDDEN = new HashMap<>();
 
     private SmartLists() {
     }
@@ -39,13 +38,17 @@ public final class SmartLists {
             } else {
                 LATCHES.remove(list.id);
             }
-            if (rules.count() > 0 && !rules.shows(new SmartRules.World(dimension, multiplayer, tool, fpsLow))) {
-                HIDDEN.add(list.id);
-            }
+            String why = rules.unmet(new SmartRules.World(dimension, multiplayer, tool, fpsLow));
+            if (!why.isEmpty()) HIDDEN.put(list.id, why);
         }
     }
 
     public static boolean hides(MineTunerConfig.StatListConfig list) {
-        return HIDDEN.contains(list.id);
+        return HIDDEN.containsKey(list.id);
+    }
+
+    /** Why the list is hidden, or "" if its conditions aren't hiding it. */
+    public static String why(MineTunerConfig.StatListConfig list) {
+        return HIDDEN.getOrDefault(list.id, "");
     }
 }

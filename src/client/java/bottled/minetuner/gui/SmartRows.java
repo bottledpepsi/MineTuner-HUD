@@ -40,12 +40,21 @@ final class SmartRows {
             rows.add(new Row("smart.limit", text("limit"), new Row.Stepper(Integer.toString(rules.fpsBelow),
                     by -> rules.fpsBelow = fps(rules.fpsBelow + by * FPS_STEP),
                     typed -> StatList.parse(typed, value -> rules.fpsBelow = fps(Math.round(value))))));
+            if (Minecraft.getInstance().level != null) {
+                rows.add(Row.info("smart.now",
+                        I18n.get("gui.minetuner.smart.now", Minecraft.getInstance().getFps()), false));
+            }
         }
         if (rules.count() > 1) {
             rows.add(new Row("smart.match", "", new Row.Segmented(List.of(text("all"), text("any")),
                     rules.matchAny ? 1 : 0, i -> rules.matchAny = i == 1)));
         }
-        rows.add(Row.info("smart.status", text(status(list)), false));
+        String status = status(list);
+        if (status.equals("hidden")) status = "why." + SmartLists.why(list);
+        String limit = Integer.toString(rules.fpsBelow);
+        String place = text("dimension." + rules.dimension.name().toLowerCase(java.util.Locale.ROOT));
+        rows.add(Row.info("smart.status", I18n.get("gui.minetuner.smart." + status,
+                status.equals("why.fps") ? limit : place), false));
         return rows;
     }
 

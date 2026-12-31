@@ -2,6 +2,8 @@ package bottled.minetuner.core;
 
 import org.junit.jupiter.api.Test;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
 import static org.junit.jupiter.api.Assertions.*;
 
 class SmartRulesTest {
@@ -76,5 +78,19 @@ class SmartRulesTest {
         FpsLatch latch = new FpsLatch();
         latch.update(0, 60, 0);
         assertFalse(latch.update(0, 60, 60_000));
+    }
+
+    @Test
+    void saysWhichConditionIsKeepingItHidden() {
+        SmartRules rules = new SmartRules();
+        SmartRules.World nothing = new SmartRules.World("overworld", false, false, false);
+        assertEquals("", rules.unmet(nothing));
+        rules.holdingTool = true;
+        rules.lowFps = true;
+        assertEquals("tool", rules.unmet(nothing));
+        assertEquals("fps", rules.unmet(new SmartRules.World("overworld", false, true, false)));
+        rules.matchAny = true;
+        assertEquals("any", rules.unmet(nothing));
+        assertEquals("", rules.unmet(new SmartRules.World("overworld", false, true, false)));
     }
 }

@@ -39,6 +39,16 @@ public final class SmartRules {
         fpsBelow = Sanitize.clamp(fpsBelow, MIN_FPS, MAX_FPS);
     }
 
+    /** Why the list is hidden, or "" when it shows: the first condition that doesn't hold. */
+    public String unmet(World world) {
+        if (shows(world)) return "";
+        if (matchAny && count() > 1) return "any";
+        if (inDimension && !dimension.path.equals(world.dimension())) return "dimension";
+        if (multiplayer && !world.multiplayer()) return "multiplayer";
+        if (holdingTool && !world.holdingTool()) return "tool";
+        return "fps";
+    }
+
     public boolean shows(World world) {
         int set = count();
         if (set == 0) return true;
