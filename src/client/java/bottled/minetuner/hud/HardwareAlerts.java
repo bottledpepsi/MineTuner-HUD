@@ -1,5 +1,6 @@
 package bottled.minetuner.hud;
 
+import net.minecraft.core.Holder;
 import bottled.minetuner.MineTunerDataHolder;
 import bottled.minetuner.config.MineTunerConfig;
 import bottled.minetuner.core.AlertLatch;
@@ -82,7 +83,8 @@ public final class HardwareAlerts {
 
     public static void playSound() {
         Minecraft.getInstance().getSoundManager()
-                .play(SimpleSoundInstance.forUI(SoundEvents.EXPERIENCE_ORB_PICKUP, 0.6f));
+                // This sound is a plain SoundEvent and forUI wants a holder. Pitch 0.6, quiet.
+                .play(SimpleSoundInstance.forUI(Holder.direct(SoundEvents.EXPERIENCE_ORB_PICKUP), 0.6f, 0.25f));
     }
 
     private static void check(Alert alert, boolean enabled, double value, int limit, long now) {
