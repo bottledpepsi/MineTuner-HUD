@@ -1,0 +1,70 @@
+package bottled.minetuner.gui;
+
+import bottled.minetuner.config.MineTunerConfig;
+import bottled.minetuner.core.Sanitize;
+import bottled.minetuner.core.SmartRules;
+import bottled.minetuner.hud.SmartLists;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.resources.language.I18n;
+
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+
+/** The Smart tab: when the list shows, in plain words. */
+final class SmartRows {
+
+    private static final int FPS_STEP = 5;
+    private static final SmartRules.Dimension[] DIMENSIONS = SmartRules.Dimension.values();
+
+    private SmartRows() {
+    }
+
+    static List<Row> rows(MineTunerConfig.StatListConfig list) {
+        SmartRules rules = list.smart;
+        List<Row> rows = new ArrayList<>();
+        rows.add(Row.info("smart.title", text("title"), true));
+        rows.add(toggle("smart.dimension", "dimension", rules.inDimension,
+                () -> rules.inDimension = !rules.inDimension));
+        if (rules.inDimension) {
+            rows.add(new Row("smart.which", "", new Row.Segmented(
+                    Arrays.stream(DIMENSIONS).map(d -> text("dimension." + d.name().toLowerCase(java.util.Locale.ROOT)))
+                            .toList(),
+                    rules.dimension.ordinal(), i -> rules.dimension = DIMENSIONS[i])));
+        }
+        rows.add(toggle("smart.multiplayer", "multiplayer", rules.multiplayer,
+                () -> rules.multiplayer = !rules.multiplayer));
+        rows.add(toggle("smart.tool", "tool", rules.holdingTool, () -> rules.holdingTool = !rules.holdingTool));
+        rows.add(toggle("smart.fps", "fps", rules.lowFps, () -> rules.lowFps = !rules.lowFps));
+        if (rules.lowFps) {
+            rows.add(new Row("smart.limit", text("limit"), new Row.Stepper(Integer.toString(rules.fpsBelow),
+                    by -> rules.fpsBelow = fps(rules.fpsBelow + by * FPS_STEP),
+                    typed -> StatList.parse(typed, value -> rules.fpsBelow = fps(Math.round(value))))));
+        }
+        if (rules.count() > 1) {
+            rows.add(new Row("smart.match", "", new Row.Segmented(List.of(text("all"), text("any")),
+                    rules.matchAny ? 1 : 0, i -> rules.matchAny = i == 1)));
+        }
+        rows.add(Row.info("smart.status", text(status(list)), false));
+        return rows;
+    }
+
+    private static String status(MineTunerConfig.StatListConfig list) {
+        if (!list.visible) return "off";
+        if (list.smart.count() == 0) return "always";
+        if (Minecraft.getInstance().level == null) return "waiting";
+        return SmartLists.hides(list) ? "hidden" : "showing";
+    }
+
+    private static int fps(int value) {
+        return Sanitize.clamp(value, SmartRules.MIN_FPS, SmartRules.MAX_FPS);
+    }
+
+    private static Row toggle(String id, String key, boolean on, Runnable flip) {
+        return new Row(id, text(key), new Row.Toggle(on, flip));
+    }
+
+    private static String text(String key) {
+        return I18n.get("gui.minetuner.smart." + key);
+    }
+}

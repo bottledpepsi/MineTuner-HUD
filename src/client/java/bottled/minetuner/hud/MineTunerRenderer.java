@@ -103,7 +103,7 @@ public class MineTunerRenderer {
 
         Font font = mc.font;
         for (MineTunerConfig.StatListConfig listCfg : root.lists) {
-            if (!listCfg.visible) continue;
+            if (!listCfg.visible || SmartLists.hides(listCfg)) continue;
             LineCache cache = LineCache.getCachedLines(listCfg);
             if (cache.rowKinds().isEmpty()) continue;
 

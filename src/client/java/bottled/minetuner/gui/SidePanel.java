@@ -31,7 +31,7 @@ final class SidePanel {
     private static final int SAMPLE_W = 24;
     private static final int VALUE_W = 34, GRIP_W = 12, AUTO_SCROLL_EDGE = 16, AUTO_SCROLL_PER_SECOND = 200;
 
-    private static final int STATS = 0, LOOK = 1;
+    private static final int STATS = 0, LOOK = 1, SMART = 2;
 
     private final TextKeys.Clipboard host;
     private final Map<String, Long> flippedAt = new HashMap<>();
@@ -269,6 +269,7 @@ final class SidePanel {
 
     private List<Row> rows(MineTunerConfig.StatListConfig list) {
         if (tab == LOOK) return lookRows(list);
+        if (tab == SMART) return SmartRows.rows(list);
         return list.useTemplate ? templates.rows(list) : stats.rows(list, search.toString());
     }
 
@@ -393,8 +394,8 @@ final class SidePanel {
                         Ui.isOver(mx, my, ax, actionsY(), actionW(), Ui.CONTROL_H));
             }
         }
-        Ui.segmented(g, font, "panel.tab", List.of(I18n.get("gui.minetuner.panel.stats"), I18n.get("gui.minetuner.panel.look")),
-                tab, x, tabsY(), innerW());
+        Ui.segmented(g, font, "panel.tab", List.of(I18n.get("gui.minetuner.panel.stats"),
+                I18n.get("gui.minetuner.panel.look"), I18n.get("gui.minetuner.panel.smart")), tab, x, tabsY(), innerW());
         if (hasSearch(list)) {
             Ui.field(g, font, search, searching, I18n.get("gui.minetuner.stats.search"), x, searchY(), innerW());
         }
@@ -618,7 +619,7 @@ final class SidePanel {
         } else if (my >= actionsY() && my < actionsY() + Ui.CONTROL_H) {
             clickAction(mx, config, list);
         } else if (my >= tabsY() && my < tabsY() + Ui.CONTROL_H) {
-            tab = Controls.segmentAt(mx, innerX(), innerW(), 2);
+            tab = Controls.segmentAt(mx, innerX(), innerW(), 3);
             tabbedAt = System.nanoTime();
             closeStats();
             resetScroll();

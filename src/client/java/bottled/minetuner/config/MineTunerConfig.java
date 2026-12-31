@@ -8,6 +8,7 @@ import bottled.minetuner.core.ThresholdBands;
 import bottled.minetuner.hud.TemplateEngine;
 import bottled.minetuner.stat.StatDefinition;
 import bottled.minetuner.stat.StatRegistry;
+import bottled.minetuner.core.SmartRules;
 import com.google.gson.Gson;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
@@ -338,7 +339,7 @@ public class MineTunerConfig {
 
     private static final int MAX_SHARED_LISTS = 16;
     private static final List<String> NOT_SHARED =
-            List.of("name", "visible", "anchorCorner", "anchorFracX", "anchorFracY", "snapX", "snapY");
+            List.of("name", "visible", "smart", "anchorCorner", "anchorFracX", "anchorFracY", "snapX", "snapY");
 
     /** Lists as text for a chat message: each list's differences from a new one. */
     public String shareCode(List<StatListConfig> shared) {
@@ -1040,6 +1041,8 @@ public class MineTunerConfig {
         public String name;
         /** The list's own on/off switch. Missing from older configs, which leaves it on. */
         public boolean visible = true;
+        /** Conditions for showing the list; none set means always. */
+        public SmartRules smart = new SmartRules();
 
         // Per-stat enabled flags, display order, and individual settings.
         public Map<String, Boolean> statEnabled = defaultEnabledMap();
@@ -1244,6 +1247,8 @@ public class MineTunerConfig {
             // Gson leaves this null (not the field initializer) if it's missing
             // from an old config's JSON.
             if (templateLines == null) templateLines = new ArrayList<>();
+            if (smart == null) smart = new SmartRules();
+            smart.normalize();
 
             // Migrate old raw-pixel anchorDx/anchorDy (pre-normalized-position
             // configs) into normalized anchorFracX/Y, dividing by a reference

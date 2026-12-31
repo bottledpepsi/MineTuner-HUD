@@ -24,6 +24,7 @@
 - Modern style: a rounded dark card with Inter text (SIL OFL 1.1), white values with orange or red only for problems, and smooth graphs. It is laid out in screen pixels, with its own HUD size setting.
 - Style setting per list. New lists are Modern; existing lists stay on Legacy.
 - Each list has its own on/off switch beside its name in the editor. Lists that are off stay editable there.
+- Smart Lists: the new Smart tab shows a list only in a chosen dimension, in multiplayer, while holding a tool, or while FPS is below a number you type. Require all or any. Lists currently hidden this way are marked in the editor.
 
 ### Fixed
 - Modern lists have a text shadow you can see, and no longer read the saved text size.

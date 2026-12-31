@@ -1,5 +1,6 @@
 package bottled.minetuner.gui;
 
+import bottled.minetuner.hud.SmartLists;
 import bottled.minetuner.config.MineTunerConfig;
 import bottled.minetuner.gui.render.ListPreviewRenderer;
 import bottled.minetuner.hud.LineCache;
@@ -74,7 +75,8 @@ public class MineTunerGuiScreen extends Screen implements TextKeys.Clipboard {
 
     /** The key of the tag for a list the HUD is leaving out, or null if it shows. */
     private static String whyHidden(MineTunerConfig.StatListConfig list) {
-        return list.visible ? null : "gui.minetuner.list.off";
+        if (!list.visible) return "gui.minetuner.list.off";
+        return SmartLists.hides(list) ? "gui.minetuner.list.hidden" : null;
     }
 
     @Override
