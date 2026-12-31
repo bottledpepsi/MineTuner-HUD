@@ -18,6 +18,9 @@ import java.util.stream.Stream;
 public final class BenchmarkRuns {
 
     private static final String SAMPLES = "samples.csv";
+    /** Holds a run's chosen name. The folder keeps its timestamp, which orders the runs. */
+    private static final String NAME = "name.txt";
+    public static final int NAME_MAX = 40;
 
     private BenchmarkRuns() {
     }
@@ -98,8 +101,47 @@ public final class BenchmarkRuns {
     private static final DateTimeFormatter READABLE =
             DateTimeFormatter.ofPattern("d MMM yyyy, HH:mm:ss", Locale.ENGLISH);
 
-    /** A run's folder name as a date and time; a name the mod didn't make is returned as it is. */
+    /** The name given to a run, or null without one. */
+    public static String customName(Path run) {
+        Path file = run.resolve(NAME);
+        if (!Files.isRegularFile(file)) return null;
+        try {
+            String name = Files.readString(file).strip();
+            if (name.isEmpty()) return null;
+            int line = name.indexOf('\n');
+            if (line >= 0) name = name.substring(0, line).strip();
+            return name.substring(0, Math.min(name.length(), NAME_MAX));
+        } catch (IOException e) {
+            return null; // an unreadable name only loses the name
+        }
+    }
+
+    /** A blank name goes back to the date and time. */
+    public static void rename(Path run, String name) throws IOException {
+        if (name == null || name.isBlank()) Files.deleteIfExists(run.resolve(NAME));
+        else Files.writeString(run.resolve(NAME), name.strip());
+    }
+
+    /** Removes a saved run: its files, then the folder. Refuses anything that isn't one. */
+    public static void delete(Path run) throws IOException {
+        if (!Files.isRegularFile(run.resolve(SAMPLES))) throw new IOException("not a saved run: " + run);
+        List<Path> files;
+        try (Stream<Path> inside = Files.list(run)) {
+            files = inside.toList();
+        }
+        for (Path file : files) Files.delete(file);
+        Files.delete(run);
+    }
+
+    /** The chosen name, or else the date and time. A renamed estimate still says it is one. */
     public static String label(Path run) {
+        String custom = customName(run);
+        if (custom == null) return dateLabel(run);
+        return ScenarioFiles.isEstimate(run) ? custom + " (estimate)" : custom;
+    }
+
+    /** A run's folder name as a date and time; a name the mod didn't make is returned as it is. */
+    public static String dateLabel(Path run) {
         String name = run.getFileName().toString();
         try {
             // Two saves in one second get a "-2" style suffix after the 19 characters of the time.

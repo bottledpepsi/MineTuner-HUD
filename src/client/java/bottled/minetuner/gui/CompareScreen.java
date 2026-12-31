@@ -1,5 +1,9 @@
 package bottled.minetuner.gui;
 
+import net.minecraft.client.input.KeyEvent;
+import net.minecraft.client.input.CharacterEvent;
+import bottled.minetuner.core.Keys;
+import bottled.minetuner.core.EditBuffer;
 import bottled.minetuner.MineTunerDataHolder;
 import bottled.minetuner.MineTunerMod;
 import bottled.minetuner.benchmark.BenchmarkSession;
@@ -33,7 +37,7 @@ import java.util.Map;
  * Two saved runs side by side: what they did in numbers, and their frametimes over the same
  * time axis. The better of each pair is highlighted.
  */
-public class CompareScreen extends Screen {
+public class CompareScreen extends Screen implements TextKeys.Clipboard {
 
     private static final int MARGIN = 8, PADDING = Ui.PADDING, MAX_W = 460, ROW_H = 18, LINE_H = 11, DONE_W = 80, PICKER_W = 320;
     private static final int NAME_W = 70, BETTER = 0xFF30D158;
@@ -98,9 +102,21 @@ public class CompareScreen extends Screen {
     /** Where the graph was last drawn, for scrolling and dragging on it. */
     private int plotX, plotY0, plotW, plotBottom;
     private final long openedAt = System.nanoTime();
+    /** The picker being renamed, and the one whose delete was pressed once; -1 without. */
+    private int editing = -1, armed = -1;
+    private long armedAt;
+    private EditBuffer edit;
+    /** Why the last rename or delete failed. */
+    private String error;
 
     public CompareScreen() {
         super(Component.translatable("gui.minetuner.compare.title"));
+        list();
+    }
+
+    /** Reads the saved runs afresh, showing the newest against the one before it. */
+    private void list() {
+        saved = List.of();
         try {
             saved = BenchmarkRuns.list(BenchmarkSession.savedRunsDir());
         } catch (IOException e) {
@@ -182,6 +198,7 @@ public class CompareScreen extends Screen {
 
     @Override
     public void onClose() {
+        finishRename();
         Minecraft.getInstance().gui.setScreen(new BenchmarkGuiScreen());
     }
 
@@ -235,7 +252,8 @@ public class CompareScreen extends Screen {
             Ui.centered(g, font, text("none"), width / 2, height / 2 - 4, w, ModernPalette.LABEL);
         } else {
             collectLoaded();
-            Ui.text(g, font, text("hint"), x, MARGIN + PADDING + 11, w, ModernPalette.LABEL);
+            Ui.text(g, font, error != null ? error : text("hint"), x, MARGIN + PADDING + 11, w,
+                    error != null ? ModernPalette.BAD : ModernPalette.LABEL);
             for (int slot = 0; slot < 2; slot++) drawPicker(g, mx, my, slot);
             int top = pickerY(2) + 2;
             int below = drawTable(g, x, top, w) + 4;
@@ -255,19 +273,114 @@ public class CompareScreen extends Screen {
         return I18n.get("gui.minetuner.compare." + key);
     }
 
+    private static final long CONFIRM_NANOS = 3_000_000_000L;
+
+    private int deleteX() {
+        return pickerX() + pickerW() - Ui.CONTROL_H;
+    }
+
+    private int nextX() {
+        return deleteX() - Ui.CONTROL_H - 4;
+    }
+
+    private int nameX() {
+        return pickerX() + 12 + Ui.CONTROL_H + 4;
+    }
+
+    private int nameW() {
+        return nextX() - 4 - nameX();
+    }
+
     private void drawPicker(GuiGraphicsExtractor g, int mx, int my, int slot) {
         int x = pickerX();
         int y = pickerY(slot);
-        int nextX = x + pickerW() - Ui.CONTROL_H;
         HudShapes.roundedRect(g, x, y + 4, 8, 8, 4, COLORS[slot]);
         Ui.button(g, font, "<", x + 12, y, Ui.CONTROL_H, Ui.CONTROL_H,
                 Ui.isOver(mx, my, x + 12, y, Ui.CONTROL_H, Ui.CONTROL_H));
-        Ui.button(g, font, ">", nextX, y, Ui.CONTROL_H, Ui.CONTROL_H,
-                Ui.isOver(mx, my, nextX, y, Ui.CONTROL_H, Ui.CONTROL_H));
+        Ui.button(g, font, ">", nextX(), y, Ui.CONTROL_H, Ui.CONTROL_H,
+                Ui.isOver(mx, my, nextX(), y, Ui.CONTROL_H, Ui.CONTROL_H));
+        if (armed == slot && System.nanoTime() - armedAt > CONFIRM_NANOS) armed = -1;
+        if (armed == slot) Ui.danger(g, deleteX(), y, Ui.CONTROL_H, Ui.CONTROL_H);
+        else Ui.surface(g, deleteX(), y, Ui.CONTROL_H, Ui.CONTROL_H, false,
+                Ui.isOver(mx, my, deleteX(), y, Ui.CONTROL_H, Ui.CONTROL_H));
+        Ui.centered(g, font, "\u00d7", deleteX() + Ui.CONTROL_H / 2, y + 4, Ui.CONTROL_H, ModernPalette.VALUE);
+        if (editing == slot) {
+            Ui.field(g, font, edit, true, "", nameX(), y, nameW());
+            return;
+        }
+        if (Ui.isOver(mx, my, nameX(), y, nameW(), Ui.CONTROL_H)) {
+            Ui.surface(g, nameX(), y, nameW(), Ui.CONTROL_H, false, false);
+        }
         String name = I18n.get("gui.minetuner.compare.run_" + (slot == 0 ? "a" : "b"), labels[slot]);
         Map<String, String> shown = runs[slot].shown();
         name = I18n.get("gui.minetuner.compare.run_details", name, shown.get("length"), shown.get("avg_fps"));
-        Ui.centered(g, font, name, x + 12 + (pickerW() - 12) / 2, y + 4, pickerW() - 52, ModernPalette.VALUE);
+        if (armed == slot) name = I18n.get("gui.minetuner.compare.delete_confirm");
+        Ui.centered(g, font, name, nameX() + nameW() / 2, y + 4, nameW() - 4,
+                armed == slot ? ModernPalette.BAD : ModernPalette.VALUE);
+    }
+
+    // --- Managing saved runs ---
+
+    private void startRename(int slot) {
+        editing = slot;
+        Path run = saved.get(picked[slot]);
+        String custom = BenchmarkRuns.customName(run);
+        edit = new EditBuffer(BenchmarkRuns.NAME_MAX, custom != null ? custom : BenchmarkRuns.dateLabel(run));
+        edit.selectAll();
+        error = null;
+    }
+
+    private void finishRename() {
+        if (editing < 0) return;
+        Path run = saved.get(picked[editing]);
+        editing = -1;
+        String typed = edit.toString().strip();
+        if (typed.equals(BenchmarkRuns.dateLabel(run))) typed = ""; // the date is not a name
+        try {
+            BenchmarkRuns.rename(run, typed);
+        } catch (IOException e) {
+            MineTunerMod.LOGGER.error("Could not rename the benchmark: {}", e.getMessage());
+            error = text("rename_failed");
+        }
+        for (int slot = 0; slot < 2; slot++) labels[slot] = ScenarioFiles.label(saved.get(picked[slot]));
+    }
+
+    private void delete(int slot) {
+        try {
+            BenchmarkRuns.delete(saved.get(picked[slot]));
+            error = null;
+        } catch (IOException e) {
+            MineTunerMod.LOGGER.error("Could not delete the benchmark: {}", e.getMessage());
+            error = text("delete_failed");
+        }
+        graphKey = null;
+        list();
+    }
+
+    @Override
+    public boolean keyPressed(KeyEvent event) {
+        if (editing < 0) return super.keyPressed(event);
+        if (event.key() == Keys.ESCAPE) editing = -1;
+        else if (Keys.isEnter(event.key())) finishRename();
+        else TextKeys.handle(edit, event, this);
+        return true;
+    }
+
+    @Override
+    public boolean charTyped(CharacterEvent event) {
+        if (editing < 0) return super.charTyped(event);
+        edit.appendCodePoint(event.codepoint());
+        return true;
+    }
+
+    @Override
+    public String readClipboard() {
+        return Minecraft.getInstance().keyboardHandler.getClipboard();
+    }
+
+    @Override
+    public void writeClipboard(String text) {
+        Minecraft.getInstance().keyboardHandler.setClipboard(text);
     }
 
     /** One column per group, side by side. Returns where the table ends. */
@@ -412,6 +525,10 @@ public class CompareScreen extends Screen {
         if (event.button() == InputConstants.MOUSE_BUTTON_LEFT) {
             int mx = (int) event.x();
             int my = (int) event.y();
+            if (editing >= 0 && Ui.isOver(mx, my, nameX(), pickerY(editing), nameW(), Ui.CONTROL_H)) return true;
+            finishRename();
+            int confirming = armed;
+            armed = -1;
             if (Ui.isOver(mx, my, doneX(), doneY(), DONE_W, Ui.CONTROL_H)) {
                 onClose();
                 return true;
@@ -427,9 +544,21 @@ public class CompareScreen extends Screen {
                     load(slot, picked[slot] + 1); // left is older: the list runs newest first
                     return true;
                 }
-                if (Ui.isOver(mx, my, pickerX() + pickerW() - Ui.CONTROL_H, pickerY(slot),
-                        Ui.CONTROL_H, Ui.CONTROL_H)) {
+                if (Ui.isOver(mx, my, nextX(), pickerY(slot), Ui.CONTROL_H, Ui.CONTROL_H)) {
                     load(slot, picked[slot] - 1);
+                    return true;
+                }
+                if (Ui.isOver(mx, my, nameX(), pickerY(slot), nameW(), Ui.CONTROL_H)) {
+                    startRename(slot);
+                    return true;
+                }
+                if (Ui.isOver(mx, my, deleteX(), pickerY(slot), Ui.CONTROL_H, Ui.CONTROL_H)) {
+                    if (confirming == slot) {
+                        delete(slot);
+                    } else {
+                        armed = slot;
+                        armedAt = System.nanoTime();
+                    }
                     return true;
                 }
             }

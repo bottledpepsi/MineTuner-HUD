@@ -29,6 +29,7 @@
 - Profiles: separate sets of lists, with create, rename, copy, delete and switch from the new Profiles button in the editor. Your current lists become the first profile. Settings and saved themes are shared.
 - Timed benchmarks: type a number of seconds and the run stops itself. Leave it blank to stop by hand as before.
 - A recording pill at the top of the screen shows time left or elapsed, even with the overlay hidden.
+- Saved benchmarks can be renamed (click the name on the Compare screen) and deleted.
 
 ### Fixed
 - Modern lists have a text shadow you can see, and no longer read the saved text size.
