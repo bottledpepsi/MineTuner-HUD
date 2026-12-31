@@ -25,6 +25,7 @@ public class MineTunerGuiScreen extends Screen implements TextKeys.Clipboard {
     private final SidePanel sidePanel = new SidePanel(this);
     private final BottomBar bar = new BottomBar(List.of(
             new BottomBar.Button("bar.new_list", this::createList),
+            new BottomBar.Button("bar.profiles", () -> go(new ProfilesScreen(new MineTunerGuiScreen()))),
             new BottomBar.Button("bar.stutters", () -> go(new StutterScreen())),
             new BottomBar.Button("bar.benchmarks", () -> go(new BenchmarkGuiScreen())),
             new BottomBar.Button("bar.more", () -> go(new SettingsScreen(new MineTunerGuiScreen())))));

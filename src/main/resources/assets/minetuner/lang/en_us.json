@@ -649,5 +649,11 @@
   "minetuner.label.session": "Session",
   "gui.minetuner.stats.clock_style": "Clock",
   "gui.minetuner.stats.clock_24": "24-hour",
-  "gui.minetuner.stats.clock_12": "12-hour"
+  "gui.minetuner.stats.clock_12": "12-hour",
+  "gui.minetuner.bar.profiles": "Profiles",
+  "gui.minetuner.profiles.title": "Profiles",
+  "gui.minetuner.profiles.hint": "Click to switch, or the current one to rename.",
+  "gui.minetuner.profiles.new": "New profile",
+  "gui.minetuner.profiles.default_name": "Profile",
+  "gui.minetuner.profiles.copy": "Copy"
 }

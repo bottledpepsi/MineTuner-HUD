@@ -11,7 +11,7 @@ import java.util.List;
 final class BottomBar {
 
     private static final int PADDING = 4, GAP = 4, MARGIN = 4;
-    static final int WIDTH = 272, HEIGHT = PADDING * 2 + Ui.CONTROL_H;
+    static final int WIDTH = 316, HEIGHT = PADDING * 2 + Ui.CONTROL_H;
 
     record Button(String key, Runnable press) {
     }

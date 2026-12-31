@@ -1,5 +1,6 @@
 package bottled.minetuner.config;
 
+import bottled.minetuner.core.Names;
 import bottled.minetuner.MineTunerMod;
 import bottled.minetuner.core.Preset;
 import bottled.minetuner.core.ShareCode;
@@ -65,6 +66,10 @@ public class MineTunerConfig {
     private static final String GLOBAL_NEWER = "globalSettingsNewer";
     public int nextId = 1;
     public List<StatListConfig> lists = new ArrayList<>();
+    /** Every profile in the order shown. The one in use keeps its lists in {@link #lists}. */
+    public List<Profile> profiles = new ArrayList<>();
+    public int activeProfile;
+    public static final int PROFILE_NAME_MAX = 32;
     /**
      * Global show/hide switch for the entire overlay.
      */
@@ -229,6 +234,7 @@ public class MineTunerConfig {
         defaults.backFillThemes();
         defaults.lists.add(new StatListConfig(0));
         defaults.nextId = 1;
+        defaults.normalizeProfiles();
         defaults.save();
         return defaults;
     }
@@ -318,7 +324,8 @@ public class MineTunerConfig {
         for (ListTheme t : themes.values()) t.normalize(TEXT_SCALE_MIN, TEXT_SCALE_MAX);
         backFillThemes();
 
-        for (StatListConfig list : lists) repair(list);
+        normalizeProfiles();
+        for (StatListConfig list : allLists()) repair(list);
         assignUniqueListIds();
     }
 
@@ -470,16 +477,129 @@ public class MineTunerConfig {
      */
     private void assignUniqueListIds() {
         int maxId = -1;
-        for (StatListConfig l : lists) maxId = Math.max(maxId, l.id);
+        List<StatListConfig> all = allLists();
+        for (StatListConfig l : all) maxId = Math.max(maxId, l.id);
         nextId = Math.max(nextId, maxId + 1);
         Set<Integer> seen = new HashSet<>();
-        for (StatListConfig l : lists) {
+        for (StatListConfig l : all) {
             if (!seen.add(l.id)) {
                 MineTunerMod.LOGGER.warn("Duplicate list id {} in config; assigning a new id.", l.id);
                 l.id = nextId++;
                 seen.add(l.id);
             }
         }
+    }
+
+    // --- Profiles ---
+
+    /** A separate set of lists. */
+    public static final class Profile {
+        public String name;
+        /** Null for the profile in use. */
+        public List<StatListConfig> lists;
+
+        Profile() {
+        }
+
+        private Profile(String name, List<StatListConfig> lists) {
+            this.name = name;
+            this.lists = lists;
+        }
+    }
+
+    /** At least one profile, each with a name of its own. A file from before profiles gets one. */
+    private void normalizeProfiles() {
+        if (profiles == null) profiles = new ArrayList<>();
+        profiles.removeIf(Objects::isNull);
+        if (profiles.isEmpty()) profiles.add(new Profile("Main", null));
+        activeProfile = Sanitize.clamp(activeProfile, 0, profiles.size() - 1);
+        List<String> taken = new ArrayList<>();
+        for (int i = 0; i < profiles.size(); i++) {
+            Profile profile = profiles.get(i);
+            profile.name = Names.unique(profile.name, "Profile", taken, PROFILE_NAME_MAX);
+            taken.add(profile.name);
+            if (profile.lists != null) profile.lists.removeIf(Objects::isNull);
+            if (i == activeProfile) {
+                // Never expected, but lists are never thrown away.
+                if (profile.lists != null) lists.addAll(profile.lists);
+                profile.lists = null;
+            } else if (profile.lists == null) {
+                profile.lists = new ArrayList<>();
+            }
+        }
+    }
+
+    private List<StatListConfig> listsOf(int profile) {
+        return profile == activeProfile ? lists : profiles.get(profile).lists;
+    }
+
+    private List<StatListConfig> allLists() {
+        List<StatListConfig> all = new ArrayList<>();
+        for (int i = 0; i < profiles.size(); i++) all.addAll(listsOf(i));
+        return all;
+    }
+
+    public List<String> profileNames() {
+        return profiles.stream().map(p -> p.name).toList();
+    }
+
+    /** The position of the profile with this name, ignoring case, or -1. */
+    public int findProfile(String name) {
+        for (int i = 0; i < profiles.size(); i++) {
+            if (profiles.get(i).name.equalsIgnoreCase(name.strip())) return i;
+        }
+        return -1;
+    }
+
+    /** Puts another profile's lists on screen. The caller saves. */
+    public void switchProfile(int to) {
+        if (to < 0 || to >= profiles.size() || to == activeProfile) return;
+        profiles.get(activeProfile).lists = lists;
+        lists = profiles.get(to).lists;
+        profiles.get(to).lists = null;
+        activeProfile = to;
+    }
+
+    /** Adds a profile with one new list and switches to it. */
+    public int createProfile(String name) {
+        String unique = Names.unique(name, "Profile", profileNames(), PROFILE_NAME_MAX);
+        profiles.add(new Profile(unique, new ArrayList<>()));
+        switchProfile(profiles.size() - 1);
+        createList();
+        return activeProfile;
+    }
+
+    /** Adds a copy of a profile, lists where they are, without switching to it. */
+    public int duplicateProfile(int from) {
+        List<StatListConfig> copies = new ArrayList<>();
+        for (StatListConfig list : listsOf(from)) {
+            StatListConfig copy = GSON.fromJson(GSON.toJson(list), StatListConfig.class);
+            copy.id = nextId++;
+            copies.add(copy);
+        }
+        String name = Names.unique(profiles.get(from).name + " copy", "Profile", profileNames(), PROFILE_NAME_MAX);
+        profiles.add(new Profile(name, copies));
+        return profiles.size() - 1;
+    }
+
+    /** A blank name keeps the old one. */
+    public void renameProfile(int index, String name) {
+        if (name == null || name.isBlank()) return;
+        List<String> others = new ArrayList<>(profileNames());
+        others.remove(index);
+        profiles.get(index).name = Names.unique(name, "Profile", others, PROFILE_NAME_MAX);
+    }
+
+    /** Removes a profile and its lists. The last one stays. */
+    public void deleteProfile(int index) {
+        if (profiles.size() < 2 || index < 0 || index >= profiles.size()) return;
+        if (index == activeProfile) switchProfile(index == 0 ? 1 : index - 1);
+        for (StatListConfig list : profiles.get(index).lists) {
+            TemplateEngine.invalidate(list.id);
+            bottled.minetuner.hud.HudMotion.clear(list.id);
+        }
+        profiles.remove(index);
+        if (activeProfile > index) activeProfile--;
     }
 
     /**
