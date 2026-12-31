@@ -153,7 +153,7 @@ export function StatCatalog() {
               className="font-display font-bold text-ink"
               style={{ fontSize: 'clamp(1.75rem, 3vw, 2.4rem)', textWrap: 'balance' }}
             >
-              80 stats included
+              84 stats included
             </h2>
             <p className="mt-2 max-w-[54ch] text-sm leading-relaxed text-ink-muted md:text-base">
               Click any row to copy its Template Mode token. Hover over a row to read its
@@ -243,7 +243,7 @@ export function StatCatalog() {
               }}
               className="mt-3 text-xs font-medium text-accent hover:underline"
             >
-              Reset filters and show all 80 stats
+              Reset filters and show all 84 stats
             </button>
           </div>
         ) : showAllLayout ? (

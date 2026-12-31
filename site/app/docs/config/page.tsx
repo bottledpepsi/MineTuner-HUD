@@ -73,6 +73,13 @@ export default function ConfigDocsPage() {
             [<DocsInlineCode key="f12">panelWidth</DocsInlineCode>, 'int (px)', '160', 'Standard editor panel width.'],
             [<DocsInlineCode key="f13">widePanelWidth</DocsInlineCode>, 'int (px)', '216', 'Width of the Edit Stats panel.'],
             [<DocsInlineCode key="f14">panelPadding</DocsInlineCode>, 'int (px)', '4', 'Inner padding inside editor panels.'],
+            [<DocsInlineCode key="n1">profiles</DocsInlineCode>, 'Profile[]', 'One, "Main"', 'Each has a name and lists. The one in use keeps its lists in the top-level lists.'],
+            [<DocsInlineCode key="n2">activeProfile</DocsInlineCode>, 'int', '0', 'Position of the profile in use.'],
+            [<DocsInlineCode key="n3">twelveHourClock</DocsInlineCode>, 'boolean', 'false', 'Clock and in-game time on the 12-hour clock.'],
+            [<DocsInlineCode key="n4">alertGpuTemp, alertHeap, alertVram</DocsInlineCode>, 'boolean', 'false', 'Which hardware alerts are on.'],
+            [<DocsInlineCode key="n5">alertGpuTempC</DocsInlineCode>, 'int', '85', 'GPU temperature limit, 40 to 120.'],
+            [<DocsInlineCode key="n6">alertHeapPercent, alertVramPercent</DocsInlineCode>, 'int', '90', 'Memory limits, 50 to 99.'],
+            [<DocsInlineCode key="n7">alertSound</DocsInlineCode>, 'boolean', 'false', 'Play a sound with an alert.'],
           ]}
         />
       </DocsSection>
@@ -100,6 +107,8 @@ export default function ConfigDocsPage() {
             [<DocsInlineCode key="l16">snapY</DocsInlineCode>, 'enum', '"NONE"', 'NONE, TOP_ON_CENTER, CENTER_ON_CENTER, or BOTTOM_ON_CENTER.'],
             [<DocsInlineCode key="l17">useTemplate</DocsInlineCode>, 'boolean', 'false', 'False uses one stat per line. True renders templateLines.'],
             [<DocsInlineCode key="l18">templateLines</DocsInlineCode>, 'string[]', '[]', 'Lines parsed by TemplateEngine when useTemplate is true.'],
+            [<DocsInlineCode key="v1">visible</DocsInlineCode>, 'boolean', 'true', "The list's own on/off switch."],
+            [<DocsInlineCode key="v2">smart</DocsInlineCode>, 'SmartRules', 'No conditions', 'inDimension, dimension, multiplayer, holdingTool, lowFps, fpsBelow and matchAny.'],
           ]}
         />
       </DocsSection>

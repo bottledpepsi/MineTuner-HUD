@@ -44,18 +44,18 @@ const mojang = localFont({
 export const metadata: Metadata = {
   title: 'MineTuner HUD',
   description:
-    'Client-side HUD mod for Minecraft Fabric. Displays 80 stats in draggable lists with themes, custom template lines, and frame benchmarks.',
+    'Client-side HUD mod for Minecraft Fabric. Displays 84 stats in draggable lists with themes, custom template lines, and frame benchmarks.',
   openGraph: {
     title: 'MineTuner HUD',
     description:
-      'Client-side HUD mod for Minecraft Fabric. Displays 80 stats in draggable lists with themes, custom template lines, and frame benchmarks.',
+      'Client-side HUD mod for Minecraft Fabric. Displays 84 stats in draggable lists with themes, custom template lines, and frame benchmarks.',
     type: 'website',
   },
   twitter: {
     card: 'summary_large_image',
     title: 'MineTuner HUD',
     description:
-      'Client-side HUD mod for Minecraft Fabric. Displays 80 stats in draggable lists with themes, custom template lines, and frame benchmarks.',
+      'Client-side HUD mod for Minecraft Fabric. Displays 84 stats in draggable lists with themes, custom template lines, and frame benchmarks.',
   },
 };
 

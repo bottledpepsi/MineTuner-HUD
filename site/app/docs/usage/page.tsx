@@ -35,14 +35,14 @@ export default function UsageDocsPage() {
             ['Left-drag a list', 'Move the list. It snaps to the screen center lines.'],
             ['Click empty space', 'Close the sidebar.'],
             ['Click the list name in the sidebar', 'Rename it. Enter or a click elsewhere saves, Escape cancels.'],
+            ['Click the switch beside the name', 'Turn that list off or on. A list that is off stays editable here.'],
             ['Escape', 'Close the editor and save pending changes.'],
           ]}
         />
         <p>
-          The bar above the hotbar applies to the whole mod: show or hide all lists, Minecraft font,
-          Reduce motion, New list, Stutters and Benchmarks.
+          The bar above the hotbar holds New list, Profiles, Stutters, Benchmarks and More (settings).
         </p>
-        <p>The sidebar has two tabs, with Copy and Delete above them:</p>
+        <p>The sidebar has three tabs, with Duplicate and Delete above them:</p>
         <ul className="list-disc space-y-2 pl-5">
           <li>
             <strong>Stats.</strong> Search, toggle and drag stats into order. The cog on a stat sets
@@ -52,7 +52,59 @@ export default function UsageDocsPage() {
             <strong>Look.</strong> Style, background, text shadow, size, graph time, custom color,
             themes, template mode with its lines, and share codes.
           </li>
+          <li>
+            <strong>Smart.</strong> When the list shows. See Smart Lists below.
+          </li>
         </ul>
+      </DocsSection>
+
+      <DocsSection id="smart" title="Smart Lists">
+        <p>
+          A Smart List shows only when its conditions hold: in the Overworld, Nether or End; in
+          multiplayer; while holding a tool in your main hand; or while FPS is below a number you
+          type. With several conditions, choose whether all of them must be true (the default) or
+          any one. With none, the list always shows.
+        </p>
+        <p>
+          The FPS condition waits for the drop to last a moment, and keeps the list up for a few
+          seconds after FPS recovers, so it does not flicker. A list you switch off stays off
+          whatever its conditions say. The editor shows every list and marks the ones hidden right now.
+        </p>
+      </DocsSection>
+
+      <DocsSection id="profiles" title="Profiles">
+        <p>
+          A profile is a complete set of lists. Open Profiles in the editor, click a profile to
+          switch to it, or click the current one&rsquo;s name to rename it. Copy, delete and New
+          profile are on the same screen. Your existing lists are the first profile. Settings and
+          saved themes are shared by all of them. Switching is always by hand.
+        </p>
+      </DocsSection>
+
+      <DocsSection id="alerts" title="Hardware alerts">
+        <p>
+          Under Alerts in the settings screen you can ask for a warning when the GPU is hot, or Java
+          memory or video memory is nearly full, each with its own limit and an optional sound. All
+          are off until you turn them on. A warning is a short banner at the top of the screen, shown
+          even with the overlay hidden. It takes a few seconds of high readings, and does not repeat
+          until the reading has come back down. The GPU alerts need a GPU source; turning an alert on
+          does not choose one for you.
+        </p>
+      </DocsSection>
+
+      <DocsSection id="commands" title="Commands">
+        <DocsTable
+          headers={['Command', 'Action']}
+          rows={[
+            [<DocsInlineCode key="g">/minetuner gui</DocsInlineCode>, 'Open the editor.'],
+            [<DocsInlineCode key="c">/minetuner config</DocsInlineCode>, 'Open the settings screen.'],
+            [<DocsInlineCode key="w">/minetuner whatif</DocsInlineCode>, 'Open What-If.'],
+            [<DocsInlineCode key="t">/minetuner toggle</DocsInlineCode>, 'Show or hide the overlay.'],
+            [<DocsInlineCode key="tl">{'/minetuner toggle <list>'}</DocsInlineCode>, 'Show or hide one list, by name.'],
+            [<DocsInlineCode key="p">{'/minetuner profile <name>'}</DocsInlineCode>, 'Switch profile.'],
+            [<DocsInlineCode key="b">/minetuner benchmark start 60</DocsInlineCode>, 'Start a 60 second run.'],
+          ]}
+        />
       </DocsSection>
 
       <DocsSection id="themes" title="List themes">
@@ -147,6 +199,16 @@ export default function UsageDocsPage() {
           Starting while a result is shown discards the old result. Stopping while idle does
           nothing.
         </p>
+        <p>
+          Type a number of seconds in the box on the benchmark screen and the run stops itself; you
+          can still stop it early. Leave it blank to run until you press Stop. The longest run is
+          1800 seconds. While recording, a pill at the top of the screen shows the time left or
+          elapsed, even with the overlay hidden.
+        </p>
+        <p>
+          On the Compare screen, click a run&rsquo;s name to rename it, or press the cross twice to
+          delete it. Renaming does not change the order of runs.
+        </p>
         <p>A stopped run reports these metrics:</p>
         <ul className="list-disc space-y-2 pl-5">
           <li>Avg FPS calculated as total frames divided by total elapsed time.</li>
@@ -180,7 +242,7 @@ export default function UsageDocsPage() {
           headers={['Command', 'Action']}
           rows={[
             [<DocsInlineCode key="b">/minetuner benchmark</DocsInlineCode>, 'Open the benchmark screen.'],
-            [<DocsInlineCode key="bs">/minetuner benchmark start</DocsInlineCode>, 'Start a new run and discard any previous frozen result.'],
+            [<DocsInlineCode key="bs">/minetuner benchmark start</DocsInlineCode>, 'Start a new run and discard any previous frozen result. Add a number of seconds for a timed run.'],
             [<DocsInlineCode key="bp">/minetuner benchmark stop</DocsInlineCode>, 'Stop the active run and freeze its result.'],
             [<DocsInlineCode key="bv">/minetuner benchmark save</DocsInlineCode>, 'Save the frozen result to disk asynchronously.'],
           ]}
@@ -211,7 +273,7 @@ export default function UsageDocsPage() {
           </li>
           <li>
             Sampling runs on client ticks, throttled to 500 ms for slow metrics, and only runs
-            sources needed by visible lists or an active benchmark.
+            sources needed by your lists, alerts or an active benchmark.
           </li>
         </ul>
       </DocsSection>

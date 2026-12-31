@@ -17,6 +17,11 @@ MineTuner HUD replaces the vanilla debug screen with a HUD that shows only the s
 as you like, drag them anywhere, style them with themes, and benchmark your performance. It is client-side only, so it
 works on any server.
 
+- **Smart Lists** show up only when they matter: in a dimension, in multiplayer, holding a tool, or when FPS drops.
+- **Profiles** keep whole sets of lists you can switch between.
+- **Benchmarks** can be timed, renamed and deleted.
+- **Alerts** warn you about a hot GPU or nearly full memory, if you ask them to.
+
 ## Install
 
 Requires Minecraft 26.4.1 or a later 26.4 release, Fabric Loader, Fabric API and Java 25+. Drop the jar in your `mods` folder,

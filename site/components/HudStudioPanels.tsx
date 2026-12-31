@@ -320,7 +320,7 @@ export function ListEditorPanel({
         </div>
       )}
 
-      {/* ReorderPanel — all 80 stats with search, category accordion, toggle, cog, reorder */}
+      {/* ReorderPanel — all 84 stats with search, category accordion, toggle, cog, reorder */}
       {menu.view === 'reorder' && (
         <div data-testid="reorder-panel" className="flex flex-col">
           <div className="px-1.5 py-0.5" style={{ color: MC_COLORS.yellow }}>

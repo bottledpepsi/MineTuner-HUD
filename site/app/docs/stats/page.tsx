@@ -11,7 +11,7 @@ import {
 
 export const metadata: Metadata = {
   title: 'Stats reference | MineTuner HUD',
-  description: 'All 80 stats registered in MineTuner HUD with tokens, capabilities, and threshold defaults.',
+  description: 'All 84 stats registered in MineTuner HUD with tokens, capabilities, and threshold defaults.',
 };
 
 const ORDER: StatCategory[] = ['performance', 'player', 'world', 'position'];
@@ -21,7 +21,7 @@ export default function StatsDocsPage() {
     <>
       <DocsHeader
         title="Stats reference"
-        summary="MineTuner HUD registers 80 stats in StatRegistry.java. Every token below works in Template Mode, and every enum name matches minetuner.json."
+        summary="MineTuner HUD registers 84 stats in StatRegistry.java. Every token below works in Template Mode, and every enum name matches minetuner.json."
       />
 
       <DocsCallout>

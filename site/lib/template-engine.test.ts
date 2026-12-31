@@ -8,8 +8,8 @@ import {
 } from './template-engine';
 import { ALL_STATS, filterStats } from './minetuner-data';
 
-test('dataset includes all 80 MineTuner stats across four categories', () => {
-  assert.equal(ALL_STATS.length, 80);
+test('dataset includes all 84 MineTuner stats across four categories', () => {
+  assert.equal(ALL_STATS.length, 84);
   const categories = new Set(ALL_STATS.map((s) => s.category));
   assert.deepEqual(categories, new Set(['performance', 'player', 'world', 'position']));
 });
