@@ -39,10 +39,10 @@ public final class HudPanelChrome {
      * Draws the classic MineTuner panel with its original accent edge.
      */
     public static void drawPanel(GuiGraphicsExtractor graphics, int x, int y, int width, int height) {
-        graphics.fill(x, y, x + width, y + height, 0xB8141820);
-        graphics.fill(x, y, x + width, y + 1, 0x54FFFFFF);
-        graphics.fill(x, y, x + 1, y + height, 0x684B9CFF);
-        graphics.outline(x, y, width, height, 0x5E9BA9BE);
+        graphics.fill(x, y, x + width, y + height, ListFade.color(0xB8141820));
+        graphics.fill(x, y, x + width, y + 1, ListFade.color(0x54FFFFFF));
+        graphics.fill(x, y, x + 1, y + height, ListFade.color(0x684B9CFF));
+        graphics.outline(x, y, width, height, ListFade.color(0x5E9BA9BE));
     }
 
     /**
@@ -53,10 +53,10 @@ public final class HudPanelChrome {
     public static void drawPanel(GuiGraphicsExtractor graphics, int x, int y, int width, int height,
                                  int fillColor, int outlineColor) {
         if ((fillColor >>> 24) != 0) {
-            graphics.fill(x, y, x + width, y + height, fillColor);
+            graphics.fill(x, y, x + width, y + height, ListFade.color(fillColor));
         }
         if ((outlineColor >>> 24) != 0) {
-            graphics.outline(x, y, width, height, outlineColor);
+            graphics.outline(x, y, width, height, ListFade.color(outlineColor));
         }
     }
 

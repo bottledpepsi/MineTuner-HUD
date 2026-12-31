@@ -36,11 +36,11 @@ final class GraphRenderer {
         // Separate from the list's own showBackground, so the graph still
         // reads as its own widget even when the list background is off.
         if (style.showPanelBackground) {
-            graphics.fill(x, y, x + w, y + h, 0x30FFFFFF);
-            graphics.outline(x, y, w, h, 0x60FFFFFF);
+            graphics.fill(x, y, x + w, y + h, ListFade.color(0x30FFFFFF));
+            graphics.outline(x, y, w, h, ListFade.color(0x60FFFFFF));
         } else {
             // Still frame the plot area, or the gridlines/plot would float with no border.
-            graphics.outline(x, y, w, h, 0x40FFFFFF);
+            graphics.outline(x, y, w, h, ListFade.color(0x40FFFFFF));
         }
 
         int plotW = w - 2;   // inset 1px on each side to stay inside the border.
@@ -53,7 +53,7 @@ final class GraphRenderer {
             for (float frac : GRIDLINES) {
                 int gy = plotY + Math.round(plotH * (1f - frac));
                 for (int dx = 0; dx < plotW; dx += 3) {
-                    graphics.fill(plotX + dx, gy, plotX + Math.min(dx + 1, plotW), gy + 1, 0x25FFFFFF);
+                    graphics.fill(plotX + dx, gy, plotX + Math.min(dx + 1, plotW), gy + 1, ListFade.color(0x25FFFFFF));
                 }
             }
         }
@@ -72,16 +72,16 @@ final class GraphRenderer {
         String label = entry.label();
         if (style.valueDisplay != MineTunerConfig.GraphValueDisplay.NONE && !label.isEmpty()) {
             int labelW = font.width(label);
-            graphics.fill(x + 1, y + 1, x + 1 + labelW + 2, y + 1 + font.lineHeight, 0x80000000);
-            graphics.text(font, label, x + 2, y + 1, entry.color(), false);
+            graphics.fill(x + 1, y + 1, x + 1 + labelW + 2, y + 1 + font.lineHeight, ListFade.color(0x80000000));
+            graphics.text(font, label, x + 2, y + 1, ListFade.color(entry.color()), false);
         }
         if (style.valueDisplay == MineTunerConfig.GraphValueDisplay.MIN_CURRENT_MAX && peakMax >= 0) {
             var def = StatRegistry.get(entry.stat());
             String minLabel = def.formatAxisValue(data.min[peakMin]);
             String maxLabel = def.formatAxisValue(data.max[peakMax]);
             int axisY = y + h - font.lineHeight;
-            graphics.text(font, minLabel, x + 2, axisY, 0xB0CCCCCC, false);
-            graphics.text(font, maxLabel, x + w - font.width(maxLabel) - 2, axisY, 0xB0CCCCCC, false);
+            graphics.text(font, minLabel, x + 2, axisY, ListFade.color(0xB0CCCCCC), false);
+            graphics.text(font, maxLabel, x + w - font.width(maxLabel) - 2, axisY, ListFade.color(0xB0CCCCCC), false);
         }
     }
 
@@ -118,10 +118,10 @@ final class GraphRenderer {
                 int topY = yTop[start];
                 int split = topY + Math.max(1, (baseY - topY) / 2);
                 graphics.fill(plotX + start, topY, plotX + end, Math.min(split, baseY),
-                        ColorMath.withAlpha(colColor[start], 0xC8));
+                        ListFade.color(ColorMath.withAlpha(colColor[start], 0xC8)));
                 if (split < baseY) {
                     graphics.fill(plotX + start, split, plotX + end, baseY,
-                            ColorMath.withAlpha(colColor[start], 0x60));
+                            ListFade.color(ColorMath.withAlpha(colColor[start], 0x60)));
                 }
             }
             start = end;
@@ -144,7 +144,7 @@ final class GraphRenderer {
                 color = ColorMath.withAlpha(ColorMath.brighten(colColor[col]), 0xFF);
                 if (open && from == runFrom && to == runTo && color == runColor) continue;
             }
-            if (open) graphics.fill(plotX + runStart, runFrom, plotX + col, runTo, runColor);
+            if (open) graphics.fill(plotX + runStart, runFrom, plotX + col, runTo, ListFade.color(runColor));
             open = has;
             runStart = col;
             runFrom = from;
@@ -161,7 +161,7 @@ final class GraphRenderer {
     private static void drawPeakMarker(GuiGraphicsExtractor graphics, int cx, int cy,
                                        int plotX, int plotY, int plotW, int plotH, int color) {
         graphics.fill(Math.max(plotX, cx - 1), Math.max(plotY, cy - 1),
-                Math.min(plotX + plotW, cx + 2), Math.min(plotY + plotH, cy + 2), color);
+                Math.min(plotX + plotW, cx + 2), Math.min(plotY + plotH, cy + 2), ListFade.color(color));
     }
 
     private static int colorFor(StatDefinition def, GraphEntry entry, MineTunerConfig.GraphStyle style, float value,

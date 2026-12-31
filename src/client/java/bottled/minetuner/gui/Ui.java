@@ -243,12 +243,12 @@ final class Ui {
 
     /** Dims a box and names why, centred on it and kept on screen. */
     static void tag(GuiGraphicsExtractor g, Font font, String label, int x, int y, int w, int h, int screenW) {
-        HudShapes.roundedRect(g, x, y, w, h, INNER_RADIUS, 0x99101318);
+        HudShapes.roundedRect(g, x, y, w, h, INNER_RADIUS, 0xCC101318);
         int tagW = HudText.width(font, label) + 12;
         int tagX = Math.max(0, Math.min(screenW - tagW, x + (w - tagW) / 2));
         int tagY = y + (h - CONTROL_H) / 2;
-        HudShapes.roundedRect(g, tagX, tagY, tagW, CONTROL_H, CONTROL_H / 2, CARD);
-        HudText.draw(g, font, label, tagX + 6, tagY + 4, ModernPalette.LABEL, false);
+        HudShapes.roundedRect(g, tagX, tagY, tagW, CONTROL_H, CONTROL_H / 2, 0xFF32343B);
+        HudText.draw(g, font, label, tagX + 6, tagY + 4, ModernPalette.VALUE, false);
     }
 
     static boolean isOver(int mx, int my, int x, int y, int w, int h) {

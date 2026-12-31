@@ -80,10 +80,10 @@ public class MineTunerRenderer {
             }
             if (shadow && shadowColor != null) {
                 // Minecraft picks its own shadow color, so a chosen one is drawn by hand.
-                graphics.text(font, run.text(), cursorX + 1, y + 1, shadowColor, false);
-                graphics.text(font, run.text(), cursorX, y, color, false);
+                graphics.text(font, run.text(), cursorX + 1, y + 1, ListFade.color(shadowColor), false);
+                graphics.text(font, run.text(), cursorX, y, ListFade.color(color), false);
             } else {
-                graphics.text(font, run.text(), cursorX, y, color, shadow);
+                graphics.text(font, run.text(), cursorX, y, ListFade.color(color), shadow);
             }
             cursorX += cache.slotWidth(font, row, i, now);
         }
@@ -106,7 +106,7 @@ public class MineTunerRenderer {
 
         Font font = mc.font;
         for (MineTunerConfig.StatListConfig listCfg : root.lists) {
-            if (!listCfg.visible || SmartLists.hides(listCfg)) continue;
+            if (!ListFade.begin(listCfg, listCfg.visible && !SmartLists.hides(listCfg))) continue;
             LineCache cache = LineCache.getCachedLines(listCfg);
             if (cache.rowKinds().isEmpty()) continue;
 
@@ -115,6 +115,7 @@ public class MineTunerRenderer {
             int[] pos = ListPositioner.getPosition(listCfg, graphics.guiWidth(), graphics.guiHeight(), size[0], size[1]);
             style.draw(graphics, font, cache, listCfg, pos[0], pos[1], true);
         }
+        ListFade.end();
         if (TIMING) recordTiming(System.nanoTime() - started);
     }
 

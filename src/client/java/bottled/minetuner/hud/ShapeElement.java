@@ -45,6 +45,7 @@ record ShapeElement(Matrix3x2f matrix, ShapeMesh mesh, ScreenRectangle bounds, S
     /** As above, clipped to {@code scissor} (GUI pixels) if not null. */
     static void submit(GuiGraphicsExtractor graphics, ShapeMesh mesh, ScreenRectangle scissor) {
         if (mesh.vertexCount() == 0) return;
+        mesh.fade(ListFade.alpha());
         Matrix3x2f matrix = new Matrix3x2f(graphics.pose());
         int x = (int) Math.floor(mesh.minX());
         int y = (int) Math.floor(mesh.minY());

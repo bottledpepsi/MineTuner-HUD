@@ -34,6 +34,12 @@ public final class ShapeMesh {
         }
     }
 
+    /** Multiplies every vertex's alpha. */
+    public void fade(float alpha) {
+        if (alpha >= 1f) return;
+        for (int i = 0; i < vertices; i++) colors[i] = Fade.apply(colors[i], alpha);
+    }
+
     public int vertexCount() {
         return vertices;
     }

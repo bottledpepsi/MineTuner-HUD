@@ -55,6 +55,7 @@
 - Graphs cover a fixed time window (10, 30 or 60 seconds, default 30) and scroll continuously.
 - Values keep their widest recent width for 30 seconds, so panels no longer resize as digits change.
 - Values pulse only when they cross a threshold, not on every change.
+- Lists fade out and back in when switched or hidden by their conditions (instant with Reduce motion), and the editor's Off and Hidden tags are easier to read.
 
 ## 1.5.0
 

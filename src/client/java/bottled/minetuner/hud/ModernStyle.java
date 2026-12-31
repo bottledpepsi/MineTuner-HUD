@@ -67,7 +67,7 @@ final class ModernStyle implements HudStyle {
             pose.pushMatrix();
             pose.translate(x + offset, baseline - 7 * zoom + offset);
             pose.scale(zoom, zoom);
-            graphics.text(font, content, 0, 0, offset > 0 ? shadowColor : color, false);
+            graphics.text(font, content, 0, 0, ListFade.color(offset > 0 ? shadowColor : color), false);
             pose.popMatrix();
         }
     }
