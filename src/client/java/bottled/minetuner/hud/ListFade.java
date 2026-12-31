@@ -10,7 +10,7 @@ import java.util.Map;
  * Fades HUD lists out and back in as they're switched or hidden by their conditions. Every
  * color a list draws goes through {@link #color}. All of it is on the render thread.
  */
-final class ListFade {
+public final class ListFade {
 
     /** Below this a list is left out: Minecraft draws nearly clear text as solid. */
     private static final float UNSEEN = 0.05f;
@@ -28,7 +28,12 @@ final class ListFade {
         return alpha >= UNSEEN;
     }
 
-    static void end() {
+    /** Draws what follows, up to end(), see-through: the editor's look for a list the HUD leaves out. */
+    public static void ghost(float amount) {
+        alpha = amount;
+    }
+
+    public static void end() {
         alpha = 1f;
     }
 
@@ -36,7 +41,7 @@ final class ListFade {
         return alpha;
     }
 
-    static int color(int argb) {
+    public static int color(int argb) {
         return Fade.apply(argb, alpha);
     }
 }

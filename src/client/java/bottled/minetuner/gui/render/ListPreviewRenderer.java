@@ -1,5 +1,6 @@
 package bottled.minetuner.gui.render;
 
+import bottled.minetuner.hud.ListFade;
 import bottled.minetuner.config.MineTunerConfig;
 import bottled.minetuner.hud.HudPanelChrome;
 import bottled.minetuner.hud.HudStyle;
@@ -72,7 +73,7 @@ public final class ListPreviewRenderer {
                     lc.showBackground ? lc.overrideOutlineColor : 0x00000000);
             g.text(font, "§7" + I18n.get("gui.minetuner.no_stats"),
                     wx + HudPanelChrome.paddingX(lc.paddingX), wy + HudPanelChrome.paddingY(lc.paddingY),
-                    0xFFAAAAAA, lc.textShadow);
+                    ListFade.color(0xFFAAAAAA), lc.textShadow);
         } else {
             HudStyle.of(lc).draw(g, font, cache, lc, wx, wy, false);
         }

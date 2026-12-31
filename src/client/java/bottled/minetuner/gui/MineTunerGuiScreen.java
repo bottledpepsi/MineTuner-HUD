@@ -1,5 +1,10 @@
 package bottled.minetuner.gui;
 
+import java.util.Map;
+import java.util.HashMap;
+import bottled.minetuner.hud.ListFade;
+import bottled.minetuner.core.ModernPalette;
+import bottled.minetuner.core.Fade;
 import bottled.minetuner.hud.SmartLists;
 import bottled.minetuner.config.MineTunerConfig;
 import bottled.minetuner.gui.render.ListPreviewRenderer;
@@ -29,6 +34,11 @@ public class MineTunerGuiScreen extends Screen implements TextKeys.Clipboard {
             new BottomBar.Button("bar.stutters", () -> go(new StutterScreen())),
             new BottomBar.Button("bar.benchmarks", () -> go(new BenchmarkGuiScreen())),
             new BottomBar.Button("bar.more", () -> go(new SettingsScreen(new MineTunerGuiScreen())))));
+    /** How solid a list the HUD leaves out is drawn here. */
+    private static final float GHOST = 0.45f;
+    /** Eases each list between solid and ghosted, by list id. */
+    private final Map<Integer, Fade> solid = new HashMap<>();
+
     private boolean dragging = false;
     private boolean dragMoved = false;
     private int draggingListId = -1;
@@ -95,13 +105,19 @@ public class MineTunerGuiScreen extends Screen implements TextKeys.Clipboard {
         bar.render(g, font, mx, my, width, height);
         for (MineTunerConfig.StatListConfig lc : visibleLists()) {
             boolean isBeingDragged = dragging && lc.id == draggingListId;
+            String why = whyHidden(lc);
+            float shown = solid.computeIfAbsent(lc.id, id -> new Fade()).step(why == null,
+                    System.nanoTime() / 1_000_000, MineTunerConfig.getInstance().reduceMotion);
+            ListFade.ghost(GHOST + (1f - GHOST) * shown);
             ListPreviewRenderer.drawList(g, font, lc, mx, my, isBeingDragged, dragLiveX, dragLiveY,
                     width, height);
-            String why = whyHidden(lc);
+            ListFade.end();
             if (why != null) {
                 int[] b = getListBounds(lc);
                 int bx = isBeingDragged ? dragLiveX : b[0], by = isBeingDragged ? dragLiveY : b[1];
-                Ui.tag(g, font, I18n.get(why), bx, by, b[2], b[3], width);
+                // Grey for switched off; blue for waiting on its conditions.
+                int dot = lc.visible ? ModernPalette.ACCENT : ModernPalette.LABEL;
+                Ui.badge(g, font, I18n.get(why), dot, bx, by, b[2], b[3], width);
             }
         }
         // Out of the way while a list is being moved.

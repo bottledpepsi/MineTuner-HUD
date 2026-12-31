@@ -241,14 +241,21 @@ final class Ui {
         return text.substring(0, fits) + "…";
     }
 
-    /** Dims a box and names why, centred on it and kept on screen. */
-    static void tag(GuiGraphicsExtractor g, Font font, String label, int x, int y, int w, int h, int screenW) {
-        HudShapes.roundedRect(g, x, y, w, h, INNER_RADIUS, 0xCC101318);
-        int tagW = HudText.width(font, label) + 12;
-        int tagX = Math.max(0, Math.min(screenW - tagW, x + (w - tagW) / 2));
-        int tagY = y + (h - CONTROL_H) / 2;
-        HudShapes.roundedRect(g, tagX, tagY, tagW, CONTROL_H, CONTROL_H / 2, 0xFF32343B);
-        HudText.draw(g, font, label, tagX + 6, tagY + 4, ModernPalette.VALUE, false);
+    private static final int BADGE_H = 14, BADGE_GAP = 3, BADGE_DOT = 4;
+
+    /**
+     * A small capsule naming the state of the box at {@code x, y}: just above it, or below
+     * when there is no room, and kept on screen. It leaves the box itself uncovered.
+     */
+    static void badge(GuiGraphicsExtractor g, Font font, String label, int dot,
+                      int x, int y, int w, int h, int screenW) {
+        int badgeW = HudText.width(font, label) + BADGE_DOT + 17;
+        int badgeX = Math.max(0, Math.min(screenW - badgeW, x));
+        int badgeY = y >= BADGE_H + BADGE_GAP ? y - BADGE_H - BADGE_GAP : y + h + BADGE_GAP;
+        HudShapes.roundedRect(g, badgeX, badgeY, badgeW, BADGE_H, BADGE_H / 2, CARD);
+        HudShapes.roundedRect(g, badgeX + 6, badgeY + (BADGE_H - BADGE_DOT) / 2, BADGE_DOT, BADGE_DOT,
+                BADGE_DOT / 2, dot);
+        HudText.draw(g, font, label, badgeX + 6 + BADGE_DOT + 4, badgeY + 3, ModernPalette.VALUE, false);
     }
 
     static boolean isOver(int mx, int my, int x, int y, int w, int h) {

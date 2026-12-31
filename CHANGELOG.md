@@ -64,6 +64,7 @@
 - Deleting a saved run keeps your other comparison pick, and Escape cancels a delete.
 - Commands say more: /minetuner profile lists your profiles, timed starts show the length, and stop or toggle explain when nothing visible happens.
 - Alert settings show the current reading beside each limit, and switching the alert sound on plays it once.
+- In the editor, a list that is off or hidden is drawn see-through with a small badge beside it, instead of covered by a dark box.
 
 ## 1.5.0
 
