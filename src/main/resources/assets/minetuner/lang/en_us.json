@@ -695,5 +695,7 @@
   "gui.minetuner.smart.why.tool": "Hidden: no tool in your hand.",
   "gui.minetuner.smart.why.fps": "Hidden: FPS isn't below %s.",
   "gui.minetuner.smart.why.any": "Hidden: none of these is true.",
-  "gui.minetuner.stats.clock_now": "Your clock now: %s"
+  "gui.minetuner.stats.clock_now": "Your clock now: %s",
+  "gui.minetuner.profiles.one_list": "1 list",
+  "gui.minetuner.profiles.lists": "%s lists"
 }

@@ -1,5 +1,6 @@
 package bottled.minetuner.gui;
 
+import bottled.minetuner.hud.HudText;
 import bottled.minetuner.config.MineTunerConfig;
 import bottled.minetuner.core.EditBuffer;
 import bottled.minetuner.core.Keys;
@@ -135,6 +136,7 @@ public class ProfilesScreen extends Screen implements TextKeys.Clipboard {
         for (int i = 0; i < count(); i++) drawRow(g, mx, hoverY, i, top + i * ROW_H - scroll);
         HudShapes.unclip();
         g.disableScissor();
+        drawScrollbar(g, top, h);
 
         String[] buttons = {text("new"), I18n.get("gui.minetuner.preset.done")};
         for (int i = 0; i < buttons.length; i++) {
@@ -143,6 +145,15 @@ public class ProfilesScreen extends Screen implements TextKeys.Clipboard {
         }
         Ui.entered(g);
         super.extractRenderState(g);
+    }
+
+    /** A slim thumb in the card's padding, only when there are more rows than fit. */
+    private void drawScrollbar(GuiGraphicsExtractor g, int top, int h) {
+        int all = count() * ROW_H;
+        if (all <= h) return;
+        int thumb = Math.max(8, h * h / all);
+        int y = top + (h - thumb) * scroll / (all - h);
+        HudShapes.roundedRect(g, innerX() + innerW() + 2, y, 2, thumb, 1, 0x50FFFFFF);
     }
 
     private void drawRow(GuiGraphicsExtractor g, int mx, int my, int i, int y) {
@@ -155,7 +166,12 @@ public class ProfilesScreen extends Screen implements TextKeys.Clipboard {
             Ui.field(g, font, edit, true, "", x, y, w);
         } else {
             Ui.surface(g, x, y, w, Ui.CONTROL_H, active, Ui.isOver(mx, my, x, y, w, Ui.CONTROL_H));
-            Ui.text(g, font, config.profiles.get(i).name, x + 4, y + 4, w - 8, ModernPalette.VALUE);
+            int lists = active ? config.lists.size() : config.profiles.get(i).lists.size();
+            String info = lists == 1 ? text("one_list") : I18n.get("gui.minetuner.profiles.lists", lists);
+            int infoW = HudText.width(font, info);
+            Ui.text(g, font, config.profiles.get(i).name, x + 4, y + 4, w - 12 - infoW, ModernPalette.VALUE);
+            // Grey all but disappears on the blue of the current profile.
+            HudText.draw(g, font, info, x + w - 4 - infoW, y + 4, active ? 0xC0FFFFFF : ModernPalette.LABEL, false);
         }
         if (deleting) {
             int bw = COPY_W + GAP + DELETE_W;
@@ -251,7 +267,14 @@ public class ProfilesScreen extends Screen implements TextKeys.Clipboard {
 
     @Override
     public boolean keyPressed(KeyEvent event) {
-        if (editing < 0) return super.keyPressed(event);
+        if (editing < 0) {
+            // Escape backs out of the delete question before it closes the screen.
+            if (armed >= 0 && event.key() == Keys.ESCAPE) {
+                armed = -1;
+                return true;
+            }
+            return super.keyPressed(event);
+        }
         if (event.key() == Keys.ESCAPE) editing = -1;
         else if (Keys.isEnter(event.key())) finishEditing();
         else TextKeys.handle(edit, event, this);

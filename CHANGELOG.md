@@ -58,6 +58,7 @@
 - Lists fade out and back in when switched or hidden by their conditions (instant with Reduce motion), and the editor's Off and Hidden tags are easier to read.
 - The Smart tab says why a list is hidden, and shows your FPS while you pick a limit.
 - Settings previews the clock style, and the time stats only rebuild their text when it changes.
+- Profiles show how many lists each holds and a scroll bar when they don't all fit; Escape cancels a delete.
 
 ## 1.5.0
 
