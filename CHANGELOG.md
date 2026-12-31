@@ -30,6 +30,7 @@
 - Timed benchmarks: type a number of seconds and the run stops itself. Leave it blank to stop by hand as before.
 - A recording pill at the top of the screen shows time left or elapsed, even with the overlay hidden.
 - Saved benchmarks can be renamed (click the name on the Compare screen) and deleted.
+- Commands: /minetuner whatif, /minetuner toggle [list], /minetuner profile <name> and /minetuner benchmark start [seconds], with name suggestions.
 
 ### Fixed
 - Modern lists have a text shadow you can see, and no longer read the saved text size.

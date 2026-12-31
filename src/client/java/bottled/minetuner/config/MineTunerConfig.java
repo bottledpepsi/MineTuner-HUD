@@ -539,6 +539,20 @@ public class MineTunerConfig {
         return all;
     }
 
+    /**
+     * Switches every list in use that has this name, ignoring case, to the opposite of the
+     * first one. Returns whether they are now on, or null if none has the name. The caller saves.
+     */
+    public Boolean toggleListsNamed(String name) {
+        Boolean on = null;
+        for (StatListConfig list : lists) {
+            if (!list.displayName().equalsIgnoreCase(name.strip())) continue;
+            if (on == null) on = !list.visible;
+            list.visible = on;
+        }
+        return on;
+    }
+
     public List<String> profileNames() {
         return profiles.stream().map(p -> p.name).toList();
     }

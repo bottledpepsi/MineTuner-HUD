@@ -250,7 +250,7 @@
   "minetuner.label.vspeed": "V-Speed",
   "minetuner.label.xplevel": "XP Level",
   "minetuner.label.xpprogress": "XP Progress",
-  "minetuner.cmd.help": "MineTuner: /minetuner gui, /minetuner config, /minetuner benchmark [start|stop|save]",
+  "minetuner.cmd.help": "MineTuner: /minetuner gui, config, whatif, toggle [list], profile <name>, benchmark [start [seconds]|stop|save]",
   "minetuner.cmd.benchmark.nothing_to_save": "No completed benchmark to save — run one first",
   "gui.minetuner.stats.search": "Search stats",
   "gui.minetuner.stats.no_match": "No stats match",
@@ -667,5 +667,10 @@
   "gui.minetuner.benchmark.status.timed": "Recording: %s s left, %s frames.",
   "gui.minetuner.compare.delete_confirm": "Press again to delete",
   "gui.minetuner.compare.rename_failed": "Could not rename. See the log.",
-  "gui.minetuner.compare.delete_failed": "Could not delete. See the log."
+  "gui.minetuner.compare.delete_failed": "Could not delete. See the log.",
+  "minetuner.cmd.no_list": "No list called %s",
+  "minetuner.cmd.list_on": "List %s is on",
+  "minetuner.cmd.list_off": "List %s is off",
+  "minetuner.cmd.no_profile": "No profile called %s",
+  "minetuner.cmd.profile": "Profile: %s"
 }
