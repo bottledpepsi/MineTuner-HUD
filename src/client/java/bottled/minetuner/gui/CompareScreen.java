@@ -346,6 +346,8 @@ public class CompareScreen extends Screen implements TextKeys.Clipboard {
     }
 
     private void delete(int slot) {
+        int was = picked[slot];
+        Path kept = saved.get(picked[1 - slot]);
         try {
             BenchmarkRuns.delete(saved.get(picked[slot]));
             error = null;
@@ -355,11 +357,24 @@ public class CompareScreen extends Screen implements TextKeys.Clipboard {
         }
         graphKey = null;
         list();
+        // list() picks the newest pair; put the pickers back where they were.
+        if (!saved.isEmpty()) {
+            int[] now = BenchmarkRuns.afterDelete(saved, was, kept);
+            load(slot, now[0]);
+            load(1 - slot, now[1]);
+        }
     }
 
     @Override
     public boolean keyPressed(KeyEvent event) {
-        if (editing < 0) return super.keyPressed(event);
+        if (editing < 0) {
+            // Escape backs out of the delete question before it closes the screen.
+            if (armed >= 0 && event.key() == Keys.ESCAPE) {
+                armed = -1;
+                return true;
+            }
+            return super.keyPressed(event);
+        }
         if (event.key() == Keys.ESCAPE) editing = -1;
         else if (Keys.isEnter(event.key())) finishRename();
         else TextKeys.handle(edit, event, this);

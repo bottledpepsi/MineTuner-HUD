@@ -133,6 +133,20 @@ public final class BenchmarkRuns {
         Files.delete(run);
     }
 
+    /**
+     * Where the two pickers go once a run is gone: {the one that deleted, the other}. The
+     * other stays on its run; the first takes what moved into its place, avoiding a run
+     * compared with itself. {@code runs} is what is left and mustn't be empty.
+     */
+    public static int[] afterDelete(List<Path> runs, int deletedAt, Path kept) {
+        int last = runs.size() - 1;
+        int other = runs.indexOf(kept);
+        int next = Math.max(0, Math.min(deletedAt, last));
+        if (other < 0) other = Math.min(next + 1, last);
+        if (next == other && last > 0) next = next > 0 ? next - 1 : 1;
+        return new int[]{next, other};
+    }
+
     /** The chosen name, or else the date and time. A renamed estimate still says it is one. */
     public static String label(Path run) {
         String custom = customName(run);

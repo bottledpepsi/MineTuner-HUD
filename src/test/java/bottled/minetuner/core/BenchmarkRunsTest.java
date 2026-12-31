@@ -72,4 +72,21 @@ class BenchmarkRunsTest {
         assertEquals(-1, BenchmarkRuns.better(Float.NaN, 25f, false));
         assertEquals(-1, BenchmarkRuns.better(5f, 5f, true));
     }
+
+    @Test
+    void keepsTheOtherPickerWhereItWasAfterADelete() {
+        var a = java.nio.file.Path.of("a");
+        var b = java.nio.file.Path.of("b");
+        var c = java.nio.file.Path.of("c");
+        var runs = java.util.List.of(a, b, c);
+        org.junit.jupiter.api.Assertions.assertArrayEquals(new int[]{0, 2}, BenchmarkRuns.afterDelete(runs, 0, c));
+        // The run that moved into the gap is already in the other picker.
+        org.junit.jupiter.api.Assertions.assertArrayEquals(new int[]{0, 1}, BenchmarkRuns.afterDelete(runs, 1, b));
+        org.junit.jupiter.api.Assertions.assertArrayEquals(new int[]{1, 0}, BenchmarkRuns.afterDelete(runs, 0, a));
+        // Both pickers were on the run that went.
+        org.junit.jupiter.api.Assertions.assertArrayEquals(new int[]{1, 2}, BenchmarkRuns.afterDelete(
+                java.util.List.of(a, b, c), 5, java.nio.file.Path.of("gone")) );
+        org.junit.jupiter.api.Assertions.assertArrayEquals(new int[]{0, 0},
+                BenchmarkRuns.afterDelete(java.util.List.of(a), 1, java.nio.file.Path.of("gone")));
+    }
 }

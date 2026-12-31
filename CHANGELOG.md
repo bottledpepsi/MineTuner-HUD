@@ -60,6 +60,7 @@
 - Settings previews the clock style, and the time stats only rebuild their text when it changes.
 - Profiles show how many lists each holds and a scroll bar when they don't all fit; Escape cancels a delete.
 - Timed benchmarks: the seconds field takes only digits, Enter starts the run, times read as m:ss and the recording pill shows progress.
+- Deleting a saved run keeps your other comparison pick, and Escape cancels a delete.
 
 ## 1.5.0
 
