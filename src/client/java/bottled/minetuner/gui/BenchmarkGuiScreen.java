@@ -1,5 +1,6 @@
 package bottled.minetuner.gui;
 
+import bottled.minetuner.core.TimeText;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.CharacterEvent;
 import bottled.minetuner.core.Keys;
@@ -157,7 +158,7 @@ public class BenchmarkGuiScreen extends Screen implements TextKeys.Clipboard {
             int timed = BenchmarkSession.limitSeconds();
             text = timed > 0
                     ? I18n.get("gui.minetuner.benchmark.status.timed",
-                            BenchmarkTimer.remaining(BenchmarkSession.elapsedNanos(), timed),
+                            TimeText.duration(BenchmarkTimer.remaining(BenchmarkSession.elapsedNanos(), timed)),
                             BenchmarkSession.liveSampleCount())
                     : I18n.get("gui.minetuner.benchmark.status.recording",
                             duration(BenchmarkSession.elapsedNanos()), BenchmarkSession.liveSampleCount());
@@ -167,7 +168,8 @@ public class BenchmarkGuiScreen extends Screen implements TextKeys.Clipboard {
                             : "gui.minetuner.benchmark.status.stopped",
                     duration(BenchmarkSession.finalDurationNanos()), BenchmarkSession.finalSampleCount());
         } else {
-            text = seconds > 0 ? I18n.get("gui.minetuner.benchmark.status.idle_timed", seconds)
+            text = seconds > 0
+                    ? I18n.get("gui.minetuner.benchmark.status.idle_timed", TimeText.duration(seconds))
                     : I18n.get("gui.minetuner.benchmark.status.idle");
         }
         Ui.text(g, font, text, x, y, w, color);
@@ -361,8 +363,12 @@ public class BenchmarkGuiScreen extends Screen implements TextKeys.Clipboard {
     @Override
     public boolean keyPressed(KeyEvent event) {
         if (!typing) return super.keyPressed(event);
-        if (event.key() == Keys.ESCAPE || Keys.isEnter(event.key())) typing = false;
-        else TextKeys.handle(limit, event, this);
+        if (event.key() == Keys.ESCAPE) typing = false;
+        else if (Keys.isEnter(event.key())) {
+            typing = false;
+            // Enter after typing a time means "go".
+            if (!limit.toString().isBlank() && enabled(0, BenchmarkSession.state())) press(0);
+        } else TextKeys.handle(limit, event, this);
         typedLimit = limit.toString();
         return true;
     }
@@ -370,7 +376,7 @@ public class BenchmarkGuiScreen extends Screen implements TextKeys.Clipboard {
     @Override
     public boolean charTyped(CharacterEvent event) {
         if (!typing) return super.charTyped(event);
-        limit.appendCodePoint(event.codepoint());
+        if (event.codepoint() >= '0' && event.codepoint() <= '9') limit.appendCodePoint(event.codepoint());
         typedLimit = limit.toString();
         return true;
     }

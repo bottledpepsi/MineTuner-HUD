@@ -44,6 +44,15 @@ public final class RecordingPill {
         int dot = Math.round(wave * 255) << 24 | ModernPalette.BAD & 0xFFFFFF;
         HudShapes.roundedRect(g, x + 8, TOP + (HEIGHT - DOT) / 2, DOT, DOT, DOT / 2, dot);
         HudText.draw(g, font, label, x + 8 + DOT + 6, TOP + 4, ModernPalette.VALUE, false);
+        if (limit > 0) {
+            // A hairline along the bottom that fills as the run goes on.
+            int track = w - HEIGHT;
+            int filled = Math.round(track * BenchmarkTimer.progress(elapsed, limit));
+            HudShapes.roundedRect(g, x + HEIGHT / 2, TOP + HEIGHT - 2, track, 1, 0, 0x30FFFFFF);
+            if (filled > 0) {
+                HudShapes.roundedRect(g, x + HEIGHT / 2, TOP + HEIGHT - 2, filled, 1, 0, ModernPalette.ACCENT);
+            }
+        }
         return TOP + HEIGHT + 4;
     }
 }

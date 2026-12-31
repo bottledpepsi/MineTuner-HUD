@@ -59,6 +59,7 @@
 - The Smart tab says why a list is hidden, and shows your FPS while you pick a limit.
 - Settings previews the clock style, and the time stats only rebuild their text when it changes.
 - Profiles show how many lists each holds and a scroll bar when they don't all fit; Escape cancels a delete.
+- Timed benchmarks: the seconds field takes only digits, Enter starts the run, times read as m:ss and the recording pill shows progress.
 
 ## 1.5.0
 

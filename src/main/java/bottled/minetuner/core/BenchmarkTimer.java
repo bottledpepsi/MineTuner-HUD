@@ -29,6 +29,12 @@ public final class BenchmarkTimer {
         return limitSeconds > 0 && elapsedNanos >= limitSeconds * SECOND;
     }
 
+    /** How much of a timed run has passed, from 0 to 1. */
+    public static float progress(long elapsedNanos, int limitSeconds) {
+        if (limitSeconds <= 0) return 0f;
+        return (float) Math.max(0.0, Math.min(1.0, elapsedNanos / (double) (limitSeconds * SECOND)));
+    }
+
     /** Whole seconds left, rounded up so the count reaches zero only at the end. */
     public static long remaining(long elapsedNanos, int limitSeconds) {
         return Math.max(0, (limitSeconds * SECOND - elapsedNanos + SECOND - 1) / SECOND);

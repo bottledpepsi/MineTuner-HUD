@@ -31,4 +31,11 @@ class BenchmarkTimerTest {
         assertTrue(BenchmarkTimer.isUp(10_000_000_000L, 10));
         assertFalse(BenchmarkTimer.isUp(Long.MAX_VALUE, 0));
     }
+
+    @Test
+    void reportsProgressWithinZeroAndOne() {
+        org.junit.jupiter.api.Assertions.assertEquals(0.5f, BenchmarkTimer.progress(5_000_000_000L, 10));
+        org.junit.jupiter.api.Assertions.assertEquals(1f, BenchmarkTimer.progress(11_000_000_000L, 10));
+        org.junit.jupiter.api.Assertions.assertEquals(0f, BenchmarkTimer.progress(5_000_000_000L, 0));
+    }
 }
