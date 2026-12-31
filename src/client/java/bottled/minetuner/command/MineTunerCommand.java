@@ -1,5 +1,6 @@
 package bottled.minetuner.command;
 
+import bottled.minetuner.core.TimeText;
 import static net.fabricmc.fabric.api.client.command.v2.ClientCommands.argument;
 import java.util.concurrent.CompletableFuture;
 import java.util.Locale;
@@ -60,6 +61,8 @@ public class MineTunerCommand {
                                 .executes(ctx -> toggleList(ctx.getSource(),
                                         StringArgumentType.getString(ctx, "list")))))
                 .then(literal("profile")
+                        // With no name: which profile is on, and what else there is.
+                        .executes(ctx -> listProfiles(ctx.getSource()))
                         .then(argument("name", StringArgumentType.greedyString())
                                 .suggests((ctx, builder) ->
                                         suggest(builder, MineTunerConfig.getInstance().profileNames()))
@@ -90,7 +93,11 @@ public class MineTunerCommand {
                         .then(literal("stop").executes(ctx -> {
                             boolean wasRecording = BenchmarkSession.isRecording();
                             BenchmarkSession.stop();
-                            if (wasRecording) {
+                            if (!wasRecording) {
+                                ctx.getSource().sendError(
+                                        Component.translatable("minetuner.cmd.benchmark.not_recording"));
+                                return 0;
+                            } else {
                                 String avgFps = String.format(java.util.Locale.ROOT, "%.1f",
                                         BenchmarkSession.finalAvgFps());
                                 ctx.getSource().sendFeedback(
@@ -126,6 +133,17 @@ public class MineTunerCommand {
         }
         config.save();
         source.sendFeedback(Component.translatable(on ? "minetuner.cmd.list_on" : "minetuner.cmd.list_off", name));
+        // Otherwise switching a list on would seem to do nothing.
+        if (on && !config.overlayEnabled) {
+            source.sendFeedback(Component.translatable("minetuner.cmd.overlay_off"));
+        }
+        return 1;
+    }
+
+    private static int listProfiles(FabricClientCommandSource source) {
+        MineTunerConfig config = MineTunerConfig.getInstance();
+        source.sendFeedback(Component.translatable("minetuner.cmd.profiles",
+                config.profileNames().get(config.activeProfile), String.join(", ", config.profileNames())));
         return 1;
     }
 
@@ -150,7 +168,9 @@ public class MineTunerCommand {
             return 0;
         }
         BenchmarkSession.start(seconds);
-        source.sendFeedback(Component.translatable("minetuner.benchmark.started"));
+        source.sendFeedback(seconds > 0
+                ? Component.translatable("minetuner.cmd.benchmark.started_timed", TimeText.duration(seconds))
+                : Component.translatable("minetuner.benchmark.started"));
         return 1;
     }
 

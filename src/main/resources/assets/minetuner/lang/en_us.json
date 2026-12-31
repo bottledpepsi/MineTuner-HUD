@@ -250,7 +250,7 @@
   "minetuner.label.vspeed": "V-Speed",
   "minetuner.label.xplevel": "XP Level",
   "minetuner.label.xpprogress": "XP Progress",
-  "minetuner.cmd.help": "MineTuner: /minetuner gui, config, whatif, toggle [list], profile <name>, benchmark [start [seconds]|stop|save]",
+  "minetuner.cmd.help": "MineTuner: /minetuner gui, config, whatif, toggle [list], profile [name], benchmark [start [seconds]|stop|save]",
   "minetuner.cmd.benchmark.nothing_to_save": "No completed benchmark to save — run one first",
   "gui.minetuner.stats.search": "Search stats",
   "gui.minetuner.stats.no_match": "No stats match",
@@ -697,5 +697,9 @@
   "gui.minetuner.smart.why.any": "Hidden: none of these is true.",
   "gui.minetuner.stats.clock_now": "Your clock now: %s",
   "gui.minetuner.profiles.one_list": "1 list",
-  "gui.minetuner.profiles.lists": "%s lists"
+  "gui.minetuner.profiles.lists": "%s lists",
+  "minetuner.cmd.benchmark.not_recording": "No benchmark is recording",
+  "minetuner.cmd.benchmark.started_timed": "Benchmark started. It stops after %s.",
+  "minetuner.cmd.overlay_off": "Lists are hidden. /minetuner toggle shows them.",
+  "minetuner.cmd.profiles": "Profile: %s. All: %s"
 }

@@ -101,6 +101,7 @@ export default function UsageDocsPage() {
             [<DocsInlineCode key="w">/minetuner whatif</DocsInlineCode>, 'Open What-If.'],
             [<DocsInlineCode key="t">/minetuner toggle</DocsInlineCode>, 'Show or hide the overlay.'],
             [<DocsInlineCode key="tl">{'/minetuner toggle <list>'}</DocsInlineCode>, 'Show or hide one list, by name.'],
+            [<DocsInlineCode key="pl">/minetuner profile</DocsInlineCode>, 'List your profiles.'],
             [<DocsInlineCode key="p">{'/minetuner profile <name>'}</DocsInlineCode>, 'Switch profile.'],
             [<DocsInlineCode key="b">/minetuner benchmark start 60</DocsInlineCode>, 'Start a 60 second run.'],
           ]}

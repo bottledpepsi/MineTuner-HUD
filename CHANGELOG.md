@@ -61,6 +61,7 @@
 - Profiles show how many lists each holds and a scroll bar when they don't all fit; Escape cancels a delete.
 - Timed benchmarks: the seconds field takes only digits, Enter starts the run, times read as m:ss and the recording pill shows progress.
 - Deleting a saved run keeps your other comparison pick, and Escape cancels a delete.
+- Commands say more: /minetuner profile lists your profiles, timed starts show the length, and stop or toggle explain when nothing visible happens.
 
 ## 1.5.0
 
