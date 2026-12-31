@@ -40,6 +40,7 @@
 - Values in Modern lists stay on the right edge instead of drifting inward after being wider.
 - Text above a Modern graph no longer overhangs the card, and reads as name and value like other rows.
 - Selecting a list no longer clears its center snapping.
+- A number being typed into a stepper no longer draws twice.
 
 ### Changed
 - Share codes use format 5, which has room for 256 stats. Older codes still import. Codes made now do not import into older versions.

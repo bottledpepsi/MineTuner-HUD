@@ -565,7 +565,8 @@ final class SidePanel {
         } else if (row.control() instanceof Row.Segmented s) {
             Ui.segmented(g, font, row.id(), s.labels(), s.selected(), segmentX(row), y, segmentW(row));
         } else if (row.control() instanceof Row.Stepper s) {
-            Ui.stepper(g, font, s.value(), stepperX(), y, STEPPER_W);
+            // The field below draws the number while it is typed, so the stepper leaves it out.
+            Ui.stepper(g, font, row.id().equals(editId) ? "" : s.value(), stepperX(), y, STEPPER_W);
             if (row.id().equals(editId)) {
                 Ui.field(g, font, edit, true, "", stepperX() + Ui.CONTROL_H, y, STEPPER_W - Ui.CONTROL_H * 2);
             }
