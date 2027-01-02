@@ -1,5 +1,6 @@
 package bottled.minetuner.stat.stats;
 
+import bottled.minetuner.core.ModernPalette;
 import bottled.minetuner.MineTunerDataHolder;
 import bottled.minetuner.config.MineTunerConfig;
 import bottled.minetuner.core.FastFormat;
@@ -84,6 +85,6 @@ public record ValueStat(MineTunerConfig.Stat key, int decimals, float good, floa
     public int colorFor(float value, MineTunerConfig.ThresholdSettings custom) {
         if (!supportsThreshold()) return 0xFFFFFFFF;
         if (custom != null && custom.enabled) return MineTunerDataHolder.customColor(value, custom, true);
-        return value >= good ? 0xFF55FF55 : value >= warn ? 0xFFFFFF55 : 0xFFFF5555;
+        return value >= good ? ModernPalette.BAND_GOOD : value >= warn ? ModernPalette.BAND_WARN : ModernPalette.BAND_BAD;
     }
 }

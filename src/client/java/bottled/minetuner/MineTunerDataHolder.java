@@ -1,5 +1,6 @@
 package bottled.minetuner;
 
+import bottled.minetuner.core.ModernPalette;
 import bottled.minetuner.config.MineTunerConfig;
 import bottled.minetuner.config.MineTunerConfig.ThresholdSettings;
 import bottled.minetuner.core.FrameWindow;
@@ -389,9 +390,9 @@ public final class MineTunerDataHolder {
      * Green/yellow/red against the user's own cutoffs.
      */
     public static int customColor(double value, ThresholdSettings custom, boolean higherIsBetter) {
-        if (higherIsBetter ? value >= custom.goodMin : value <= custom.goodMin) return 0xFF55FF55;
-        if (higherIsBetter ? value >= custom.warnMin : value <= custom.warnMin) return 0xFFFFFF55;
-        return 0xFFFF5555;
+        if (higherIsBetter ? value >= custom.goodMin : value <= custom.goodMin) return ModernPalette.BAND_GOOD;
+        if (higherIsBetter ? value >= custom.warnMin : value <= custom.warnMin) return ModernPalette.BAND_WARN;
+        return ModernPalette.BAND_BAD;
     }
 
     // Each getXColor() reads live state and calls the matching xColorFor(value),
@@ -410,9 +411,9 @@ public final class MineTunerDataHolder {
      */
     public static int tpsColorFor(float tps, ThresholdSettings custom) {
         if (custom != null && custom.enabled) return customColor(tps, custom, true);
-        if (tps >= 18f) return 0xFF55FF55;
-        if (tps >= 14f) return 0xFFFFFF55;
-        return 0xFFFF5555;
+        if (tps >= 18f) return ModernPalette.BAND_GOOD;
+        if (tps >= 14f) return ModernPalette.BAND_WARN;
+        return ModernPalette.BAND_BAD;
     }
 
     public static int getFpsColor(ThresholdSettings custom) {
@@ -428,9 +429,9 @@ public final class MineTunerDataHolder {
      */
     public static int fpsColorFor(float fpsValue, ThresholdSettings custom) {
         if (custom != null && custom.enabled) return customColor(fpsValue, custom, true);
-        if (fpsValue >= 60) return 0xFF55FF55;
-        if (fpsValue >= 30) return 0xFFFFFF55;
-        return 0xFFFF5555;
+        if (fpsValue >= 60) return ModernPalette.BAND_GOOD;
+        if (fpsValue >= 30) return ModernPalette.BAND_WARN;
+        return ModernPalette.BAND_BAD;
     }
 
     public static int getSessionFpsColor(float value) {
@@ -455,9 +456,9 @@ public final class MineTunerDataHolder {
      */
     public static int frametimeColorFor(float frametimeValue, ThresholdSettings custom) {
         if (custom != null && custom.enabled) return customColor(frametimeValue, custom, false);
-        if (frametimeValue <= 16.7f) return 0xFF55FF55;
-        if (frametimeValue <= 33.3f) return 0xFFFFFF55;
-        return 0xFFFF5555;
+        if (frametimeValue <= 16.7f) return ModernPalette.BAND_GOOD;
+        if (frametimeValue <= 33.3f) return ModernPalette.BAND_WARN;
+        return ModernPalette.BAND_BAD;
     }
 
     public static int getPingColor(ThresholdSettings custom) {
@@ -470,9 +471,9 @@ public final class MineTunerDataHolder {
     public static int pingColorFor(float pingValue, ThresholdSettings custom) {
         if (pingValue < 0) return 0xFFFFFFFF;
         if (custom != null && custom.enabled) return customColor(pingValue, custom, false);
-        if (pingValue <= 80) return 0xFF55FF55;
-        if (pingValue <= 150) return 0xFFFFFF55;
-        return 0xFFFF5555;
+        if (pingValue <= 80) return ModernPalette.BAND_GOOD;
+        if (pingValue <= 150) return ModernPalette.BAND_WARN;
+        return ModernPalette.BAND_BAD;
     }
 
     public static int getMemColor(ThresholdSettings custom) {
@@ -486,9 +487,9 @@ public final class MineTunerDataHolder {
     public static int memColorForPercent(double pct100, ThresholdSettings custom) {
         if (custom != null && custom.enabled) return customColor(pct100, custom, false);
         double pct = pct100 / 100.0;
-        if (pct < 0.6) return 0xFF55FF55;
-        if (pct < 0.85) return 0xFFFFFF55;
-        return 0xFFFF5555;
+        if (pct < 0.6) return ModernPalette.BAND_GOOD;
+        if (pct < 0.85) return ModernPalette.BAND_WARN;
+        return ModernPalette.BAND_BAD;
     }
 
     public static int getCpuColor(ThresholdSettings custom) {
@@ -505,9 +506,9 @@ public final class MineTunerDataHolder {
     public static int cpuColorFor(double cpuValue, ThresholdSettings custom) {
         if (cpuValue < 0) return 0xFFFFFFFF;
         if (custom != null && custom.enabled) return customColor(cpuValue, custom, false);
-        if (cpuValue < 50) return 0xFF55FF55;
-        if (cpuValue < 80) return 0xFFFFFF55;
-        return 0xFFFF5555;
+        if (cpuValue < 50) return ModernPalette.BAND_GOOD;
+        if (cpuValue < 80) return ModernPalette.BAND_WARN;
+        return ModernPalette.BAND_BAD;
     }
 
     // Speed isn't part of the ThresholdSettings system: its coloring logic isn't a
@@ -519,7 +520,7 @@ public final class MineTunerDataHolder {
 
     public static int speedColorFor(float speedValue) {
         if (speedValue < 0.01f) return 0xFFAAAAAA;
-        if (speedValue > 20f) return 0xFFFFFF55;
+        if (speedValue > 20f) return ModernPalette.BAND_WARN;
         return 0xFFFFFFFF;
     }
 
@@ -539,9 +540,9 @@ public final class MineTunerDataHolder {
     public static int healthColorFor(float healthValue, ThresholdSettings custom) {
         float pct = maxHealth > 0 ? (100f * healthValue / maxHealth) : 0f;
         if (custom != null && custom.enabled) return customColor(pct, custom, true);
-        if (pct >= 75f) return 0xFF55FF55;
-        if (pct >= 35f) return 0xFFFFFF55;
-        return 0xFFFF5555;
+        if (pct >= 75f) return ModernPalette.BAND_GOOD;
+        if (pct >= 35f) return ModernPalette.BAND_WARN;
+        return ModernPalette.BAND_BAD;
     }
 
     public static int getHungerColor(ThresholdSettings custom) {
@@ -553,9 +554,9 @@ public final class MineTunerDataHolder {
      */
     public static int hungerColorFor(float hungerValue, ThresholdSettings custom) {
         if (custom != null && custom.enabled) return customColor(hungerValue, custom, true);
-        if (hungerValue >= 15) return 0xFF55FF55;
-        if (hungerValue >= 6) return 0xFFFFFF55;
-        return 0xFFFF5555;
+        if (hungerValue >= 15) return ModernPalette.BAND_GOOD;
+        if (hungerValue >= 6) return ModernPalette.BAND_WARN;
+        return ModernPalette.BAND_BAD;
     }
 
     public static int getArmorColor(ThresholdSettings custom) {
@@ -567,9 +568,9 @@ public final class MineTunerDataHolder {
      */
     public static int armorColorFor(float armorValue, ThresholdSettings custom) {
         if (custom != null && custom.enabled) return customColor(armorValue, custom, true);
-        if (armorValue >= 15) return 0xFF55FF55;
-        if (armorValue >= 5) return 0xFFFFFF55;
-        return 0xFFFF5555;
+        if (armorValue >= 15) return ModernPalette.BAND_GOOD;
+        if (armorValue >= 5) return ModernPalette.BAND_WARN;
+        return ModernPalette.BAND_BAD;
     }
 
     public static int getGpuTempColor(ThresholdSettings custom) {
@@ -582,9 +583,9 @@ public final class MineTunerDataHolder {
     public static int gpuTempColorFor(double tempValue, ThresholdSettings custom) {
         if (tempValue < 0) return 0xFFFFFFFF;
         if (custom != null && custom.enabled) return customColor(tempValue, custom, false);
-        if (tempValue < 70) return 0xFF55FF55;
-        if (tempValue < 85) return 0xFFFFFF55;
-        return 0xFFFF5555;
+        if (tempValue < 70) return ModernPalette.BAND_GOOD;
+        if (tempValue < 85) return ModernPalette.BAND_WARN;
+        return ModernPalette.BAND_BAD;
     }
 
     // Air isn't a ThresholdSettings stat: it's full almost all of the
@@ -598,8 +599,8 @@ public final class MineTunerDataHolder {
         if (maxAirValue <= 0) return 0xFFFFFFFF;
         float pct = 100f * airValue / maxAirValue;
         if (pct >= 100f) return 0xFFFFFFFF; // full breath.
-        if (pct >= 20f) return 0xFFFFFF55;
-        return 0xFFFF5555;
+        if (pct >= 20f) return ModernPalette.BAND_WARN;
+        return ModernPalette.BAND_BAD;
     }
 
     private static String t(String key, Object... args) {

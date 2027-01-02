@@ -12,9 +12,9 @@ public final class ModernPalette {
     public static final int CARD_EDGE = 0x24FFFFFF;
 
     /** The HUD's built-in threshold band colors. */
-    private static final int BAND_GOOD = 0xFF55FF55;
-    private static final int BAND_WARN = 0xFFFFFF55;
-    private static final int BAND_BAD = 0xFFFF5555;
+    public static final int BAND_GOOD = 0xFF55FF55;
+    public static final int BAND_WARN = 0xFFFFFF55;
+    public static final int BAND_BAD = 0xFFFF5555;
 
     private ModernPalette() {
     }

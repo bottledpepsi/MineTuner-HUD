@@ -1,5 +1,6 @@
 package bottled.minetuner.gui;
 
+import bottled.minetuner.core.ModernPalette;
 import bottled.minetuner.core.Hsb;
 import net.minecraft.client.resources.language.I18n;
 
@@ -13,7 +14,7 @@ final class ColorPicker {
     private int hexColor;
     private String hex;
 
-    private static final int[] SWATCHES = {0xFFFFFFFF, 0xFF55FF55, 0xFFFFFF55, 0xFFFF5555,
+    private static final int[] SWATCHES = {0xFFFFFFFF, ModernPalette.BAND_GOOD, ModernPalette.BAND_WARN, ModernPalette.BAND_BAD,
             0xFF55FFFF, 0xFFFF55FF, 0xFF5555FF, 0xFFFFAA00};
 
     /** The color whose picker is open, or null. */

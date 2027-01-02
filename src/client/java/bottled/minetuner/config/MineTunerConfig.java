@@ -1,5 +1,6 @@
 package bottled.minetuner.config;
 
+import bottled.minetuner.core.ModernPalette;
 import bottled.minetuner.core.Names;
 import bottled.minetuner.MineTunerMod;
 import bottled.minetuner.core.Preset;
@@ -1088,7 +1089,7 @@ public class MineTunerConfig {
         public int height = 28;  // px.
         public GraphWindow window = GraphWindow.SECONDS_30;
         public GraphColorMode colorMode = GraphColorMode.CURRENT_THRESHOLD; // CURRENT_THRESHOLD, PER_SEGMENT_THRESHOLD, FIXED_ACCENT, GRADIENT.
-        public int accentColor = 0xFF55FF55; // used when colorMode == FIXED_ACCENT.
+        public int accentColor = ModernPalette.BAND_GOOD; // used when colorMode == FIXED_ACCENT.
 
         public GraphStyle() {
         }

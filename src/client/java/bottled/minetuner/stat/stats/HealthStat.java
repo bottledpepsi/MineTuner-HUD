@@ -1,5 +1,6 @@
 package bottled.minetuner.stat.stats;
 
+import bottled.minetuner.core.ModernPalette;
 import bottled.minetuner.MineTunerDataHolder;
 import bottled.minetuner.config.MineTunerConfig;
 import bottled.minetuner.stat.StatDefinition;
@@ -72,9 +73,9 @@ public final class HealthStat implements StatDefinition {
     @Override
     public int colorFor(float percentValue, MineTunerConfig.ThresholdSettings custom) {
         if (custom != null && custom.enabled) return MineTunerDataHolder.customColor(percentValue, custom, true);
-        if (percentValue >= defaultGoodMin()) return 0xFF55FF55;
-        if (percentValue >= defaultWarnMin()) return 0xFFFFFF55;
-        return 0xFFFF5555;
+        if (percentValue >= defaultGoodMin()) return ModernPalette.BAND_GOOD;
+        if (percentValue >= defaultWarnMin()) return ModernPalette.BAND_WARN;
+        return ModernPalette.BAND_BAD;
     }
 
     /**
