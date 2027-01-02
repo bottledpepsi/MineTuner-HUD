@@ -162,12 +162,11 @@ public class MineTunerClient implements ClientModInitializer {
         // Same for quitting the game entirely with an edit still inside the debounce
         // window — the single-threaded save executor pattern doesn't apply here, so
         // this is a plain synchronous final flush.
-        net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents.CLIENT_STOPPING.register(client ->
-                MineTunerConfig.getInstance().flushSave());
-        net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents.CLIENT_STOPPING.register(client ->
-                GpuSensors.shutdown());
-        net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents.CLIENT_STOPPING.register(client ->
-                BenchmarkSession.shutdown());
+        net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents.CLIENT_STOPPING.register(client -> {
+            MineTunerConfig.getInstance().flushSave();
+            GpuSensors.shutdown();
+            BenchmarkSession.shutdown();
+        });
 
         // Deliberately NOT resetting BenchmarkSession here, unlike the session FPS/
         // percentile-low stats just above. Those two exist specifically to describe "this
