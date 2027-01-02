@@ -8,7 +8,6 @@ import bottled.minetuner.core.Fade;
 import bottled.minetuner.hud.SmartLists;
 import bottled.minetuner.config.MineTunerConfig;
 import bottled.minetuner.gui.render.ListPreviewRenderer;
-import bottled.minetuner.hud.LineCache;
 import bottled.minetuner.hud.ListPositioner;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -95,8 +94,6 @@ public class MineTunerGuiScreen extends Screen implements TextKeys.Clipboard {
         int mx = g.mouseX();
         int my = g.mouseY();
         g.fill(0, 0, width, height, 0x40000000);
-
-        LineCache.tickCache();
 
         if (dragging) {
             ListPreviewRenderer.drawSnapLines(g, width, height, dragSnapX, dragSnapY,

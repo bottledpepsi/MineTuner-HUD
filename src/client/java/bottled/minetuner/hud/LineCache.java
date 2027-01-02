@@ -5,12 +5,14 @@ import bottled.minetuner.core.TimedSeries;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
 
 
 public record LineCache(List<List<TemplateEngine.ColoredRun>> runs,
-                        List<LineCache.GraphEntry> graphEntries, List<LineCache.RowKind> rowKinds, int listId) {
+                        List<LineCache.GraphEntry> graphEntries, List<LineCache.RowKind> rowKinds, int listId,
+                        Map<TemplateEngine.ColoredRun, Integer> textWidths) {
 
     /**
      * Fallback size for the empty-list placeholder.
@@ -18,14 +20,14 @@ public record LineCache(List<List<TemplateEngine.ColoredRun>> runs,
     private static final Map<Integer, LineCache> FRAME_CACHE = new HashMap<>();
 
     /**
-     * Advances the cache generation.
+     * Drops the built lines. Called once per client tick, which is as often as their values change.
      */
     public static void tickCache() {
         FRAME_CACHE.clear();
     }
 
     /**
-     * Returns cached lines for this list, building them if needed this frame.
+     * Returns cached lines for this list, building them if needed this tick.
      */
     public static LineCache getCachedLines(MineTunerConfig.StatListConfig cfg) {
         return FRAME_CACHE.computeIfAbsent(cfg.id, id -> {
@@ -33,7 +35,7 @@ public record LineCache(List<List<TemplateEngine.ColoredRun>> runs,
             List<GraphEntry> graphEntries = new ArrayList<>();
             List<RowKind> rowKinds = new ArrayList<>();
             LineBuilder.buildLines(cfg, runs, graphEntries, rowKinds);
-            return new LineCache(runs, graphEntries, rowKinds, cfg.id);
+            return new LineCache(runs, graphEntries, rowKinds, cfg.id, new IdentityHashMap<>());
         });
     }
 
@@ -66,7 +68,8 @@ public record LineCache(List<List<TemplateEngine.ColoredRun>> runs,
     /** Width taken by one run; values keep the width of their widest recent text. */
     int slotWidth(net.minecraft.client.gui.Font font, int row, int run, long now) {
         TemplateEngine.ColoredRun r = runs.get(row).get(run);
-        int width = font.width(r.text());
+        // One map per built cache and font: the HUD and the editor both draw with the game's font.
+        int width = textWidths.computeIfAbsent(r, key -> font.width(key.text()));
         return r.value() ? HudMotion.reservedWidth(listId, row, run, width, now) : width;
     }
 

@@ -102,8 +102,6 @@ public class MineTunerRenderer {
                 || screen instanceof bottled.minetuner.gui.PresetScreen)
             return;
 
-        LineCache.tickCache();
-
         Font font = mc.font;
         for (MineTunerConfig.StatListConfig listCfg : root.lists) {
             if (!ListFade.begin(listCfg, listCfg.visible && !SmartLists.hides(listCfg))) continue;

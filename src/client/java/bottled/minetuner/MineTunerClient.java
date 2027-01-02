@@ -193,6 +193,7 @@ public class MineTunerClient implements ClientModInitializer {
             // lows keep updating while the overlay is hidden, F3 is open or a screen is up.
             SamplingDriver.instance().sampleTick();
             SmartLists.tick(client);
+            bottled.minetuner.hud.LineCache.tickCache();
             HardwareAlerts.tick(client);
             if (BenchmarkSession.tick() && client.gui != null) {
                 client.gui.hud.setOverlayMessage(Component.translatable("minetuner.benchmark.time_up"), false);

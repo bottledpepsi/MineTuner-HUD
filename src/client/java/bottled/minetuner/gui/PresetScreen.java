@@ -4,7 +4,6 @@ import bottled.minetuner.config.MineTunerConfig;
 import bottled.minetuner.core.ModernPalette;
 import bottled.minetuner.core.Preset;
 import bottled.minetuner.gui.render.ListPreviewRenderer;
-import bottled.minetuner.hud.LineCache;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
@@ -72,7 +71,6 @@ public class PresetScreen extends Screen {
     public void extractRenderState(GuiGraphicsExtractor g) {
         int mx = g.mouseX();
         int my = g.mouseY();
-        LineCache.tickCache();
         for (MineTunerConfig.StatListConfig list : MineTunerConfig.getInstance().lists) {
             ListPreviewRenderer.drawList(g, font, list, -1, -1, false, 0, 0, width, height);
         }
