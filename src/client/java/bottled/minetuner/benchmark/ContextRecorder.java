@@ -244,14 +244,19 @@ public final class ContextRecorder {
         }
     }
 
+    /** 0 where the JVM can't say; the com.sun API is not on every one. */
+    private static int systemRamMb() {
+        return ManagementFactory.getOperatingSystemMXBean() instanceof com.sun.management.OperatingSystemMXBean sun
+                ? (int) (sun.getTotalMemorySize() / (1024 * 1024)) : 0;
+    }
+
     private static RunContext.Meta meta() {
         Minecraft mc = Minecraft.getInstance();
         int limit = mc.options.framerateLimit().get();
         return new RunContext.Meta(RenderSystem.getDevice().getDeviceInfo().name(), cpuName(),
                 (int) (Runtime.getRuntime().maxMemory() / (1024 * 1024)),
                 limit >= 260 ? 0 : limit, mc.options.enableVsync().get(), // 260 is the slider's "unlimited"
-                (int) (((com.sun.management.OperatingSystemMXBean) ManagementFactory.getOperatingSystemMXBean())
-                        .getTotalMemorySize() / (1024 * 1024)),
+                systemRamMb(),
                 EnvironmentInfoSource.shaderPackName());
     }
 }
