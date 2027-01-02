@@ -224,12 +224,21 @@ public final class ContextRecorder {
     // shortcut: these two names could not be checked against the game's source, so they are looked up
     // by reflection and read as unknown if missing. Call them directly once a build confirms them.
 
+    private static final java.util.Set<String> WARNED = new java.util.HashSet<>();
+
+    private static void warnOnce(String what, Exception e) {
+        if (WARNED.add(what)) {
+            bottled.minetuner.MineTunerMod.LOGGER.warn("Recordings will not include the {}: {}", what, e.toString());
+        }
+    }
+
     /** The particle engine reports its count as text. */
     private static float particles(Minecraft mc) {
         try {
             Object count = mc.particleEngine.getClass().getMethod("countParticles").invoke(mc.particleEngine);
             return Float.parseFloat(String.valueOf(count));
         } catch (ReflectiveOperationException | NumberFormatException e) {
+            warnOnce("particle count", e);
             return Float.NaN;
         }
     }
@@ -240,6 +249,7 @@ public final class ContextRecorder {
             Object value = option.getClass().getMethod("get").invoke(option);
             return value instanceof Number n ? n.floatValue() : Float.NaN;
         } catch (ReflectiveOperationException e) {
+            warnOnce("field of view", e);
             return Float.NaN;
         }
     }
