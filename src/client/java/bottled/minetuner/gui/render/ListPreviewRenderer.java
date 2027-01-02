@@ -22,8 +22,7 @@ public final class ListPreviewRenderer {
     /**
      * One list's on-screen box size: the empty placeholder's single-line sizing, or
      * LineCache.boxW/boxH scaled by textScale (the same size the live overlay uses,
-     * so preview, hit-boxes and drag/anchor math all agree). Single source of truth
-     * — MineTunerGuiScreen.getListBounds used to hand-copy this block.
+     * so preview, hit-boxes and drag/anchor math all agree). Single source of truth.
      */
     public static int[] computeBoxSize(net.minecraft.client.gui.Font font, MineTunerConfig.StatListConfig lc) {
         LineCache cache = LineCache.getCachedLines(lc);

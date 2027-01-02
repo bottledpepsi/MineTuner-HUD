@@ -765,8 +765,7 @@ public class MineTunerConfig {
      * "+ Save as new theme" prompt re-captures that theme in place rather than
      * erroring or creating a duplicate — this is how "update an existing
      * theme" is supported without a separate re-save control/interaction in
-     * the panel itself (see item 6 in the feature spec, which allows deferring
-     * a dedicated update action if it would complicate the panel).
+     * the panel.
      */
     public boolean saveTheme(String name, StatListConfig lc) {
         if (name == null || name.isBlank()) return false;

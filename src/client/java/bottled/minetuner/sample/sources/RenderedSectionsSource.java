@@ -34,10 +34,7 @@ public final class RenderedSectionsSource implements StatSource {
 
     @Override
     public boolean isAvailable(SamplingContext ctx) {
-        // Guard the object sample() actually dereferences — this used to check
-        // levelRenderer while sample() counted sections via levelExtractor, so the
-        // guard protected the wrong lifecycle (an NPE here would only be caught by
-        // SamplingDriver's catch-all and misattributed to a transient failure).
+        // sample() counts sections through levelExtractor.
         return ctx.mc().levelExtractor != null;
     }
 
