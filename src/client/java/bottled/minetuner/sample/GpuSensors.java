@@ -94,6 +94,7 @@ public final class GpuSensors {
         publish(System.nanoTime());
     }
 
+    /** Lock order: a poller's class lock first, then this one. Never take them the other way round. */
     static synchronized void offerLhm(GpuReading reading) {
         lhm = stamp(reading);
         publish(System.nanoTime());
