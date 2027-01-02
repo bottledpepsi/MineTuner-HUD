@@ -243,16 +243,26 @@ public final class MineTunerDataHolder {
         return Float.isNaN(fpsMax) ? 0f : fpsMax;
     }
 
+    private static final float SUSPENDED_FRAME_MS = 1_000f;
+
     public static void recordFrametime(long nowNanos) {
         if (lastFrameNanos != 0L) {
             float deltaMs = (nowNanos - lastFrameNanos) / 1_000_000f;
 
             if (deltaMs > 0f && deltaMs < 10_000f) {
-                rawFrametimeHistory.push(deltaMs);
+                // A gap this long is an alt-tab or a loading screen, not a slow frame.
+                boolean suspended = deltaMs >= SUSPENDED_FRAME_MS;
+                if (!suspended) rawFrametimeHistory.push(deltaMs);
 
                 bottled.minetuner.benchmark.BenchmarkSession.recordFrametimeIfRecording(deltaMs);
                 bottled.minetuner.benchmark.ContextRecorder.onFrame(deltaMs);
                 bottled.minetuner.sample.StutterMonitor.onFrame(deltaMs, nowNanos);
+
+                if (suspended) {
+                    smoothWindow.clear();
+                    lastFrameNanos = nowNanos;
+                    return;
+                }
 
                 smoothWindow.add(nowNanos, deltaMs);
 
