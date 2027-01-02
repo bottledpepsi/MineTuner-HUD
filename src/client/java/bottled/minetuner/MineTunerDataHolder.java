@@ -821,7 +821,9 @@ public final class MineTunerDataHolder {
     }
 
     public static String getFormattedBiome() {
-        return t("minetuner.stat.biome", biomeName.isEmpty() ? "?" : biomeName);
+        // biomeName is "namespace:path"; untranslated biomes show the path, as before.
+        return t("minetuner.stat.biome", translated("biome." + biomeName.replace(':', '.').replace('/', '.'),
+                biomeName.substring(biomeName.indexOf(':') + 1)));
     }
 
     public static String getFormattedLight() {
@@ -882,20 +884,14 @@ public final class MineTunerDataHolder {
         return fmt(xpProgress * 100.0, decimals);
     }
 
-    /** The last raw names shown and their capitalized forms. */
-    private static String shownGameModeRaw, shownGameMode, shownDifficultyRaw, shownDifficulty;
-
-    private static String capitalized(String raw) {
-        return raw.isEmpty() ? "?" : Character.toUpperCase(raw.charAt(0)) + raw.substring(1);
+    /** The translation of {@code key}, or {@code raw} where there is none. */
+    private static String translated(String key, String raw) {
+        if (raw.isEmpty()) return "?";
+        return net.minecraft.client.resources.language.I18n.exists(key) ? t(key) : raw;
     }
 
     public static String getFormattedGameMode() {
-        if (!gameMode.equals(shownGameModeRaw)) {
-            shownGameModeRaw = gameMode;
-            shownGameMode = capitalized(gameMode);
-        }
-        String display = shownGameMode;
-        return t("minetuner.stat.game_mode", display);
+        return t("minetuner.stat.game_mode", translated("selectWorld.gameMode." + gameMode, gameMode));
     }
 
     public static String getFormattedSelectedSlot() {
@@ -922,12 +918,7 @@ public final class MineTunerDataHolder {
     }
 
     public static String getFormattedDifficulty() {
-        if (!difficultyName.equals(shownDifficultyRaw)) {
-            shownDifficultyRaw = difficultyName;
-            shownDifficulty = capitalized(difficultyName);
-        }
-        String display = shownDifficulty;
-        return t("minetuner.stat.difficulty", display);
+        return t("minetuner.stat.difficulty", translated("options.difficulty." + difficultyName, difficultyName));
     }
 
     public static String getFormattedSkyLight() {

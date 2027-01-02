@@ -44,7 +44,7 @@ public final class PlayerEnvironmentSource implements StatSource {
         MineTunerDataHolder.lightLevel = ctx.level().getMaxLocalRawBrightness(pos);
         var biomeHolder = ctx.level().getBiome(pos);
         MineTunerDataHolder.biomeName = biomeHolder.unwrapKey()
-                .map(key -> key.identifier().getPath())
-                .orElse("?");
+                .map(key -> key.identifier().toString())
+                .orElse("");
     }
 }
