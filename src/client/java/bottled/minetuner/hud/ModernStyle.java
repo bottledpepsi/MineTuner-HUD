@@ -51,6 +51,9 @@ final class ModernStyle implements HudStyle {
         return vanilla() ? layout.vanillaScale(value) : 1;
     }
 
+    /** Scratch for drawGraph; render thread only. */
+    private static int[] lineColors = new int[0];
+
     private static final int SHADOW = 0xC0000000;
     /** The shadow color of the card being drawn; all drawing is on the render thread. */
     private static int shadowColor = SHADOW;
@@ -331,7 +334,8 @@ final class ModernStyle implements HudStyle {
             float width = Math.max(1.5f, 2f * layout.scale);
             float lastX = 0, lastY = 0;
             // The fill goes under the whole line, and grows while neighbouring columns match.
-            int[] colors = new int[columns];
+            if (lineColors.length < columns) lineColors = new int[columns];
+            int[] colors = lineColors;
             float fillFrom = 0, fillTo = 0, fillHigh = 0;
             int fillColor = 0;
             boolean filling = false;
