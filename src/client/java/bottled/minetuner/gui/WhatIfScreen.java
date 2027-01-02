@@ -38,6 +38,7 @@ import java.util.function.Function;
 import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CompletionException;
 import java.util.function.Supplier;
 import java.util.regex.Pattern;
 
@@ -201,17 +202,17 @@ public class WhatIfScreen extends Screen {
     /** Takes in finished work and starts the next projection, so only the newest choice is computed. */
     private void update() {
         if (updating != null && updating.isDone()) {
-            say(updating.join());
+            say(joined(updating, text("update_failed")));
             updating = null;
             loadParts();
             columnsKey = null;
         }
         if (loading != null && loading.isDone()) {
-            data = loading.join();
+            data = joined(loading, data);
             loading = null;
         }
         if (projecting != null && projecting.isDone()) {
-            result = projecting.join();
+            result = joined(projecting, result);
             shownFor = projectingFor;
             projecting = null;
         }
@@ -220,6 +221,17 @@ public class WhatIfScreen extends Screen {
             Scenario s = scenario;
             projectingFor = s;
             projecting = CompletableFuture.supplyAsync(() -> Projector.project(d.frames(), d.context(), s));
+        }
+    }
+
+    /** The finished future's value, or {@code fallback} with a message if it threw. */
+    private <V> V joined(CompletableFuture<V> done, V fallback) {
+        try {
+            return done.join();
+        } catch (CompletionException e) {
+            MineTunerMod.LOGGER.error("What-If background work failed", e.getCause());
+            say(text("failed"));
+            return fallback;
         }
     }
 

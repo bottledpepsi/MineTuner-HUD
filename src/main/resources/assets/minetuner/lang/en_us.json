@@ -567,6 +567,7 @@
   "gui.minetuner.whatif.updated": "Hardware list updated.",
   "gui.minetuner.whatif.up_to_date": "The hardware list is already current.",
   "gui.minetuner.whatif.update_failed": "Could not fetch the hardware list.",
+  "gui.minetuner.whatif.failed": "That didn't work. See the log.",
   "gui.minetuner.whatif.card.median": "Median ms",
   "gui.minetuner.whatif.card.p95": "95th ms",
   "gui.minetuner.whatif.card.p99": "99th ms",
