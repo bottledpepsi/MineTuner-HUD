@@ -37,6 +37,8 @@ import net.minecraft.resources.Identifier;
 @Environment(EnvType.CLIENT)
 public class MineTunerClient implements ClientModInitializer {
 
+    private static String gpuName, gpuVendor;
+
     private static final MineTunerRenderer RENDERER = new MineTunerRenderer();
 
     private static final KeyMapping.Category CATEGORY = KeyMapping.Category.register(
@@ -186,9 +188,14 @@ public class MineTunerClient implements ClientModInitializer {
             // mutations coalesce into at most one disk write per second instead of
             // one synchronous write per click on the render thread.
             MineTunerConfig.getInstance().tickSave();
-            var gpu = RenderSystem.getDevice().getDeviceInfo();
+            // The device can't change while the game runs.
+            if (gpuName == null) {
+                var gpu = RenderSystem.getDevice().getDeviceInfo();
+                gpuName = gpu.name();
+                gpuVendor = gpu.vendorName();
+            }
             DemandTracker.refresh();
-            GpuSensors.tick(client.level != null, gpu.name(), gpu.vendorName());
+            GpuSensors.tick(client.level != null, gpuName, gpuVendor);
             // Sampling is driven by ticks, not rendering, so histories, CPU and percentile
             // lows keep updating while the overlay is hidden, F3 is open or a screen is up.
             SamplingDriver.instance().sampleTick();
