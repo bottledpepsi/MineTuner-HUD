@@ -15,30 +15,29 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(ClientPacketListener.class)
 public abstract class ClientPacketListenerMixin {
 
-    // require = 0: the tick-rate feature is non-essential, so if a Minecraft update renames
-    // handleTickingState the injector is skipped instead of crashing the launch.
-    @Inject(method = "handleTickingState", at = @At("TAIL"), require = 0)
+    // require = 1: fabric.mod.json pins the Minecraft range, so a missing target is a bug to see at launch.
+    @Inject(method = "handleTickingState", at = @At("TAIL"), require = 1)
     private void minetuner$onTickingState(ClientboundTickingStatePacket packet, CallbackInfo ci) {
         MineTunerDataHolder.tickRate = packet.tickRate();
     }
 
-    @Inject(method = "handleLogin", at = @At("TAIL"), require = 0)
+    @Inject(method = "handleLogin", at = @At("TAIL"), require = 1)
     private void minetuner$onLogin(ClientboundLoginPacket packet, CallbackInfo ci) {
         MineTunerDataHolder.serverViewDistance = packet.chunkRadius();
         MineTunerDataHolder.serverSimDistance = packet.simulationDistance();
     }
 
-    @Inject(method = "handleSetChunkCacheRadius", at = @At("TAIL"), require = 0)
+    @Inject(method = "handleSetChunkCacheRadius", at = @At("TAIL"), require = 1)
     private void minetuner$onSetChunkCacheRadius(ClientboundSetChunkCacheRadiusPacket packet, CallbackInfo ci) {
         MineTunerDataHolder.serverViewDistance = packet.getRadius();
     }
 
-    @Inject(method = "handleSetSimulationDistance", at = @At("TAIL"), require = 0)
+    @Inject(method = "handleSetSimulationDistance", at = @At("TAIL"), require = 1)
     private void minetuner$onSetSimulationDistance(ClientboundSetSimulationDistancePacket packet, CallbackInfo ci) {
         MineTunerDataHolder.serverSimDistance = packet.simulationDistance();
     }
 
-    @Inject(method = "handlePlayerCombatKill", at = @At("TAIL"), require = 0)
+    @Inject(method = "handlePlayerCombatKill", at = @At("TAIL"), require = 1)
     private void minetuner$onPlayerCombatKill(ClientboundPlayerCombatKillPacket packet, CallbackInfo ci) {
         var player = net.minecraft.client.Minecraft.getInstance().player;
         if (player != null && packet.playerId() == player.getId()) MineTunerDataHolder.deathsSession++;
