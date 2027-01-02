@@ -47,11 +47,16 @@ jobs:
         run: ./gradlew build
 
       - name: Complexity gate (lizard)
-        # Threshold is set to what the tree achieves today; ratchet it down as the large
-        # editor/HUD functions are split up.
+        # Each ceiling is what that folder reaches today; lower one as its large functions are split.
         run: |
           python3 -m pip install lizard==1.26.2
-          lizard src/main src/client -l java -C 40 -w
+          c=src/client/java/bottled/minetuner
+          lizard src/main -l java -C 38 -w
+          lizard $c/gui -l java -C 34 -w
+          lizard $c/hud -l java -C 30 -w
+          lizard $c/config -l java -C 23 -w
+          lizard $c/sample -l java -C 21 -w
+          lizard $c -l java -C 21 -w -x "*/gui/*" -x "*/hud/*" -x "*/config/*" -x "*/sample/*"
 
       - name: Upload build artifacts
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
