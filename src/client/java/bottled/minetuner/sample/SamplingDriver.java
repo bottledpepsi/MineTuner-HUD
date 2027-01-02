@@ -22,7 +22,6 @@ public final class SamplingDriver {
      */
     public static final long THROTTLE_NANOS = 500_000_000L;
 
-    private static SamplingDriver instance;
 
     private final List<StatSource> sources;
     private final Supplier<SamplingContext> contextSupplier;
@@ -50,12 +49,14 @@ public final class SamplingDriver {
      * The live driver: every registered source, real clock, real demand, active only while
      * connected to a world/server.
      */
-    public static synchronized SamplingDriver instance() {
-        if (instance == null) {
-            instance = new SamplingDriver(SourceRegistry.all(), SamplingContext::capture,
-                    System::nanoTime, DemandTracker::currentDemand, ctx -> ctx.conn() != null);
-        }
-        return instance;
+    public static SamplingDriver instance() {
+        return Live.DRIVER;
+    }
+
+    /** Created on first use, without a lock on every tick. */
+    private static final class Live {
+        static final SamplingDriver DRIVER = new SamplingDriver(SourceRegistry.all(), SamplingContext::capture,
+                System::nanoTime, DemandTracker::currentDemand, ctx -> ctx.conn() != null);
     }
 
     /**
