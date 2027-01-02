@@ -888,7 +888,7 @@ public final class MineTunerDataHolder {
     /** The translation of {@code key}, or {@code raw} where there is none. */
     private static String translated(String key, String raw) {
         if (raw.isEmpty()) return "?";
-        return net.minecraft.client.resources.language.I18n.exists(key) ? t(key) : raw;
+        return net.minecraft.locale.Language.getInstance().has(key) ? t(key) : raw;
     }
 
     public static String getFormattedGameMode() {
