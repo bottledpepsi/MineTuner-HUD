@@ -304,7 +304,7 @@ public final class MineTunerDataHolder {
         tpsHistory.push(getTps());
         if (mspt >= 0f) msptHistory.push(mspt);
         else msptHistory.clear(); // remote server: no MSPT, so no stale graph from the last world
-        fpsHistory.push(fps);
+        if (smoothedFps > 0f) fpsHistory.push(smoothedFps); // mc.getFps() only changes once a second
         if (cpuPercent >= 0) cpuHistory.push((float) cpuPercent);
         if (ping >= 0) pingHistory.push(ping);
         if (memMaxMb > 0) memHistory.push((float) (100.0 * memUsedMb / memMaxMb));
