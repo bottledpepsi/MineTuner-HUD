@@ -28,6 +28,11 @@ public final class ListFade {
         return alpha >= UNSEEN;
     }
 
+    /** Forgets a deleted list; ids are never reused. */
+    public static void clear(int id) {
+        FADES.remove(id);
+    }
+
     /** Draws what follows, up to end(), see-through: the editor's look for a list the HUD leaves out. */
     public static void ghost(float amount) {
         alpha = amount;

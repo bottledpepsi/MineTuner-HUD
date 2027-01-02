@@ -623,6 +623,7 @@ public class MineTunerConfig {
         for (StatListConfig list : profiles.get(index).lists) {
             TemplateEngine.invalidate(list.id);
             bottled.minetuner.hud.HudMotion.clear(list.id);
+            bottled.minetuner.hud.ListFade.clear(list.id);
         }
         profiles.remove(index);
         if (activeProfile > index) activeProfile--;
@@ -698,6 +699,7 @@ public class MineTunerConfig {
         lists.removeIf(l -> l.id == id);
         TemplateEngine.invalidate(id); // drop any cached template parse/warn state for the deleted list.
         bottled.minetuner.hud.HudMotion.clear(id); // evict pulse state — ids are never reused, so it would leak otherwise.
+        bottled.minetuner.hud.ListFade.clear(id);
     }
 
     /**
