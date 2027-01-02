@@ -57,7 +57,8 @@ public class MineTunerConfig {
      */
     private static Supplier<Path> configPathSupplier =
             () -> FabricLoader.getInstance().getConfigDir().resolve("minetuner.json");
-    private static MineTunerConfig INSTANCE;
+    /** Volatile: the sensor poller threads read it. */
+    private static volatile MineTunerConfig INSTANCE;
     /** Settings for the whole mod, kept in minetuner-global.json; the rest stays with the lists. */
     private static final List<String> GLOBAL_KEYS = List.of("overlayEnabled", "vanillaFont", "reduceMotion",
             "stutterDetector", "hudScale", "defaultThemeName", "gpuSource", "gpuName",
