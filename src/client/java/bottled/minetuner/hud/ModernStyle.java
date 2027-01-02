@@ -72,7 +72,6 @@ final class ModernStyle implements HudStyle {
         }
     }
 
-    /** Real pixels per GUI pixel. */
     /** A classic label run is "Name: "; Modern separates it from the value by space instead. */
     private static String display(TemplateEngine.ColoredRun run, boolean columns) {
         String s = run.text();
@@ -269,7 +268,6 @@ final class ModernStyle implements HudStyle {
         };
     }
 
-    /** Room above the plot for the current value and range, so text never covers the line. */
     /** A faint vertical line where the stutter detector recorded a hitch. */
     private static void markStutters(ShapeMesh mesh, LineCache.GraphEntry entry, int columns,
                                      int plotX, int plotY, int plotH, float step, float width) {
@@ -282,6 +280,7 @@ final class ModernStyle implements HudStyle {
         }
     }
 
+    /** Room above the plot for the current value and range, so text never covers the line. */
     private static int headerHeight(ModernLayout layout, MineTunerConfig.GraphStyle style) {
         if (style.valueDisplay == MineTunerConfig.GraphValueDisplay.NONE) return 0;
         return layout.px(vanilla() ? 28 : 24);

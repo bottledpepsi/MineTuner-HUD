@@ -6,9 +6,9 @@ import bottled.minetuner.config.MineTunerConfig.Stat;
 import bottled.minetuner.stat.StatDefinition;
 import bottled.minetuner.stat.StatRegistry;
 
-import java.util.regex.Pattern;
-import java.util.function.Function;
 import java.util.*;
+import java.util.function.Function;
+import java.util.regex.Pattern;
 
 /**
  * Parses and renders "template lines".

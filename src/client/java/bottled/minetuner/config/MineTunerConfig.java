@@ -1,5 +1,7 @@
 package bottled.minetuner.config;
 
+import bottled.minetuner.hud.ListFade;
+import bottled.minetuner.hud.HudMotion;
 import bottled.minetuner.core.ModernPalette;
 import bottled.minetuner.core.Names;
 import bottled.minetuner.MineTunerMod;
@@ -622,8 +624,8 @@ public class MineTunerConfig {
         if (index == activeProfile) switchProfile(index == 0 ? 1 : index - 1);
         for (StatListConfig list : profiles.get(index).lists) {
             TemplateEngine.invalidate(list.id);
-            bottled.minetuner.hud.HudMotion.clear(list.id);
-            bottled.minetuner.hud.ListFade.clear(list.id);
+            HudMotion.clear(list.id);
+            ListFade.clear(list.id);
         }
         profiles.remove(index);
         if (activeProfile > index) activeProfile--;
@@ -698,8 +700,8 @@ public class MineTunerConfig {
     public void removeList(int id) {
         lists.removeIf(l -> l.id == id);
         TemplateEngine.invalidate(id); // drop any cached template parse/warn state for the deleted list.
-        bottled.minetuner.hud.HudMotion.clear(id); // evict pulse state — ids are never reused, so it would leak otherwise.
-        bottled.minetuner.hud.ListFade.clear(id);
+        HudMotion.clear(id); // evict pulse state — ids are never reused, so it would leak otherwise.
+        ListFade.clear(id);
     }
 
     /**
@@ -801,7 +803,7 @@ public class MineTunerConfig {
      * Rapid interactions (holding a +/- stepper, dragging) coalesce into one write.
      */
     public void requestSave() {
-        bottled.minetuner.hud.HudMotion.resetWidths();
+        HudMotion.resetWidths();
         savePending = true;
         if (saveRequestedAtMs == 0L) saveRequestedAtMs = System.currentTimeMillis();
     }
@@ -838,7 +840,7 @@ public class MineTunerConfig {
         // Whatever was waiting for the debounce is about to be written.
         savePending = false;
         saveRequestedAtMs = 0L;
-        bottled.minetuner.hud.HudMotion.resetWidths();
+        HudMotion.resetWidths();
         clampGuiTuning();
         JsonObject tree = GSON.toJsonTree(this).getAsJsonObject();
         JsonObject global = new JsonObject();
