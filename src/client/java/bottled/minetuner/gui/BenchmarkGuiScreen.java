@@ -229,7 +229,7 @@ public class BenchmarkGuiScreen extends Screen implements TextKeys.Clipboard {
     }
 
     /** A stopped run's figures as text. They don't change until another run stops. */
-    private record Results(float[] run, String avgFps, String avgCpu, String low1, String low01, String duration) {
+    private record Results(float[] run, boolean lowsReady, String avgFps, String avgCpu, String low1, String low01, String duration) {
     }
 
     private Results results;
@@ -237,9 +237,10 @@ public class BenchmarkGuiScreen extends Screen implements TextKeys.Clipboard {
     private Results results() {
         // Each run's frametimes are a new array, so it identifies the run.
         float[] run = BenchmarkSession.finalFrametimeSeriesView();
-        if (results == null || results.run() != run) {
+        boolean lowsReady = BenchmarkSession.lowsReady();
+        if (results == null || results.run() != run || results.lowsReady() != lowsReady) {
             double cpu = BenchmarkSession.finalAvgCpuPercent();
-            results = new Results(run, fps(BenchmarkSession.finalAvgFps()),
+            results = new Results(run, lowsReady, fps(BenchmarkSession.finalAvgFps()),
                     cpu >= 0 ? String.format(Locale.ROOT, "%.1f%%", cpu) : na(),
                     fps(BenchmarkSession.final1LowFps()), fps(BenchmarkSession.final01LowFps()),
                     duration(BenchmarkSession.finalDurationNanos()));

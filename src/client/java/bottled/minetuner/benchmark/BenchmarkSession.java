@@ -12,6 +12,7 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
@@ -80,8 +81,8 @@ public final class BenchmarkSession {
     private static Instant startedAt = Instant.EPOCH;
     // --- Frozen final results, valid only once state == STOPPED ---
     private static float finalAvgFps = 0f;
-    private static float final1LowFps = PercentileLowFps.UNAVAILABLE;
-    private static float final01LowFps = PercentileLowFps.UNAVAILABLE;
+    /** Sorting a long run takes long enough to hitch, so the lows are worked out on the save thread. */
+    private static CompletableFuture<PercentileLowFps.Lows> finalLows = noLows();
     private static double finalAvgCpuPercent = -1.0;
     /**
      * Whether each frozen series holds at least one real (non-sentinel) sample. Decided once
@@ -280,12 +281,22 @@ public final class BenchmarkSession {
         return finalAvgFps;
     }
 
+    private static CompletableFuture<PercentileLowFps.Lows> noLows() {
+        return CompletableFuture.completedFuture(
+                new PercentileLowFps.Lows(PercentileLowFps.UNAVAILABLE, PercentileLowFps.UNAVAILABLE));
+    }
+
+    /** False for a moment after Stop, while the lows are still being sorted. */
+    public static boolean lowsReady() {
+        return finalLows.isDone();
+    }
+
     public static float final1LowFps() {
-        return final1LowFps;
+        return finalLows.getNow(noLows().join()).low1Pct();
     }
 
     public static float final01LowFps() {
-        return final01LowFps;
+        return finalLows.getNow(noLows().join()).low01Pct();
     }
 
     /**
@@ -340,8 +351,7 @@ public final class BenchmarkSession {
         saveState = SaveState.IDLE;
         lastSavedPath = null;
         finalAvgFps = 0f;
-        final1LowFps = PercentileLowFps.UNAVAILABLE;
-        final01LowFps = PercentileLowFps.UNAVAILABLE;
+        finalLows = noLows();
         finalAvgCpuPercent = -1.0;
         finalHasCpuData = false;
         finalHasGpuData = false;
@@ -390,10 +400,8 @@ public final class BenchmarkSession {
         // True average: frames / elapsed time (not the mean of per-frame FPS, which
         // overstates the average whenever frame times vary). Matches the session Avg FPS stat.
         finalAvgFps = FpsMath.averageFps(captureSize, capturedMs);
-        PercentileLowFps.Lows lows = PercentileLowFps.computeLows(window,
-                MineTunerDataHolder.FPS_1LOW_MIN_SAMPLES, MineTunerDataHolder.FPS_01LOW_MIN_SAMPLES);
-        final1LowFps = lows.low1Pct();
-        final01LowFps = lows.low01Pct();
+        finalLows = CompletableFuture.supplyAsync(() -> PercentileLowFps.computeLows(window,
+                MineTunerDataHolder.FPS_1LOW_MIN_SAMPLES, MineTunerDataHolder.FPS_01LOW_MIN_SAMPLES), SAVE_EXECUTOR);
 
         // Process CPU load averaged over the whole run: each frame's reading is held for
         // that frame's duration, unavailable (-1) frames are ignored.
@@ -427,8 +435,7 @@ public final class BenchmarkSession {
         finalHasCpuData = false;
         finalHasGpuData = false;
         finalAvgFps = 0f;
-        final1LowFps = PercentileLowFps.UNAVAILABLE;
-        final01LowFps = PercentileLowFps.UNAVAILABLE;
+        finalLows = noLows();
         finalAvgCpuPercent = -1.0;
         finalDurationNanos = 0L;
         finalSampleCount = 0;
@@ -504,16 +511,24 @@ public final class BenchmarkSession {
 
     public static void saveToFolderAsync() {
         if (state != State.STOPPED || saveState == SaveState.SAVING) return;
-        final BenchmarkResultWriter.Result result = new BenchmarkResultWriter.Result(
-                finalDurationNanos, finalSampleCount,
-                finalAvgFps, final1LowFps, final01LowFps, finalAvgCpuPercent,
-                finalFrametimes, finalCpuSeries, finalGpuSeries, startedAt, finalContext);
+        // Read on this thread: a new run may replace these before the save starts.
+        final CompletableFuture<PercentileLowFps.Lows> lows = finalLows;
+        final long duration = finalDurationNanos;
+        final int samples = finalSampleCount;
+        final float average = finalAvgFps;
+        final double cpu = finalAvgCpuPercent;
+        final float[] frames = finalFrametimes, cpuSeries = finalCpuSeries, gpuSeries = finalGpuSeries;
+        final Instant started = startedAt;
+        final RunContext context = finalContext;
         final int savingRun = runId;
         saveState = SaveState.SAVING;
         SAVE_EXECUTOR.execute(() -> {
             Path dir = null;
             try {
-                dir = BenchmarkResultWriter.write(result);
+                PercentileLowFps.Lows done = lows.join(); // queued ahead of this on the same thread
+                dir = BenchmarkResultWriter.write(new BenchmarkResultWriter.Result(duration, samples,
+                        average, done.low1Pct(), done.low01Pct(), cpu, frames, cpuSeries, gpuSeries, started,
+                        context));
             } catch (RuntimeException e) {
                 MineTunerMod.LOGGER.error("Failed to save benchmark results.", e);
             } finally {
