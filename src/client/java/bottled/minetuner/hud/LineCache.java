@@ -1,5 +1,6 @@
 package bottled.minetuner.hud;
 
+import bottled.minetuner.stat.Stat;
 import bottled.minetuner.config.MineTunerConfig;
 import bottled.minetuner.core.TimedSeries;
 
@@ -103,7 +104,7 @@ public record LineCache(List<List<TemplateEngine.ColoredRun>> runs,
      */
     public enum RowKind {TEXT, GRAPH}
 
-    public record GraphEntry(MineTunerConfig.Stat stat, TimedSeries series, int color, String label,
+    public record GraphEntry(Stat stat, TimedSeries series, int color, String label,
                              MineTunerConfig.GraphStyle style, MineTunerConfig.ThresholdSettings threshold) {
     }
 }

@@ -1,5 +1,6 @@
 package bottled.minetuner.stat.stats;
 
+import bottled.minetuner.stat.Stat;
 import bottled.minetuner.core.ModernPalette;
 import bottled.minetuner.MineTunerDataHolder;
 import bottled.minetuner.config.MineTunerConfig;
@@ -11,8 +12,8 @@ import bottled.minetuner.stat.StatDefinition;
 public final class HealthStat implements StatDefinition {
 
     @Override
-    public MineTunerConfig.Stat key() {
-        return MineTunerConfig.Stat.HEALTH;
+    public Stat key() {
+        return Stat.HEALTH;
     }
 
     @Override

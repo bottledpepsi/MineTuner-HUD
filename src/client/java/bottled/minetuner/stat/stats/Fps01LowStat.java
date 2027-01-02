@@ -1,5 +1,6 @@
 package bottled.minetuner.stat.stats;
 
+import bottled.minetuner.stat.Stat;
 import bottled.minetuner.MineTunerDataHolder;
 import bottled.minetuner.config.MineTunerConfig;
 import bottled.minetuner.stat.StatDefinition;
@@ -12,8 +13,8 @@ public final class Fps01LowStat implements StatDefinition {
     }
 
     @Override
-    public MineTunerConfig.Stat key() {
-        return MineTunerConfig.Stat.FPS_01PCT_LOW;
+    public Stat key() {
+        return Stat.FPS_01PCT_LOW;
     }
 
     @Override

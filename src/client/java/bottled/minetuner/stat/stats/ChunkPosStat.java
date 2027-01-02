@@ -1,7 +1,7 @@
 package bottled.minetuner.stat.stats;
 
+import bottled.minetuner.stat.Stat;
 import bottled.minetuner.MineTunerDataHolder;
-import bottled.minetuner.config.MineTunerConfig;
 import bottled.minetuner.stat.StatDefinition;
 
 /**
@@ -11,8 +11,8 @@ import bottled.minetuner.stat.StatDefinition;
 public final class ChunkPosStat implements StatDefinition {
 
     @Override
-    public MineTunerConfig.Stat key() {
-        return MineTunerConfig.Stat.CHUNK_POS;
+    public Stat key() {
+        return Stat.CHUNK_POS;
     }
 
     @Override

@@ -1,6 +1,5 @@
 package bottled.minetuner.stat;
 
-import bottled.minetuner.config.MineTunerConfig;
 import bottled.minetuner.stat.stats.*;
 
 import java.util.EnumMap;
@@ -9,11 +8,11 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Central lookup from {@link MineTunerConfig.Stat} to its {@link StatDefinition}.
+ * Central lookup from {@link Stat} to its {@link StatDefinition}.
  */
 public final class StatRegistry {
 
-    private static final Map<MineTunerConfig.Stat, StatDefinition> BY_KEY = new EnumMap<>(MineTunerConfig.Stat.class);
+    private static final Map<Stat, StatDefinition> BY_KEY = new EnumMap<>(Stat.class);
     private static final Map<String, StatDefinition> BY_TOKEN = new LinkedHashMap<>();
 
     static {
@@ -82,38 +81,38 @@ public final class StatRegistry {
         register(new VramUsedStat());
 
         // --- Source-provided values ---
-        register(new ValueStat(MineTunerConfig.Stat.RENDER_DIST));
-        register(new ValueStat(MineTunerConfig.Stat.SIM_DIST));
-        register(new ValueStat(MineTunerConfig.Stat.SERVER_VIEW));
-        register(new ValueStat(MineTunerConfig.Stat.RESOLUTION));
-        register(new ValueStat(MineTunerConfig.Stat.SHADERS));
-        register(new ValueStat(MineTunerConfig.Stat.MODS));
-        register(new ValueStat(MineTunerConfig.Stat.MC_VERSION));
-        register(new ValueStat(MineTunerConfig.Stat.LOADER));
-        register(new ValueStat(MineTunerConfig.Stat.JAVA));
-        register(new ValueStat(MineTunerConfig.Stat.OS));
-        register(new ValueStat(MineTunerConfig.Stat.SPRINTING));
-        register(new ValueStat(MineTunerConfig.Stat.SNEAKING));
-        register(new ValueStat(MineTunerConfig.Stat.MOVE_STATE));
-        register(new ValueStat(MineTunerConfig.Stat.VEHICLE));
-        register(new ValueStat(MineTunerConfig.Stat.MOUNT_HP));
-        register(new ValueStat(MineTunerConfig.Stat.ATTACK_CD, 0, Float.NaN, Float.NaN));
-        register(new ValueStat(MineTunerConfig.Stat.BREAK_PROGRESS));
-        register(new ValueStat(MineTunerConfig.Stat.ABSORPTION, 1, Float.NaN, Float.NaN));
-        register(new ValueStat(MineTunerConfig.Stat.XP_NEXT));
-        register(new ValueStat(MineTunerConfig.Stat.XP_TOTAL));
-        register(new ValueStat(MineTunerConfig.Stat.EFFECTS));
-        register(new ValueStat(MineTunerConfig.Stat.DEATHS_SESSION));
-        register(new ValueStat(MineTunerConfig.Stat.DURABILITY, 0, 50f, 20f));
-        register(new ValueStat(MineTunerConfig.Stat.ARMOR_DUR, 0, 50f, 20f));
-        register(new ValueStat(MineTunerConfig.Stat.OFFHAND));
-        register(new ValueStat(MineTunerConfig.Stat.STACK_SIZE));
-        register(new ValueStat(MineTunerConfig.Stat.EMPTY_SLOTS));
-        register(new ValueStat(MineTunerConfig.Stat.COOLDOWNS));
-        register(new ValueStat(MineTunerConfig.Stat.CLOCK));
-        register(new ValueStat(MineTunerConfig.Stat.GAME_TIME));
-        register(new ValueStat(MineTunerConfig.Stat.DAY));
-        register(new ValueStat(MineTunerConfig.Stat.SESSION));
+        register(new ValueStat(Stat.RENDER_DIST));
+        register(new ValueStat(Stat.SIM_DIST));
+        register(new ValueStat(Stat.SERVER_VIEW));
+        register(new ValueStat(Stat.RESOLUTION));
+        register(new ValueStat(Stat.SHADERS));
+        register(new ValueStat(Stat.MODS));
+        register(new ValueStat(Stat.MC_VERSION));
+        register(new ValueStat(Stat.LOADER));
+        register(new ValueStat(Stat.JAVA));
+        register(new ValueStat(Stat.OS));
+        register(new ValueStat(Stat.SPRINTING));
+        register(new ValueStat(Stat.SNEAKING));
+        register(new ValueStat(Stat.MOVE_STATE));
+        register(new ValueStat(Stat.VEHICLE));
+        register(new ValueStat(Stat.MOUNT_HP));
+        register(new ValueStat(Stat.ATTACK_CD, 0, Float.NaN, Float.NaN));
+        register(new ValueStat(Stat.BREAK_PROGRESS));
+        register(new ValueStat(Stat.ABSORPTION, 1, Float.NaN, Float.NaN));
+        register(new ValueStat(Stat.XP_NEXT));
+        register(new ValueStat(Stat.XP_TOTAL));
+        register(new ValueStat(Stat.EFFECTS));
+        register(new ValueStat(Stat.DEATHS_SESSION));
+        register(new ValueStat(Stat.DURABILITY, 0, 50f, 20f));
+        register(new ValueStat(Stat.ARMOR_DUR, 0, 50f, 20f));
+        register(new ValueStat(Stat.OFFHAND));
+        register(new ValueStat(Stat.STACK_SIZE));
+        register(new ValueStat(Stat.EMPTY_SLOTS));
+        register(new ValueStat(Stat.COOLDOWNS));
+        register(new ValueStat(Stat.CLOCK));
+        register(new ValueStat(Stat.GAME_TIME));
+        register(new ValueStat(Stat.DAY));
+        register(new ValueStat(Stat.SESSION));
     }
 
     private StatRegistry() {
@@ -141,7 +140,7 @@ public final class StatRegistry {
     /**
      * Looks up a stat's definition.
      */
-    public static StatDefinition get(MineTunerConfig.Stat stat) {
+    public static StatDefinition get(Stat stat) {
         StatDefinition def = BY_KEY.get(stat);
         if (def == null) throw new IllegalStateException(
                 "No StatDefinition registered for " + stat + " — add one in StatRegistry's static block.");
@@ -156,7 +155,7 @@ public final class StatRegistry {
         return BY_TOKEN.get(token);
     }
 
-    /** Every definition, in {@link MineTunerConfig.Stat} order. */
+    /** Every definition, in {@link Stat} order. */
     public static List<StatDefinition> all() {
         return List.copyOf(BY_KEY.values());
     }

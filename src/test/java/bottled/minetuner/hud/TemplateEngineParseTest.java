@@ -1,6 +1,6 @@
 package bottled.minetuner.hud;
 
-import bottled.minetuner.config.MineTunerConfig;
+import bottled.minetuner.stat.Stat;
 import bottled.minetuner.hud.TemplateEngine.LiteralToken;
 import bottled.minetuner.hud.TemplateEngine.StatToken;
 import bottled.minetuner.hud.TemplateEngine.Token;
@@ -75,7 +75,7 @@ class TemplateEngineParseTest {
         List<Token> tokens = TemplateEngine.parse(1, "{{{tps}}}");
         assertEquals(3, tokens.size());
         assertEquals("{", literal(tokens, 0));
-        assertEquals(MineTunerConfig.Stat.TPS, stat(tokens, 1).stat());
+        assertEquals(Stat.TPS, stat(tokens, 1).stat());
         assertEquals("}", literal(tokens, 2));
     }
 
@@ -86,7 +86,7 @@ class TemplateEngineParseTest {
         List<Token> tokens = TemplateEngine.parse(1, "{tps}");
         assertEquals(1, tokens.size());
         StatToken st = stat(tokens, 0);
-        assertEquals(MineTunerConfig.Stat.TPS, st.stat());
+        assertEquals(Stat.TPS, st.stat());
         assertEquals(-1, st.decimals());
         assertEquals(false, st.asGraph());
         assertNull(st.color());
@@ -94,13 +94,13 @@ class TemplateEngineParseTest {
 
     @Test
     void tokenNameIsCaseInsensitive() {
-        assertEquals(MineTunerConfig.Stat.TPS, stat(TemplateEngine.parse(1, "{TPS}"), 0).stat());
-        assertEquals(MineTunerConfig.Stat.TPS, stat(TemplateEngine.parse(1, "{Tps}"), 0).stat());
+        assertEquals(Stat.TPS, stat(TemplateEngine.parse(1, "{TPS}"), 0).stat());
+        assertEquals(Stat.TPS, stat(TemplateEngine.parse(1, "{Tps}"), 0).stat());
     }
 
     @Test
     void tokenNameIsTrimmed() {
-        assertEquals(MineTunerConfig.Stat.TPS, stat(TemplateEngine.parse(1, "{ tps }"), 0).stat());
+        assertEquals(Stat.TPS, stat(TemplateEngine.parse(1, "{ tps }"), 0).stat());
     }
 
     @Test
@@ -229,7 +229,7 @@ class TemplateEngineParseTest {
         List<Token> tokens = TemplateEngine.parse(1, "FPS: {fps}!");
         assertEquals(3, tokens.size());
         assertEquals("FPS: ", literal(tokens, 0));
-        assertEquals(MineTunerConfig.Stat.FPS, stat(tokens, 1).stat());
+        assertEquals(Stat.FPS, stat(tokens, 1).stat());
         assertEquals("!", literal(tokens, 2));
     }
 
@@ -237,8 +237,8 @@ class TemplateEngineParseTest {
     void adjacentTokensParseWithoutSeparator() {
         List<Token> tokens = TemplateEngine.parse(1, "{tps}{fps}");
         assertEquals(2, tokens.size());
-        assertEquals(MineTunerConfig.Stat.TPS, stat(tokens, 0).stat());
-        assertEquals(MineTunerConfig.Stat.FPS, stat(tokens, 1).stat());
+        assertEquals(Stat.TPS, stat(tokens, 0).stat());
+        assertEquals(Stat.FPS, stat(tokens, 1).stat());
     }
 
     @Test
@@ -248,7 +248,7 @@ class TemplateEngineParseTest {
         List<Token> tokens = TemplateEngine.parse(1, "{nope} {tps}");
         assertEquals(2, tokens.size());
         assertEquals("{nope} ", literal(tokens, 0));
-        assertEquals(MineTunerConfig.Stat.TPS, stat(tokens, 1).stat());
+        assertEquals(Stat.TPS, stat(tokens, 1).stat());
     }
 
     @Test

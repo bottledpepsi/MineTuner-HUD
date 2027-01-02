@@ -1,7 +1,7 @@
 package bottled.minetuner.sample.sources;
 
+import bottled.minetuner.stat.Stat;
 import bottled.minetuner.MineTunerDataHolder;
-import bottled.minetuner.config.MineTunerConfig;
 import bottled.minetuner.sample.Cadence;
 import bottled.minetuner.sample.SamplingContext;
 import bottled.minetuner.sample.StatSource;
@@ -19,8 +19,8 @@ import java.util.Set;
  */
 public final class TargetingSource implements StatSource {
 
-    private static final Set<MineTunerConfig.Stat> FEEDS = Collections.unmodifiableSet(EnumSet.of(
-            MineTunerConfig.Stat.LOOKING_AT, MineTunerConfig.Stat.MOVING));
+    private static final Set<Stat> FEEDS = Collections.unmodifiableSet(EnumSet.of(
+            Stat.LOOKING_AT, Stat.MOVING));
     /**
      * Below this speed (in bps), floating-point jitter from slope/edge physics can
      * make a genuinely stationary player flicker "moving" — hence the epsilon.
@@ -43,7 +43,7 @@ public final class TargetingSource implements StatSource {
     }
 
     @Override
-    public Set<MineTunerConfig.Stat> feeds() {
+    public Set<Stat> feeds() {
         return FEEDS;
     }
 

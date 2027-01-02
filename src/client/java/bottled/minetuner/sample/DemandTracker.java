@@ -1,5 +1,6 @@
 package bottled.minetuner.sample;
 
+import bottled.minetuner.stat.Stat;
 import bottled.minetuner.benchmark.BenchmarkSession;
 import bottled.minetuner.benchmark.ContextRecorder;
 import bottled.minetuner.config.MineTunerConfig;
@@ -22,8 +23,8 @@ public final class DemandTracker {
      * iterates in enum-declaration order, which is fine — demand is a membership
      * test, not an ordering. Tick-thread only.
      */
-    private static final EnumSet<MineTunerConfig.Stat> SCRATCH =
-            EnumSet.noneOf(MineTunerConfig.Stat.class);
+    private static final EnumSet<Stat> SCRATCH =
+            EnumSet.noneOf(Stat.class);
 
     private DemandTracker() {
     }
@@ -33,42 +34,42 @@ public final class DemandTracker {
         SCRATCH.clear();
         fill(SCRATCH, MineTunerConfig.getInstance(), BenchmarkSession.isRecording());
         if (BenchmarkSession.isRecording() || ContextRecorder.live()) {
-            SCRATCH.addAll(EnumSet.of(MineTunerConfig.Stat.CPU, MineTunerConfig.Stat.GPU_USAGE,
-                    MineTunerConfig.Stat.GPU_TEMP, MineTunerConfig.Stat.GPU_CLOCK, MineTunerConfig.Stat.VRAM_USED,
-                    MineTunerConfig.Stat.RENDERED_SECTIONS));
+            SCRATCH.addAll(EnumSet.of(Stat.CPU, Stat.GPU_USAGE,
+                    Stat.GPU_TEMP, Stat.GPU_CLOCK, Stat.VRAM_USED,
+                    Stat.RENDERED_SECTIONS));
         }
     }
 
     /** Whether this tick needs a stat; lets a source skip the rest of its group. */
-    public static boolean needs(MineTunerConfig.Stat stat) {
+    public static boolean needs(Stat stat) {
         return SCRATCH.contains(stat);
     }
 
     /** The set made by the last {@link #refresh}. The next one rewrites it, so don't keep it. */
-    public static Set<MineTunerConfig.Stat> currentDemand() {
+    public static Set<Stat> currentDemand() {
         return SCRATCH;
     }
 
     /**
      * Pure function of its inputs (fresh set, safe to retain), for tests.
      */
-    public static Set<MineTunerConfig.Stat> compute(MineTunerConfig cfg, boolean benchmarkRecording) {
-        EnumSet<MineTunerConfig.Stat> needed = EnumSet.noneOf(MineTunerConfig.Stat.class);
+    public static Set<Stat> compute(MineTunerConfig cfg, boolean benchmarkRecording) {
+        EnumSet<Stat> needed = EnumSet.noneOf(Stat.class);
         fill(needed, cfg, benchmarkRecording);
         return needed;
     }
 
-    private static void fill(EnumSet<MineTunerConfig.Stat> out, MineTunerConfig cfg, boolean benchmarkRecording) {
+    private static void fill(EnumSet<Stat> out, MineTunerConfig cfg, boolean benchmarkRecording) {
         // Lists count even while the overlay is hidden: graphs keep their history, and the
         // editor preview renders from the same data.
         for (MineTunerConfig.StatListConfig list : cfg.lists) addList(out, list);
         if (benchmarkRecording) {
-            out.add(MineTunerConfig.Stat.CPU);
-            out.add(MineTunerConfig.Stat.GPU_USAGE);
+            out.add(Stat.CPU);
+            out.add(Stat.GPU_USAGE);
         }
     }
 
-    private static void addList(EnumSet<MineTunerConfig.Stat> out, MineTunerConfig.StatListConfig list) {
+    private static void addList(EnumSet<Stat> out, MineTunerConfig.StatListConfig list) {
         if (list.useTemplate) {
             for (var line : TemplateEngine.getParsedLines(list)) {
                 for (TemplateEngine.Token token : line) {

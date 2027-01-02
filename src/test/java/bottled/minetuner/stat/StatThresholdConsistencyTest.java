@@ -37,7 +37,7 @@ class StatThresholdConsistencyTest {
     @Test
     void everyThresholdStatHasARegistryDefinition() {
         assertFalse(MineTunerConfig.THRESHOLD_STATS.isEmpty());
-        for (MineTunerConfig.Stat stat : MineTunerConfig.THRESHOLD_STATS) {
+        for (Stat stat : MineTunerConfig.THRESHOLD_STATS) {
             StatDefinition def = StatRegistry.get(stat); // throws if unregistered
             assertTrue(def.supportsThreshold(), stat + " must support thresholds");
         }
@@ -45,7 +45,7 @@ class StatThresholdConsistencyTest {
 
     @Test
     void colorLadderRespectsDeclaredDirection() {
-        for (MineTunerConfig.Stat stat : MineTunerConfig.THRESHOLD_STATS) {
+        for (Stat stat : MineTunerConfig.THRESHOLD_STATS) {
             StatDefinition def = StatRegistry.get(stat);
             if (def.higherIsBetter()) {
                 ThresholdSettings custom = customHigher();
@@ -63,7 +63,7 @@ class StatThresholdConsistencyTest {
 
     @Test
     void declaredDefaultsAreValidForTheirDirectionAndSurviveNormalization() {
-        for (MineTunerConfig.Stat stat : MineTunerConfig.THRESHOLD_STATS) {
+        for (Stat stat : MineTunerConfig.THRESHOLD_STATS) {
             StatDefinition def = StatRegistry.get(stat);
             ThresholdSettings seeded = new ThresholdSettings(false,
                     def.defaultGoodMin(), def.defaultWarnMin());
@@ -90,7 +90,7 @@ class StatThresholdConsistencyTest {
 
     @Test
     void everyStatEnumConstantHasADefinition() {
-        for (MineTunerConfig.Stat stat : MineTunerConfig.Stat.values()) {
+        for (Stat stat : Stat.values()) {
             StatDefinition def = StatRegistry.get(stat); // throws when missing
             assertEquals(stat, def.key(), "definition registered under the wrong key");
         }
@@ -107,8 +107,8 @@ class StatThresholdConsistencyTest {
                 () -> StatRegistry.register(new DuplicateTokenStub()),
                 "a second definition for the same template token must throw");
         // The failed registrations must not have disturbed the real definitions.
-        assertEquals(MineTunerConfig.Stat.TPS, StatRegistry.get(MineTunerConfig.Stat.TPS).key());
-        assertEquals("fps", StatRegistry.get(MineTunerConfig.Stat.FPS).token());
+        assertEquals(Stat.TPS, StatRegistry.get(Stat.TPS).key());
+        assertEquals("fps", StatRegistry.get(Stat.FPS).token());
     }
 
     /**
@@ -116,8 +116,8 @@ class StatThresholdConsistencyTest {
      */
     private static final class DuplicateKeyStub implements StatDefinition {
         @Override
-        public MineTunerConfig.Stat key() {
-            return MineTunerConfig.Stat.TPS;
+        public Stat key() {
+            return Stat.TPS;
         }
 
         @Override
@@ -136,8 +136,8 @@ class StatThresholdConsistencyTest {
      */
     private static final class DuplicateTokenStub implements StatDefinition {
         @Override
-        public MineTunerConfig.Stat key() {
-            return MineTunerConfig.Stat.HEALTH;
+        public Stat key() {
+            return Stat.HEALTH;
         }
 
         @Override

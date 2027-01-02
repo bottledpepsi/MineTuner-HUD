@@ -1,5 +1,6 @@
 package bottled.minetuner.config;
 
+import bottled.minetuner.stat.Stat;
 import bottled.minetuner.hud.ListPositioner;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
@@ -125,7 +126,7 @@ class ConfigRobustnessTest {
     void unknownStatNamesArePrunedFromOrder() throws IOException {
         MineTunerConfig cfg = load("{\"lists\":[{\"id\":0,\"statOrder\":[\"TPS\",\"NOT_A_STAT\",null,\"fps\"]}]}");
         for (String n : cfg.lists.get(0).statOrder) {
-            assertNotNull(MineTunerConfig.Stat.byName(n), n);
+            assertNotNull(Stat.byName(n), n);
         }
         assertFalse(cfg.lists.get(0).statOrder.contains("NOT_A_STAT"));
         assertEquals("TPS", cfg.lists.get(0).statOrder.get(0));

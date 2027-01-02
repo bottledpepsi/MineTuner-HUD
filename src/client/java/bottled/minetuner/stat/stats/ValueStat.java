@@ -1,5 +1,6 @@
 package bottled.minetuner.stat.stats;
 
+import bottled.minetuner.stat.Stat;
 import bottled.minetuner.core.ModernPalette;
 import bottled.minetuner.MineTunerDataHolder;
 import bottled.minetuner.config.MineTunerConfig;
@@ -16,14 +17,14 @@ import java.util.Arrays;
  * @param decimals default decimal places, or -1 for text and whole numbers
  * @param good     with {@code warn}, the higher-is-better cutoffs, or NaN for no threshold
  */
-public record ValueStat(MineTunerConfig.Stat key, int decimals, float good, float warn) implements StatDefinition {
+public record ValueStat(Stat key, int decimals, float good, float warn) implements StatDefinition {
 
-    private static final String[] TOKENS = Arrays.stream(MineTunerConfig.Stat.values())
+    private static final String[] TOKENS = Arrays.stream(Stat.values())
             .map(stat -> stat.name().toLowerCase(java.util.Locale.ROOT)).toArray(String[]::new);
     private static final String[] FORMAT_KEYS = Arrays.stream(TOKENS)
             .map(token -> "minetuner.stat." + token).toArray(String[]::new);
 
-    public ValueStat(MineTunerConfig.Stat key) {
+    public ValueStat(Stat key) {
         this(key, -1, Float.NaN, Float.NaN);
     }
 

@@ -1,5 +1,6 @@
 package bottled.minetuner.stat.stats;
 
+import bottled.minetuner.stat.Stat;
 import bottled.minetuner.MineTunerDataHolder;
 import bottled.minetuner.config.MineTunerConfig;
 import bottled.minetuner.core.TickMath;
@@ -11,8 +12,8 @@ import bottled.minetuner.stat.StatDefinition;
 public final class MsptStat implements StatDefinition {
 
     @Override
-    public MineTunerConfig.Stat key() {
-        return MineTunerConfig.Stat.MSPT;
+    public Stat key() {
+        return Stat.MSPT;
     }
 
     @Override

@@ -1,5 +1,6 @@
 package bottled.minetuner.gui;
 
+import bottled.minetuner.stat.Stat;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.CharacterEvent;
 import bottled.minetuner.core.Keys;

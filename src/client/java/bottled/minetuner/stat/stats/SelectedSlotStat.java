@@ -1,7 +1,7 @@
 package bottled.minetuner.stat.stats;
 
+import bottled.minetuner.stat.Stat;
 import bottled.minetuner.MineTunerDataHolder;
-import bottled.minetuner.config.MineTunerConfig;
 import bottled.minetuner.stat.StatDefinition;
 
 /**
@@ -12,8 +12,8 @@ import bottled.minetuner.stat.StatDefinition;
 public final class SelectedSlotStat implements StatDefinition {
 
     @Override
-    public MineTunerConfig.Stat key() {
-        return MineTunerConfig.Stat.SELECTED_SLOT;
+    public Stat key() {
+        return Stat.SELECTED_SLOT;
     }
 
     @Override

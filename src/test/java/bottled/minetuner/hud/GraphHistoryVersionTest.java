@@ -1,5 +1,6 @@
 package bottled.minetuner.hud;
 
+import bottled.minetuner.stat.Stat;
 import bottled.minetuner.MineTunerDataHolder;
 import bottled.minetuner.config.MineTunerConfig;
 import org.junit.jupiter.api.AfterEach;
@@ -25,31 +26,31 @@ class GraphHistoryVersionTest {
 
     @Test
     void statsWithoutAVersionedBufferAreNeverCacheable() {
-        assertEquals(-1L, MineTunerDataHolder.historyVersion(MineTunerConfig.Stat.BIOME));
-        assertEquals(-1L, MineTunerDataHolder.historyVersion(MineTunerConfig.Stat.FPS_AVG));
-        assertEquals(-1L, MineTunerDataHolder.historyVersion(MineTunerConfig.Stat.GAME_MODE));
+        assertEquals(-1L, MineTunerDataHolder.historyVersion(Stat.BIOME));
+        assertEquals(-1L, MineTunerDataHolder.historyVersion(Stat.FPS_AVG));
+        assertEquals(-1L, MineTunerDataHolder.historyVersion(Stat.GAME_MODE));
     }
 
     @Test
     void versionAdvancesWhenTheBufferIsPushed() {
-        long before = MineTunerDataHolder.historyVersion(MineTunerConfig.Stat.FPS);
+        long before = MineTunerDataHolder.historyVersion(Stat.FPS);
         MineTunerDataHolder.updateFastMetrics(); // unconditionally pushes the fps history
-        long after = MineTunerDataHolder.historyVersion(MineTunerConfig.Stat.FPS);
+        long after = MineTunerDataHolder.historyVersion(Stat.FPS);
         assertTrue(after > before, "an fps push must advance the version");
     }
 
     @Test
     void guardedBufferDoesNotAdvanceWhenTheStatIsUnavailable() {
         MineTunerDataHolder.cpuPercent = -1.0; // CPU unavailable: cpuHistory push is skipped
-        long before = MineTunerDataHolder.historyVersion(MineTunerConfig.Stat.CPU);
+        long before = MineTunerDataHolder.historyVersion(Stat.CPU);
         MineTunerDataHolder.updateFastMetrics();
-        long after = MineTunerDataHolder.historyVersion(MineTunerConfig.Stat.CPU);
+        long after = MineTunerDataHolder.historyVersion(Stat.CPU);
         assertEquals(before, after, "a skipped push must not advance the version");
     }
 
     @Test
     void everyGraphableStatWithRealHistoryIsVersioned() {
-        for (MineTunerConfig.Stat stat : MineTunerConfig.GRAPHABLE_STATS) {
+        for (Stat stat : MineTunerConfig.GRAPHABLE_STATS) {
             if (MineTunerDataHolder.series(stat) == null) continue; // nothing to cache
             assertTrue(MineTunerDataHolder.historyVersion(stat) >= 0,
                     stat + " has a series but reports -1;"

@@ -1,7 +1,7 @@
 package bottled.minetuner.sample.sources;
 
+import bottled.minetuner.stat.Stat;
 import bottled.minetuner.MineTunerDataHolder;
-import bottled.minetuner.config.MineTunerConfig;
 import bottled.minetuner.sample.Cadence;
 import bottled.minetuner.sample.SamplingContext;
 import bottled.minetuner.sample.StatSource;
@@ -20,11 +20,11 @@ import java.util.Set;
  */
 public final class WorldStateSource implements StatSource {
 
-    private static final Set<MineTunerConfig.Stat> FEEDS = Collections.unmodifiableSet(EnumSet.of(
-            MineTunerConfig.Stat.WEATHER, MineTunerConfig.Stat.DIFFICULTY, MineTunerConfig.Stat.SKY_LIGHT,
-            MineTunerConfig.Stat.BLOCK_LIGHT, MineTunerConfig.Stat.CAN_SEE_SKY,
-            MineTunerConfig.Stat.PLAYERS_ONLINE, MineTunerConfig.Stat.DISTANCE_FROM_SPAWN,
-            MineTunerConfig.Stat.CHUNK_POS));
+    private static final Set<Stat> FEEDS = Collections.unmodifiableSet(EnumSet.of(
+            Stat.WEATHER, Stat.DIFFICULTY, Stat.SKY_LIGHT,
+            Stat.BLOCK_LIGHT, Stat.CAN_SEE_SKY,
+            Stat.PLAYERS_ONLINE, Stat.DISTANCE_FROM_SPAWN,
+            Stat.CHUNK_POS));
     /** Lower-cased once, not every tick. */
     private static final String[] DIFFICULTY_NAMES = Arrays.stream(Difficulty.values())
             .map(value -> value.name().toLowerCase(java.util.Locale.ROOT)).toArray(String[]::new);
@@ -39,7 +39,7 @@ public final class WorldStateSource implements StatSource {
     }
 
     @Override
-    public Set<MineTunerConfig.Stat> feeds() {
+    public Set<Stat> feeds() {
         return FEEDS;
     }
 

@@ -1,7 +1,7 @@
 package bottled.minetuner.sample.sources;
 
 import bottled.minetuner.config.MineTunerConfig;
-import bottled.minetuner.config.MineTunerConfig.Stat;
+import bottled.minetuner.stat.Stat;
 import bottled.minetuner.core.TimeText;
 import bottled.minetuner.sample.Cadence;
 import bottled.minetuner.sample.SamplingContext;

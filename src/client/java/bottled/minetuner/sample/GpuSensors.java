@@ -1,5 +1,6 @@
 package bottled.minetuner.sample;
 
+import bottled.minetuner.stat.Stat;
 import bottled.minetuner.MineTunerDataHolder;
 import bottled.minetuner.config.MineTunerConfig;
 import bottled.minetuner.core.GpuReading;
@@ -16,8 +17,8 @@ import java.util.Set;
 public final class GpuSensors {
 
     private static final long MIN_STALE_NANOS = 5_000_000_000L;
-    private static final Set<MineTunerConfig.Stat> GPU_STATS = EnumSet.of(MineTunerConfig.Stat.GPU_TEMP,
-            MineTunerConfig.Stat.GPU_CLOCK, MineTunerConfig.Stat.GPU_USAGE, MineTunerConfig.Stat.VRAM_USED);
+    private static final Set<Stat> GPU_STATS = EnumSet.of(Stat.GPU_TEMP,
+            Stat.GPU_CLOCK, Stat.GPU_USAGE, Stat.VRAM_USED);
 
     private record Sample(GpuReading reading, long atNanos) {
     }

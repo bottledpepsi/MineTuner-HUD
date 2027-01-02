@@ -1,5 +1,6 @@
 package bottled.minetuner.gui;
 
+import bottled.minetuner.stat.Stat;
 import bottled.minetuner.config.ListTheme;
 import bottled.minetuner.config.MineTunerConfig;
 import bottled.minetuner.core.ModernPalette;
@@ -60,7 +61,7 @@ final class LookRows {
     /** One window for all of the list's graphs; hidden while it has none. */
     private static void addGraphWindow(List<Row> rows, MineTunerConfig.StatListConfig list) {
         List<MineTunerConfig.GraphStyle> graphs = new ArrayList<>();
-        for (MineTunerConfig.Stat stat : list.getVisibleStats()) {
+        for (Stat stat : list.getVisibleStats()) {
             var settings = list.getStatSettings(stat);
             if (settings.renderAsGraph) graphs.add(settings.graphStyle);
         }

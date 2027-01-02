@@ -1,5 +1,6 @@
 package bottled.minetuner.config;
 
+import bottled.minetuner.stat.Stat;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -34,9 +35,9 @@ class DuplicateTest {
         MineTunerConfig.StatListConfig src = new MineTunerConfig.StatListConfig(1);
         src.backFill();
         MineTunerConfig.StatListConfig copy = src.duplicate(2);
-        copy.getStatSettings(MineTunerConfig.Stat.TPS).graphStyle.width = 999;
+        copy.getStatSettings(Stat.TPS).graphStyle.width = 999;
         copy.statOrder.clear();
-        assertNotEquals(999, src.getStatSettings(MineTunerConfig.Stat.TPS).graphStyle.width);
+        assertNotEquals(999, src.getStatSettings(Stat.TPS).graphStyle.width);
         assertFalse(src.statOrder.isEmpty());
     }
 
@@ -47,7 +48,7 @@ class DuplicateTest {
         src.overrideFillColor = 0x11223344;
         src.overrideOutlineColor = 0x55667788;
         src.paddingX = 11;
-        src.getStatSettings(MineTunerConfig.Stat.FPS).graphStyle.height = 77;
+        src.getStatSettings(Stat.FPS).graphStyle.height = 77;
 
         ListTheme theme = ListTheme.captureFrom("T", src);
         MineTunerConfig.StatListConfig dst = new MineTunerConfig.StatListConfig(2);
@@ -57,7 +58,7 @@ class DuplicateTest {
         assertEquals(0x11223344, dst.overrideFillColor);
         assertEquals(0x55667788, dst.overrideOutlineColor);
         assertEquals(11, dst.paddingX);
-        assertEquals(77, dst.getStatSettings(MineTunerConfig.Stat.FPS).graphStyle.height);
+        assertEquals(77, dst.getStatSettings(Stat.FPS).graphStyle.height);
 
         ListTheme dup = theme.duplicate();
         assertTrue(ReflectionFill.diff(theme, dup, Set.of()).isEmpty());

@@ -1,5 +1,6 @@
 package bottled.minetuner;
 
+import bottled.minetuner.stat.Stat;
 import bottled.minetuner.core.ModernPalette;
 import bottled.minetuner.config.MineTunerConfig;
 import bottled.minetuner.config.MineTunerConfig.ThresholdSettings;
@@ -129,8 +130,8 @@ public final class MineTunerDataHolder {
      */
     public static volatile boolean hardwareSensorsReachable = false;
     /** Values behind {@code ValueStat}s; no entry means unavailable. Client thread only. */
-    public static final java.util.Map<MineTunerConfig.Stat, Object> values =
-            new java.util.EnumMap<>(MineTunerConfig.Stat.class);
+    public static final java.util.Map<Stat, Object> values =
+            new java.util.EnumMap<>(Stat.class);
     /** As last sent by the server, or -1. */
     public static int serverViewDistance = -1, serverSimDistance = -1;
     /** Counted whether or not it is shown, so it is right when first displayed. */
@@ -181,7 +182,7 @@ public final class MineTunerDataHolder {
         fps01LowValue = Float.NaN;
     }
 
-    public static void put(MineTunerConfig.Stat stat, Object value) {
+    public static void put(Stat stat, Object value) {
         if (value == null) values.remove(stat);
         else values.put(stat, value);
     }
@@ -351,7 +352,7 @@ public final class MineTunerDataHolder {
     /**
      * The time-stamped history behind a graphable stat, or null for stats without one.
      */
-    public static TimedSeries series(MineTunerConfig.Stat stat) {
+    public static TimedSeries series(Stat stat) {
         return switch (stat) {
             case TPS -> tpsHistory;
             case MSPT -> msptHistory;
@@ -377,7 +378,7 @@ public final class MineTunerDataHolder {
     /**
      * Change counter of a graphable stat's history, or -1 for stats without one.
      */
-    public static long historyVersion(MineTunerConfig.Stat stat) {
+    public static long historyVersion(Stat stat) {
         TimedSeries series = series(stat);
         return series == null ? -1L : series.version();
     }

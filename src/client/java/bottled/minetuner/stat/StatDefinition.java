@@ -8,10 +8,10 @@ import bottled.minetuner.config.MineTunerConfig;
 public interface StatDefinition {
 
     /**
-     * The persisted identity, e.g. {@code MineTunerConfig.Stat.TPS}. Used as the config's
+     * The persisted identity, e.g. {@code Stat.TPS}. Used as the config's
      * storage key and as the switch target wherever a stat still needs special-casing.
      */
-    MineTunerConfig.Stat key();
+    Stat key();
 
     /**
      * Lowercase token name for Template Mode, e.g. {@code "tps"} for TPS — the text

@@ -1,5 +1,6 @@
 package bottled.minetuner.gui;
 
+import bottled.minetuner.stat.Stat;
 import bottled.minetuner.config.MineTunerConfig;
 import bottled.minetuner.core.FastFormat;
 import bottled.minetuner.core.LangKeys;
@@ -26,9 +27,9 @@ final class StatList {
     private static final MineTunerConfig.GraphValueDisplay[] DISPLAYS = MineTunerConfig.GraphValueDisplay.values();
     private static final MineTunerConfig.GraphColorMode[] MODES = MineTunerConfig.GraphColorMode.values();
 
-    private MineTunerConfig.Stat open;
+    private Stat open;
     /** Stats whose settings are rolling out or back in. */
-    private final Map<MineTunerConfig.Stat, Roll> rolls = new EnumMap<>(MineTunerConfig.Stat.class);
+    private final Map<Stat, Roll> rolls = new EnumMap<>(Stat.class);
 
     private record Roll(float from, long startedAt) {
     }
@@ -55,7 +56,7 @@ final class StatList {
         return dragged;
     }
 
-    void startDrag(MineTunerConfig.Stat stat, int at) {
+    void startDrag(Stat stat, int at) {
         open = null; // rows must all be one height to aim between
         rolls.clear();
         dragged = stat.name();
@@ -67,14 +68,14 @@ final class StatList {
     }
 
     /** How far a stat's settings have rolled out, 0 to 1. */
-    float reveal(MineTunerConfig.Stat stat) {
+    float reveal(Stat stat) {
         float to = stat == open ? 1f : 0f;
         Roll roll = rolls.get(stat);
         return roll == null ? to : roll.from() + (to - roll.from()) * Ui.motion(roll.startedAt());
     }
 
     /** The reveal of the settings row at {@code index}: its stat is the nearest row above. */
-    private void toggleSettings(MineTunerConfig.Stat stat) {
+    private void toggleSettings(Stat stat) {
         long now = System.nanoTime();
         if (open != null) rolls.put(open, new Roll(reveal(open), now));
         if (stat != open) rolls.put(stat, new Roll(reveal(stat), now));
@@ -103,7 +104,7 @@ final class StatList {
         String needle = search.toLowerCase(Locale.ROOT);
         List<String> out = new ArrayList<>();
         for (String name : list.statOrder) {
-            MineTunerConfig.Stat stat = MineTunerConfig.Stat.byName(name);
+            Stat stat = Stat.byName(name);
             if (stat == null) continue;
             if (I18n.get(LangKeys.stat(stat)).toLowerCase(Locale.ROOT).contains(needle)) out.add(name);
         }
@@ -128,7 +129,7 @@ final class StatList {
         if (dragged != null && names.remove(dragged)) names.add(Math.min(slot, names.size()), dragged);
         List<Row> rows = new ArrayList<>();
         for (String name : names) {
-            MineTunerConfig.Stat stat = MineTunerConfig.Stat.byName(name);
+            Stat stat = Stat.byName(name);
             boolean on = list.isEnabled(stat);
             rows.add(new Row(name, I18n.get(LangKeys.stat(stat)), new Row.Item(stat, on, stat == open,
                     () -> list.setEnabled(stat, !on),
@@ -146,7 +147,7 @@ final class StatList {
     }
 
     private void addSettings(List<Row> rows, MineTunerConfig.StatListConfig list,
-                                    MineTunerConfig.Stat stat) {
+                                    Stat stat) {
         var definition = StatRegistry.get(stat);
         var settings = list.getStatSettings(stat);
         rows.add(sub("prefix", "show_prefix", new Row.Toggle(settings.showPrefix,
@@ -155,7 +156,7 @@ final class StatList {
             rows.add(sub("decimals", "decimals", new Row.Stepper(Integer.toString(settings.decimals),
                     by -> settings.decimals = Math.max(0, Math.min(MAX_DECIMALS, settings.decimals + by)), null)));
         }
-        if (stat == MineTunerConfig.Stat.CLOCK || stat == MineTunerConfig.Stat.GAME_TIME) {
+        if (stat == Stat.CLOCK || stat == Stat.GAME_TIME) {
             MineTunerConfig config = MineTunerConfig.getInstance();
             rows.add(sub("hours", "clock_style", new Row.Segmented(texts("clock_24", "clock_12"),
                     config.twelveHourClock ? 1 : 0, i -> config.twelveHourClock = i == 1)));

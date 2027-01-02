@@ -1,7 +1,7 @@
 package bottled.minetuner.sample.sources;
 
 import bottled.minetuner.MineTunerDataHolder;
-import bottled.minetuner.config.MineTunerConfig.Stat;
+import bottled.minetuner.stat.Stat;
 import bottled.minetuner.core.PlayerMath;
 import bottled.minetuner.sample.DemandTracker;
 import bottled.minetuner.sample.Cadence;

@@ -1,6 +1,6 @@
 package bottled.minetuner.sample;
 
-import bottled.minetuner.config.MineTunerConfig.Stat;
+import bottled.minetuner.stat.Stat;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;

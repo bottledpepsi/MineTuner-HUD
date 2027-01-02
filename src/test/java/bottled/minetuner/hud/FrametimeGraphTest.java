@@ -1,7 +1,7 @@
 package bottled.minetuner.hud;
 
+import bottled.minetuner.stat.Stat;
 import bottled.minetuner.MineTunerDataHolder;
-import bottled.minetuner.config.MineTunerConfig;
 import bottled.minetuner.core.TimedSeries;
 import org.junit.jupiter.api.Test;
 
@@ -17,7 +17,7 @@ class FrametimeGraphTest {
             now += (i == 100 ? 300 : 7) * 1_000_000L;
             MineTunerDataHolder.recordFrametime(now);
         }
-        TimedSeries series = MineTunerDataHolder.series(MineTunerConfig.Stat.FRAMETIME);
+        TimedSeries series = MineTunerDataHolder.series(Stat.FRAMETIME);
         float[] min = new float[78];
         float[] max = new float[78];
         series.columns(now, 10_000_000_000L, 78, 10_000_000_000L, true, min, max);

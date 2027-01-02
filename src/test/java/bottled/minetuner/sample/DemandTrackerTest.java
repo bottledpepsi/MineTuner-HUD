@@ -1,5 +1,6 @@
 package bottled.minetuner.sample;
 
+import bottled.minetuner.stat.Stat;
 import bottled.minetuner.config.MineTunerConfig;
 import bottled.minetuner.hud.TemplateEngine;
 import org.junit.jupiter.api.Test;
@@ -31,13 +32,13 @@ class DemandTrackerTest {
     @Test
     void classicListDemandIsItsVisibleStats() {
         MineTunerConfig.StatListConfig list = new MineTunerConfig.StatListConfig(0);
-        list.setEnabled(MineTunerConfig.Stat.FPS, true);
-        list.setEnabled(MineTunerConfig.Stat.TPS, true);
+        list.setEnabled(Stat.FPS, true);
+        list.setEnabled(Stat.TPS, true);
 
         var demand = DemandTracker.compute(configWith(list), false);
-        assertTrue(demand.contains(MineTunerConfig.Stat.FPS));
-        assertTrue(demand.contains(MineTunerConfig.Stat.TPS));
-        assertFalse(demand.contains(MineTunerConfig.Stat.BIOME));
+        assertTrue(demand.contains(Stat.FPS));
+        assertTrue(demand.contains(Stat.TPS));
+        assertFalse(demand.contains(Stat.BIOME));
     }
 
     @Test
@@ -47,30 +48,30 @@ class DemandTrackerTest {
         list.templateLines.add("FPS {fps} vs {ping}");
 
         var demand = DemandTracker.compute(configWith(list), false);
-        assertTrue(demand.contains(MineTunerConfig.Stat.FPS));
-        assertTrue(demand.contains(MineTunerConfig.Stat.PING));
-        assertFalse(demand.contains(MineTunerConfig.Stat.TPS));
+        assertTrue(demand.contains(Stat.FPS));
+        assertTrue(demand.contains(Stat.PING));
+        assertFalse(demand.contains(Stat.TPS));
     }
 
     @Test
     void recordingBenchmarkAddsItsOwnStats() {
         var demand = DemandTracker.compute(configWith(new MineTunerConfig.StatListConfig(0)), true);
-        assertTrue(demand.contains(MineTunerConfig.Stat.CPU));
-        assertTrue(demand.contains(MineTunerConfig.Stat.GPU_USAGE));
+        assertTrue(demand.contains(Stat.CPU));
+        assertTrue(demand.contains(Stat.GPU_USAGE));
     }
 
     @Test
     void collectVisibleStatsMembershipMatchesGetVisibleStats() {
         MineTunerConfig.StatListConfig list = new MineTunerConfig.StatListConfig(0);
         // Enable an arbitrary, order-scattered selection.
-        list.statOrder.remove(MineTunerConfig.Stat.HEALTH.name());
-        list.statOrder.add(2, MineTunerConfig.Stat.HEALTH.name());
-        for (MineTunerConfig.Stat s : List.of(MineTunerConfig.Stat.HEALTH, MineTunerConfig.Stat.FPS,
-                MineTunerConfig.Stat.DIMENSION, MineTunerConfig.Stat.GPU_TEMP)) {
+        list.statOrder.remove(Stat.HEALTH.name());
+        list.statOrder.add(2, Stat.HEALTH.name());
+        for (Stat s : List.of(Stat.HEALTH, Stat.FPS,
+                Stat.DIMENSION, Stat.GPU_TEMP)) {
             list.setEnabled(s, true);
         }
 
-        EnumSet<MineTunerConfig.Stat> collected = EnumSet.noneOf(MineTunerConfig.Stat.class);
+        EnumSet<Stat> collected = EnumSet.noneOf(Stat.class);
         list.collectVisibleStats(collected);
         assertEquals(EnumSet.copyOf(list.getVisibleStats()), collected,
                 "the allocation-free collector must be membership-identical to getVisibleStats");

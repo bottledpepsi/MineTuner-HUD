@@ -1,5 +1,6 @@
 package bottled.minetuner.config;
 
+import bottled.minetuner.stat.Stat;
 import bottled.minetuner.core.ShareCode;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -57,7 +58,7 @@ class ShareImportTest {
         MineTunerConfig.StatListConfig added = cfg.lists.get(1);
         assertTrue(added.textScale <= MineTunerConfig.TEXT_SCALE_MAX);
         assertEquals(0.06, added.anchorFracX, 1e-9); // a code cannot place a list
-        assertNotNull(added.getStatSettings(MineTunerConfig.Stat.FPS));
+        assertNotNull(added.getStatSettings(Stat.FPS));
     }
 
     @Test
@@ -76,14 +77,14 @@ class ShareImportTest {
         list.anchorCorner = MineTunerConfig.Corner.TOP_RIGHT;
         list.anchorFracX = 0.0062;
         list.anchorFracY = 0.0125;
-        for (var stat : List.of(MineTunerConfig.Stat.PING, MineTunerConfig.Stat.FPS_1PCT_LOW)) {
+        for (var stat : List.of(Stat.PING, Stat.FPS_1PCT_LOW)) {
             list.setEnabled(stat, true);
         }
         list.statOrder.remove("PING");
         list.statOrder.add(0, "PING");
         list.statOrder.remove("FPS_1PCT_LOW");
         list.statOrder.add(3, "FPS_1PCT_LOW");
-        list.getStatSettings(MineTunerConfig.Stat.FPS).renderAsGraph = true;
+        list.getStatSettings(Stat.FPS).renderAsGraph = true;
 
         String code = cfg.shareCode(List.of(list));
 
@@ -100,9 +101,9 @@ class ShareImportTest {
         list.textScale = 0.7f;
         list.useTemplate = true;
         list.templateLines.add("&a{fps} \u00fc");
-        list.getThreshold(MineTunerConfig.Stat.FPS).enabled = true;
-        list.getThreshold(MineTunerConfig.Stat.FPS).goodMin = 144.5f;
-        list.getStatSettings(MineTunerConfig.Stat.CPU).graphStyle.window = MineTunerConfig.GraphWindow.SECONDS_60;
+        list.getThreshold(Stat.FPS).enabled = true;
+        list.getThreshold(Stat.FPS).goodMin = 144.5f;
+        list.getStatSettings(Stat.CPU).graphStyle.window = MineTunerConfig.GraphWindow.SECONDS_60;
 
         assertSameList(cfg, list, cfg.shareCode(List.of(list)));
     }
@@ -113,7 +114,7 @@ class ShareImportTest {
         MineTunerConfig.StatListConfig list = cfg.lists.get(0);
         String before = cfg.shareCode(List.of(list));
         java.util.Collections.swap(list.statOrder, 20, 30);
-        list.getStatSettings(MineTunerConfig.Stat.CPU).decimals = 4;
+        list.getStatSettings(Stat.CPU).decimals = 4;
         assertEquals(before, cfg.shareCode(List.of(list)));
     }
 

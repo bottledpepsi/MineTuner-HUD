@@ -1,7 +1,7 @@
 package bottled.minetuner.sample.sources;
 
+import bottled.minetuner.stat.Stat;
 import bottled.minetuner.MineTunerDataHolder;
-import bottled.minetuner.config.MineTunerConfig;
 import bottled.minetuner.sample.Cadence;
 import bottled.minetuner.sample.SamplingContext;
 import bottled.minetuner.sample.StatSource;
@@ -15,15 +15,15 @@ import java.util.Set;
  */
 public final class RenderedSectionsSource implements StatSource {
 
-    private static final Set<MineTunerConfig.Stat> FEEDS = Collections.unmodifiableSet(EnumSet.of(
-            MineTunerConfig.Stat.RENDERED_SECTIONS));
+    private static final Set<Stat> FEEDS = Collections.unmodifiableSet(EnumSet.of(
+            Stat.RENDERED_SECTIONS));
     @Override
     public String id() {
         return "rendered_sections";
     }
 
     @Override
-    public Set<MineTunerConfig.Stat> feeds() {
+    public Set<Stat> feeds() {
         return FEEDS;
     }
 

@@ -1,6 +1,6 @@
 package bottled.minetuner.gui;
 
-import bottled.minetuner.config.MineTunerConfig;
+import bottled.minetuner.stat.Stat;
 
 import java.util.List;
 import java.util.function.Consumer;
@@ -45,7 +45,7 @@ record Row(String id, String label, Control control) {
     }
 
     /** A stat: name, settings cog, on/off and drag handle. */
-    record Item(MineTunerConfig.Stat stat, boolean on, boolean open, Runnable flip, Runnable settings)
+    record Item(Stat stat, boolean on, boolean open, Runnable flip, Runnable settings)
             implements Control {
     }
 

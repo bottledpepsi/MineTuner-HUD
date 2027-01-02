@@ -1,5 +1,6 @@
 package bottled.minetuner.hud;
 
+import bottled.minetuner.stat.Stat;
 import bottled.minetuner.config.MineTunerConfig;
 import bottled.minetuner.core.ModernLayout;
 import bottled.minetuner.core.ModernPalette;
@@ -374,7 +375,7 @@ final class ModernStyle implements HudStyle {
                 lastY = second;
                 joined = true;
             }
-            if (entry.stat() == MineTunerConfig.Stat.FRAMETIME) {
+            if (entry.stat() == Stat.FRAMETIME) {
                 markStutters(mesh, entry, columns, plotX, plotY, plotH, step, width);
             }
             if (style.showPeakMarkers) {

@@ -1,7 +1,7 @@
 package bottled.minetuner.sample.sources;
 
+import bottled.minetuner.stat.Stat;
 import bottled.minetuner.MineTunerDataHolder;
-import bottled.minetuner.config.MineTunerConfig;
 import bottled.minetuner.core.PercentileLowFps;
 import bottled.minetuner.sample.Cadence;
 import bottled.minetuner.sample.SamplingContext;
@@ -15,8 +15,8 @@ public final class PercentileLowSource implements StatSource {
 
     private final float[] rawFrametimes = new float[MineTunerDataHolder.HISTORY_SIZE];
 
-    private static final Set<MineTunerConfig.Stat> FEEDS = Collections.unmodifiableSet(EnumSet.of(
-            MineTunerConfig.Stat.FPS_1PCT_LOW, MineTunerConfig.Stat.FPS_01PCT_LOW));
+    private static final Set<Stat> FEEDS = Collections.unmodifiableSet(EnumSet.of(
+            Stat.FPS_1PCT_LOW, Stat.FPS_01PCT_LOW));
 
     @Override
     public String id() {
@@ -24,7 +24,7 @@ public final class PercentileLowSource implements StatSource {
     }
 
     @Override
-    public Set<MineTunerConfig.Stat> feeds() {
+    public Set<Stat> feeds() {
         return FEEDS;
     }
 

@@ -1,5 +1,6 @@
 package bottled.minetuner.config;
 
+import bottled.minetuner.stat.Stat;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -38,9 +39,9 @@ class GoldenConfigTest {
             assertNull(main.anchorDy);
             assertEquals(8 / 320.0, main.anchorFracX, 1e-9);
             assertEquals(12 / 240.0, main.anchorFracY, 1e-9);
-            assertTrue(main.isEnabled(MineTunerConfig.Stat.TPS));
+            assertTrue(main.isEnabled(Stat.TPS));
             // Every known stat has settings and an order entry after back-fill.
-            for (MineTunerConfig.Stat s : MineTunerConfig.Stat.values()) {
+            for (Stat s : Stat.values()) {
                 assertTrue(main.statOrder.contains(s.name()), s.name());
                 assertNotNull(main.statSettings.get(s.name()).graphStyle);
             }

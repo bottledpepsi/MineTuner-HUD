@@ -2,7 +2,7 @@ package bottled.minetuner.hud;
 
 import bottled.minetuner.MineTunerMod;
 import bottled.minetuner.config.MineTunerConfig;
-import bottled.minetuner.config.MineTunerConfig.Stat;
+import bottled.minetuner.stat.Stat;
 import bottled.minetuner.stat.StatDefinition;
 import bottled.minetuner.stat.StatRegistry;
 

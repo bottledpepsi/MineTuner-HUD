@@ -1,7 +1,7 @@
 package bottled.minetuner.sample;
 
+import bottled.minetuner.stat.Stat;
 import bottled.minetuner.MineTunerMod;
-import bottled.minetuner.config.MineTunerConfig;
 
 import java.util.Collections;
 import java.util.HashSet;
@@ -26,7 +26,7 @@ public final class SamplingDriver {
     private final List<StatSource> sources;
     private final Supplier<SamplingContext> contextSupplier;
     private final LongSupplier nanoClock;
-    private final Supplier<Set<MineTunerConfig.Stat>> demand;
+    private final Supplier<Set<Stat>> demand;
     private final Predicate<SamplingContext> active;
 
     private final long[] lastRunNanos;
@@ -34,7 +34,7 @@ public final class SamplingDriver {
     private final Set<String> warnedSourceIds = new HashSet<>();
 
     public SamplingDriver(List<StatSource> sources, Supplier<SamplingContext> contextSupplier,
-                          LongSupplier nanoClock, Supplier<Set<MineTunerConfig.Stat>> demand,
+                          LongSupplier nanoClock, Supplier<Set<Stat>> demand,
                           Predicate<SamplingContext> active) {
         this.sources = List.copyOf(sources);
         this.contextSupplier = contextSupplier;
@@ -65,7 +65,7 @@ public final class SamplingDriver {
     public void sampleTick() {
         SamplingContext ctx = contextSupplier.get();
         if (!active.test(ctx)) return;
-        Set<MineTunerConfig.Stat> needed = demand.get();
+        Set<Stat> needed = demand.get();
         long now = nanoClock.getAsLong();
 
         for (int i = 0; i < sources.size(); i++) {

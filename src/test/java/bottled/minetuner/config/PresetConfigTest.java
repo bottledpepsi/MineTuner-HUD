@@ -1,5 +1,6 @@
 package bottled.minetuner.config;
 
+import bottled.minetuner.stat.Stat;
 import bottled.minetuner.core.Preset;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
@@ -35,7 +36,7 @@ class PresetConfigTest {
             assertEquals(preset.stats, list.getVisibleStats().stream().map(Enum::name).toList());
             for (String name : preset.stats) {
                 assertEquals(preset.graphs.contains(name),
-                        list.getStatSettings(MineTunerConfig.Stat.valueOf(name)).renderAsGraph, name);
+                        list.getStatSettings(Stat.valueOf(name)).renderAsGraph, name);
             }
         }
     }

@@ -1,6 +1,6 @@
 package bottled.minetuner.sample;
 
-import bottled.minetuner.config.MineTunerConfig;
+import bottled.minetuner.stat.Stat;
 
 import java.util.Set;
 
@@ -26,7 +26,7 @@ public interface StatSource {
      * The stats this source produces data for. The driver skips the source entirely while
      * none of them is needed (see {@link DemandTracker}).
      */
-    Set<MineTunerConfig.Stat> feeds();
+    Set<Stat> feeds();
 
     /**
      * Cheap precondition check.

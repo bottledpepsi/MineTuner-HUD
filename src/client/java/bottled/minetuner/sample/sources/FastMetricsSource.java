@@ -1,7 +1,7 @@
 package bottled.minetuner.sample.sources;
 
+import bottled.minetuner.stat.Stat;
 import bottled.minetuner.MineTunerDataHolder;
-import bottled.minetuner.config.MineTunerConfig;
 import bottled.minetuner.sample.Cadence;
 import bottled.minetuner.sample.SamplingContext;
 import bottled.minetuner.sample.StatSource;
@@ -16,19 +16,19 @@ import java.util.Set;
  */
 public final class FastMetricsSource implements StatSource {
 
-    private static final Set<MineTunerConfig.Stat> FEEDS = Collections.unmodifiableSet(EnumSet.of(
-            MineTunerConfig.Stat.TPS, MineTunerConfig.Stat.MSPT, MineTunerConfig.Stat.FPS,
-            MineTunerConfig.Stat.CPU, MineTunerConfig.Stat.PING, MineTunerConfig.Stat.MEMORY,
-            MineTunerConfig.Stat.SPEED, MineTunerConfig.Stat.HEALTH, MineTunerConfig.Stat.HUNGER,
-            MineTunerConfig.Stat.ARMOR, MineTunerConfig.Stat.GPU_TEMP, MineTunerConfig.Stat.GPU_CLOCK,
-            MineTunerConfig.Stat.GPU_USAGE, MineTunerConfig.Stat.VRAM_USED));
+    private static final Set<Stat> FEEDS = Collections.unmodifiableSet(EnumSet.of(
+            Stat.TPS, Stat.MSPT, Stat.FPS,
+            Stat.CPU, Stat.PING, Stat.MEMORY,
+            Stat.SPEED, Stat.HEALTH, Stat.HUNGER,
+            Stat.ARMOR, Stat.GPU_TEMP, Stat.GPU_CLOCK,
+            Stat.GPU_USAGE, Stat.VRAM_USED));
     @Override
     public String id() {
         return "fast_metrics";
     }
 
     @Override
-    public Set<MineTunerConfig.Stat> feeds() {
+    public Set<Stat> feeds() {
         return FEEDS;
     }
 

@@ -1,7 +1,7 @@
 package bottled.minetuner.sample.sources;
 
+import bottled.minetuner.stat.Stat;
 import bottled.minetuner.MineTunerDataHolder;
-import bottled.minetuner.config.MineTunerConfig;
 import bottled.minetuner.sample.Cadence;
 import bottled.minetuner.sample.SamplingContext;
 import bottled.minetuner.sample.StatSource;
@@ -18,12 +18,12 @@ import java.util.Set;
  */
 public final class PlayerVitalsSource implements StatSource {
 
-    private static final Set<MineTunerConfig.Stat> FEEDS = Collections.unmodifiableSet(EnumSet.of(
-            MineTunerConfig.Stat.HEALTH, MineTunerConfig.Stat.HUNGER, MineTunerConfig.Stat.SATURATION,
-            MineTunerConfig.Stat.ARMOR, MineTunerConfig.Stat.AIR, MineTunerConfig.Stat.XP_LEVEL,
-            MineTunerConfig.Stat.XP_PROGRESS, MineTunerConfig.Stat.GAME_MODE,
-            MineTunerConfig.Stat.SELECTED_SLOT, MineTunerConfig.Stat.HELD_ITEM,
-            MineTunerConfig.Stat.VERTICAL_SPEED));
+    private static final Set<Stat> FEEDS = Collections.unmodifiableSet(EnumSet.of(
+            Stat.HEALTH, Stat.HUNGER, Stat.SATURATION,
+            Stat.ARMOR, Stat.AIR, Stat.XP_LEVEL,
+            Stat.XP_PROGRESS, Stat.GAME_MODE,
+            Stat.SELECTED_SLOT, Stat.HELD_ITEM,
+            Stat.VERTICAL_SPEED));
     /**
      * Converting the hover-name Component to a String allocates, so it is cached by
      * (slot, item) and refreshed every {@link #NAME_REFRESH_TICKS} ticks to pick up a rename.
@@ -64,7 +64,7 @@ public final class PlayerVitalsSource implements StatSource {
     }
 
     @Override
-    public Set<MineTunerConfig.Stat> feeds() {
+    public Set<Stat> feeds() {
         return FEEDS;
     }
 

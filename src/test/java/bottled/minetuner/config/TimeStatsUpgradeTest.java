@@ -1,5 +1,6 @@
 package bottled.minetuner.config;
 
+import bottled.minetuner.stat.Stat;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -7,7 +8,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 
-import static bottled.minetuner.config.MineTunerConfig.Stat.*;
+import static bottled.minetuner.stat.Stat.*;
 import static org.junit.jupiter.api.Assertions.*;
 
 /** The time stats join older lists switched off, and older share codes still read the same. */
@@ -26,7 +27,7 @@ class TimeStatsUpgradeTest {
         MineTunerConfig.setConfigPathSupplier(() -> file);
 
         MineTunerConfig config = MineTunerConfig.getInstance();
-        for (MineTunerConfig.Stat stat : new MineTunerConfig.Stat[]{CLOCK, GAME_TIME, DAY, SESSION}) {
+        for (Stat stat : new Stat[]{CLOCK, GAME_TIME, DAY, SESSION}) {
             assertFalse(config.lists.get(0).isEnabled(stat), stat.name());
             assertTrue(config.lists.get(0).statOrder.contains(stat.name()), stat.name());
         }

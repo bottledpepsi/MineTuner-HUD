@@ -1,7 +1,7 @@
 package bottled.minetuner.stat.stats;
 
+import bottled.minetuner.stat.Stat;
 import bottled.minetuner.MineTunerDataHolder;
-import bottled.minetuner.config.MineTunerConfig;
 import bottled.minetuner.stat.StatDefinition;
 
 /**
@@ -10,8 +10,8 @@ import bottled.minetuner.stat.StatDefinition;
 public final class XpLevelStat implements StatDefinition {
 
     @Override
-    public MineTunerConfig.Stat key() {
-        return MineTunerConfig.Stat.XP_LEVEL;
+    public Stat key() {
+        return Stat.XP_LEVEL;
     }
 
     @Override

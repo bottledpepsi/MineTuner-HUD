@@ -1,5 +1,6 @@
 package bottled.minetuner.config;
 
+import bottled.minetuner.stat.Stat;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -37,7 +38,7 @@ class OldConfigUpgradeTest {
         assertEquals(MineTunerConfig.ListStyle.LEGACY, list.style);
         assertEquals(1.4f, list.textScale);
         assertEquals(0.1, list.anchorFracX);
-        assertTrue(list.isEnabled(MineTunerConfig.Stat.PING));
+        assertTrue(list.isEnabled(Stat.PING));
         assertEquals("PING", list.statOrder.get(0));
     }
 }

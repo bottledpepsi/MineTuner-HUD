@@ -1,5 +1,6 @@
 package bottled.minetuner.hud;
 
+import bottled.minetuner.stat.Stat;
 import bottled.minetuner.config.MineTunerConfig;
 
 
@@ -50,7 +51,7 @@ final class GraphData {
             max = new float[columns];
         }
         MineTunerConfig.GraphStyle style = entry.style();
-        boolean perFrame = entry.stat() == MineTunerConfig.Stat.FRAMETIME;
+        boolean perFrame = entry.stat() == Stat.FRAMETIME;
         // Frames end the frametime graph at the newest frame, so its right edge never
         // blinks empty while the current frame is still unsampled.
         long now = perFrame ? entry.series().latestNanos() : System.nanoTime();
