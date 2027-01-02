@@ -6,15 +6,8 @@ package bottled.minetuner.core;
  */
 public final class SmartRules {
 
-    public enum Dimension {
-        OVERWORLD("overworld"), NETHER("the_nether"), END("the_end");
-
-        private final String path;
-
-        Dimension(String path) {
-            this.path = path;
-        }
-    }
+    /** The vanilla dimension ids; a modded one is any other id path. */
+    public static final String OVERWORLD = "overworld", NETHER = "the_nether", END = "the_end";
 
     public static final int MIN_FPS = 1, MAX_FPS = 1000, DEFAULT_FPS = 60;
 
@@ -23,7 +16,7 @@ public final class SmartRules {
     }
 
     public boolean inDimension;
-    public Dimension dimension = Dimension.NETHER;
+    public String dimension = NETHER;
     public boolean multiplayer;
     public boolean holdingTool;
     public boolean lowFps;
@@ -35,7 +28,14 @@ public final class SmartRules {
     }
 
     public void normalize() {
-        if (dimension == null) dimension = Dimension.NETHER;
+        if (dimension == null || dimension.isBlank()) dimension = NETHER;
+        // Lists saved by 1.5.0 hold the old constant names.
+        dimension = switch (dimension) {
+            case "OVERWORLD" -> OVERWORLD;
+            case "NETHER" -> NETHER;
+            case "END" -> END;
+            default -> dimension;
+        };
         fpsBelow = Sanitize.clamp(fpsBelow, MIN_FPS, MAX_FPS);
     }
 
@@ -43,7 +43,7 @@ public final class SmartRules {
     public String unmet(World world) {
         if (shows(world)) return "";
         if (matchAny && count() > 1) return "any";
-        if (inDimension && !dimension.path.equals(world.dimension())) return "dimension";
+        if (inDimension && !dimension.equals(world.dimension())) return "dimension";
         if (multiplayer && !world.multiplayer()) return "multiplayer";
         if (holdingTool && !world.holdingTool()) return "tool";
         return "fps";
@@ -52,7 +52,7 @@ public final class SmartRules {
     public boolean shows(World world) {
         int set = count();
         if (set == 0) return true;
-        int met = (inDimension && dimension.path.equals(world.dimension()) ? 1 : 0)
+        int met = (inDimension && dimension.equals(world.dimension()) ? 1 : 0)
                 + (multiplayer && world.multiplayer() ? 1 : 0)
                 + (holdingTool && world.holdingTool() ? 1 : 0)
                 + (lowFps && world.fpsLow() ? 1 : 0);

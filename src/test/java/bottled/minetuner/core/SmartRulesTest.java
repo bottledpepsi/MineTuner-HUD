@@ -12,6 +12,17 @@ class SmartRulesTest {
     private static final SmartRules.World NETHER_SERVER = new SmartRules.World("the_nether", true, false, false);
 
     @Test
+    void readsTheOldConstantNamesAndKeepsModdedIds() {
+        SmartRules rules = new SmartRules();
+        rules.dimension = "OVERWORLD";
+        rules.normalize();
+        assertEquals(SmartRules.OVERWORLD, rules.dimension);
+        rules.dimension = "aether";
+        rules.normalize();
+        assertEquals("aether", rules.dimension);
+    }
+
+    @Test
     void noConditionsAlwaysShows() {
         SmartRules rules = new SmartRules();
         assertTrue(rules.shows(HOME));
@@ -34,7 +45,7 @@ class SmartRulesTest {
     void eachConditionReadsItsOwnFact() {
         SmartRules rules = new SmartRules();
         rules.inDimension = true;
-        rules.dimension = SmartRules.Dimension.END;
+        rules.dimension = SmartRules.END;
         assertTrue(rules.shows(new SmartRules.World("the_end", false, false, false)));
         assertFalse(rules.shows(HOME));
         rules.inDimension = false;
@@ -53,7 +64,7 @@ class SmartRulesTest {
         rules.dimension = null;
         rules.fpsBelow = -4;
         rules.normalize();
-        assertEquals(SmartRules.Dimension.NETHER, rules.dimension);
+        assertEquals(SmartRules.NETHER, rules.dimension);
         assertEquals(SmartRules.MIN_FPS, rules.fpsBelow);
     }
 

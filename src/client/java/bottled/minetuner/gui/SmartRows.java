@@ -8,14 +8,14 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.resources.language.I18n;
 
 import java.util.ArrayList;
-import java.util.Arrays;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Set;
 
 /** The Smart tab: when the list shows, in plain words. */
 final class SmartRows {
 
     private static final int FPS_STEP = 5;
-    private static final SmartRules.Dimension[] DIMENSIONS = SmartRules.Dimension.values();
 
     private SmartRows() {
     }
@@ -27,10 +27,9 @@ final class SmartRows {
         rows.add(toggle("smart.dimension", "dimension", rules.inDimension,
                 () -> rules.inDimension = !rules.inDimension));
         if (rules.inDimension) {
-            rows.add(new Row("smart.which", "", new Row.Segmented(
-                    Arrays.stream(DIMENSIONS).map(d -> text("dimension." + d.name().toLowerCase(java.util.Locale.ROOT)))
-                            .toList(),
-                    rules.dimension.ordinal(), i -> rules.dimension = DIMENSIONS[i])));
+            List<String> ids = dimensions(rules.dimension);
+            rows.add(new Row("smart.which", "", new Row.Segmented(ids.stream().map(SmartRows::place).toList(),
+                    ids.indexOf(rules.dimension), i -> rules.dimension = ids.get(i))));
         }
         rows.add(toggle("smart.multiplayer", "multiplayer", rules.multiplayer,
                 () -> rules.multiplayer = !rules.multiplayer));
@@ -52,10 +51,27 @@ final class SmartRows {
         String status = status(list);
         if (status.equals("hidden")) status = "why." + SmartLists.why(list);
         String limit = Integer.toString(rules.fpsBelow);
-        String place = text("dimension." + rules.dimension.name().toLowerCase(java.util.Locale.ROOT));
+        String place = place(rules.dimension);
         rows.add(Row.info("smart.status", I18n.get("gui.minetuner.smart." + status,
                 status.equals("why.fps") ? limit : place), false));
         return rows;
+    }
+
+    /** The vanilla three, plus the saved one and the one the player is in if those are modded. */
+    private static List<String> dimensions(String saved) {
+        Set<String> ids = new LinkedHashSet<>(List.of(SmartRules.OVERWORLD, SmartRules.NETHER, SmartRules.END, saved));
+        var level = Minecraft.getInstance().level;
+        if (level != null) ids.add(level.dimension().identifier().getPath());
+        return List.copyOf(ids);
+    }
+
+    private static String place(String id) {
+        return switch (id) {
+            case SmartRules.OVERWORLD -> text("dimension.overworld");
+            case SmartRules.NETHER -> text("dimension.nether");
+            case SmartRules.END -> text("dimension.end");
+            default -> id;
+        };
     }
 
     private static String status(MineTunerConfig.StatListConfig list) {

@@ -28,12 +28,12 @@ class SmartRulesUpgradeTest {
 
         SmartRules rules = config.lists.get(1).smart;
         rules.inDimension = true;
-        rules.dimension = SmartRules.Dimension.END;
+        rules.dimension = SmartRules.END;
         rules.matchAny = true;
         config.save();
         SmartRules loaded = MineTunerConfig.load().lists.get(1).smart;
         assertTrue(loaded.inDimension);
-        assertEquals(SmartRules.Dimension.END, loaded.dimension);
+        assertEquals(SmartRules.END, loaded.dimension);
         assertTrue(loaded.matchAny);
     }
 
