@@ -55,16 +55,13 @@ final class ModernStyle implements HudStyle {
     private static int[] lineColors = new int[0];
 
     private static final int SHADOW = 0xC0000000;
-    /** The shadow color of the card being drawn; all drawing is on the render thread. */
-    private static int shadowColor = SHADOW;
-
     /**
      * Draws with the baseline at {@code baseline}; Minecraft's text origin is 7 px above it.
      * {@code shadow} is its offset in screen pixels, 0 for none. Minecraft's own shadow is one
      * pixel of a darkened text color, which can't be seen on the dark card.
      */
     private static void put(GuiGraphicsExtractor graphics, Font font, Component content, int x, int baseline,
-                            int zoom, int color, int shadow) {
+                            int zoom, int color, int shadow, int shadowColor) {
         var pose = graphics.pose();
         for (int offset = shadow; offset >= 0; offset -= Math.max(1, shadow)) {
             pose.pushMatrix();
@@ -162,7 +159,7 @@ final class ModernStyle implements HudStyle {
         ModernLayout.Card card = measured.card();
         int shadow = cfg.textShadow ? Math.max(1, layout.px(2)) : 0;
 
-        shadowColor = cfg.shadowColor != null ? cfg.shadowColor : SHADOW;
+        int shadowColor = cfg.shadowColor != null ? cfg.shadowColor : SHADOW;
 
         var pose = graphics.pose();
         pose.pushMatrix();
@@ -201,14 +198,14 @@ final class ModernStyle implements HudStyle {
                     ? card.rowTop()[0] + (card.rowHeight()[0] + 7 * zoom(layout, false)) / 2
                     : layout.baseline(card.rowTop()[0], card.rowHeight()[0]);
             put(graphics, font, label(layout, emptyText(cfg)), layout.padding, baseline,
-                    zoom(layout, false), labelColor(cfg), shadow);
+                    zoom(layout, false), labelColor(cfg), shadow, shadowColor);
         }
         for (int row = 0; row < cache.rowKinds().size(); row++) {
             int top = card.rowTop()[row];
             if (cache.rowKinds().get(row) == LineCache.RowKind.GRAPH) {
                 Header header = measured.headers().get(graphIndex);
                 drawGraph(graphics, font, layout, cache.graphEntries().get(graphIndex++), header,
-                        layout.padding, top, card.contentWidth(), card.rowHeight()[row], shadow, labelColor(cfg));
+                        layout.padding, top, card.contentWidth(), card.rowHeight()[row], shadow, shadowColor, labelColor(cfg));
                 continue;
             }
             List<TemplateEngine.ColoredRun> runs = cache.runs().get(textIndex);
@@ -227,7 +224,7 @@ final class ModernStyle implements HudStyle {
                 int textX = columns && i == runs.size() - 1
                         ? layout.padding + card.contentWidth() - font.width(shown) * zoom
                         : card.runX()[row][i];
-                put(graphics, font, shown, textX, baseline, zoom, color, shadow);
+                put(graphics, font, shown, textX, baseline, zoom, color, shadow, shadowColor);
             }
             textIndex++;
         }
@@ -301,7 +298,7 @@ final class ModernStyle implements HudStyle {
 
     private static void drawGraph(GuiGraphicsExtractor graphics, Font font, ModernLayout layout,
                                   LineCache.GraphEntry entry, Header header, int x, int y, int w, int h,
-                                  int shadow, int labelColor) {
+                                  int shadow, int shadowColor, int labelColor) {
         MineTunerConfig.GraphStyle style = entry.style();
         ShapeMesh mesh = new ShapeMesh();
         int headerSpace = headerHeight(layout, style);
@@ -392,13 +389,13 @@ final class ModernStyle implements HudStyle {
         ShapeElement.submit(graphics, mesh);
 
         if (headerSpace == 0) return;
-        drawHeader(graphics, font, layout, entry, header, data, x, headerY, w, shadow, labelColor);
+        drawHeader(graphics, font, layout, entry, header, data, x, headerY, w, shadow, shadowColor, labelColor);
     }
 
     /** Name on the left, current value on the right, and the range between them if asked for. */
     private static void drawHeader(GuiGraphicsExtractor graphics, Font font, ModernLayout layout,
                                    LineCache.GraphEntry entry, Header header, GraphData data, int x, int y, int w,
-                                   int shadow, int labelColor) {
+                                   int shadow, int shadowColor, int labelColor) {
         int valueZoom = zoom(layout, true);
         int labelZoom = zoom(layout, false);
         int baseline = y + (vanilla() ? 7 * valueZoom : Math.round(layout.valuePx * 0.727f));
@@ -407,12 +404,12 @@ final class ModernStyle implements HudStyle {
         // Without a name the value leads, and the range goes on the right.
         boolean named = !header.name().isEmpty();
         put(graphics, font, current, named ? x + w - currentWidth : x, baseline, valueZoom,
-                ModernPalette.VALUE, shadow);
+                ModernPalette.VALUE, shadow, shadowColor);
         int nameWidth = 0;
         if (named) {
             Component name = label(layout, header.name());
             nameWidth = font.width(name) * labelZoom;
-            put(graphics, font, name, x, baseline, labelZoom, labelColor, shadow);
+            put(graphics, font, name, x, baseline, labelZoom, labelColor, shadow, shadowColor);
         }
         if (entry.style().valueDisplay != MineTunerConfig.GraphValueDisplay.MIN_CURRENT_MAX
                 || data.peakMax < 0) return;
@@ -423,7 +420,7 @@ final class ModernStyle implements HudStyle {
         int gap = layout.px(8);
         if (currentWidth + nameWidth + rangeWidth + gap * 2 > w) return;
         put(graphics, font, range, named ? x + nameWidth + gap : x + w - rangeWidth, baseline, labelZoom,
-                labelColor, shadow);
+                labelColor, shadow, shadowColor);
     }
 
     private static void fill(ShapeMesh mesh, float x0, float y0, float x1, float y1, int color) {
